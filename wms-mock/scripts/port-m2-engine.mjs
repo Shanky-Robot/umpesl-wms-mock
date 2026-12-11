@@ -12,6 +12,11 @@ body = rep(body, 'const META = window.__META__, IC = window.__ICONS__, IMG = win
 body = rep(body, "const PRINT = location.search.includes('print');", 'const PRINT = false;')
 body = rep(body, 'const SCR = window.__SCR__, NAVMAIN = window.__NAVMAIN__, NAVSET = window.__NAVSET__, LAND = window.__LAND__;', 'const SCR = {}, NAVMAIN = DATA.NAVMAIN, NAVSET = DATA.NAVSET, LAND = DATA.LAND;')
 body = body.split('document.querySelectorAll').join('root.querySelectorAll')
+// Step 3: the prototype's clock and random walk move onto the mock clock and the deterministic telemetry (OP-07).
+body = rep(body, "const now = () => { const d = new Date(); return d.toTimeString().slice(0, 8); };",
+  "const now = () => new Date(hooks.now ? hooks.now() : Date.now()).toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour12: false });")
+body = rep(body, "    if (t.site === 'TW7' || t.id === 'LIT 701') { t.age += 2; continue; }",
+  "    const sim = hooks.reading && hooks.reading(t.id); if (sim) { t.v = sim.value; t.age = sim.age_s; continue; }\n    if (t.site === 'TW7' || t.id === 'LIT 701') { t.age += 2; continue; }")
 let ch = charts.replace('if (!window.echarts) return;', '')
 listeners = listeners.split('document.addEventListener(').join('on(')
 listeners = rep(listeners, "if (t.dataset.toast) { S.toast = t.dataset.toast; S.ov = null; render(); setTimeout(() => { S.toast = null; render(); }, 2200); return; }", 'if (t.dataset.toast) { hooks.toast(t.dataset.toast); S.ov = null; render(); return; }')

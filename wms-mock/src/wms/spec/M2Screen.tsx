@@ -5,6 +5,8 @@ import { createM2Engine } from './generated/m2engine.js'
 import { M2DATA, Screen, m2PageForPath, m2Route, byId, SCREENS } from './registry'
 import { showToast } from './SpecScreen'
 import { useUi } from '../lib/ui-state'
+import { now } from '@mock/db'
+import { tagById, valueAt, ageAt } from '@mock/telemetry'
 
 export function M2Screen({ screen }: { screen: Screen }) {
   const ref = useRef<HTMLDivElement>(null); const eng = useRef<any>(null)
@@ -15,6 +17,9 @@ export function M2Screen({ screen }: { screen: Screen }) {
       toast: (m: string) => showToast(m, 'success'),
       go: (page: string, p?: string, mode?: string) => { if (byId.has(page)) nav(byId.get(page)!.route); else nav(m2Route(page, p, mode)) },
       dataMode: () => u.dataMode,
+      // Mock clock + deterministic telemetry (same values the SCADA API serves)
+      now,
+      reading: (id: string) => { const t = tagById.get(id); if (!t) return null; const ms = now(); return { value: valueAt(t, ms), age_s: ageAt(t, ms) } },
     })
     return () => eng.current?.destroy()
   }, [])

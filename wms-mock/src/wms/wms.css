@@ -20,3 +20,41 @@
 .v12 .pg table { max-width: 100%; }
 .v12 .dt { overflow-x: auto; }
 @media print { .no-print, .v12 .solo-nav { display: none !important; } .v12 .app.solo { overflow: visible !important; } }
+
+/* ---- P&ID builder (@xyflow/react) ---- */
+.pid-fm { position: fixed; inset: 0; z-index: 40; background: var(--bg-base); display: flex; flex-direction: column; }
+.pid-hd { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border-base); flex-wrap: wrap; }
+.pid-hd > b { font-weight: 500; font-size: 15px; }
+.pid-x, .pid-ib { width: 32px; height: 32px; display: inline-grid; place-items: center; border-radius: 6px; color: var(--fg-subtle); }
+.pid-x:hover, .pid-ib:hover { background: var(--bg-component-hover); }
+.pid-tabs { display: flex; gap: 4px; margin-left: 12px; }
+.pid-on { background: var(--bg-component-pressed, var(--bg-highlight)) !important; }
+.pid-body { flex: 1; display: grid; min-height: 0; }
+.pid-pal { border-right: 1px solid var(--border-base); padding: 12px; overflow: auto; }
+.pid-pal .pal > div { cursor: grab; }
+.pid-cv { padding: 12px; background: var(--bg-subtle); min-width: 0; display: flex; flex-direction: column; }
+.pid-canvas { position: relative; flex: 1; min-height: 300px; border: 1px solid var(--border-base); border-radius: 8px; background: var(--bg-base); overflow: hidden; }
+.pid-props { border-left: 1px solid var(--border-base); padding: 14px; overflow: auto; }
+.pid-sym { position: relative; min-width: 64px; display: flex; flex-direction: column; align-items: center; }
+.pid-sym img { width: 64px; height: 64px; pointer-events: none; }
+.pid-sym .nl { font-size: 11px; white-space: nowrap; margin-top: 2px; color: var(--fg-base); }
+.pid-sym.sel img { outline: 2px solid var(--fg-interactive); outline-offset: 2px; border-radius: 8px; }
+.pid-sym.unb img { outline: 2px dashed var(--tag-orange-icon, #f59e0b); outline-offset: 2px; border-radius: 8px; }
+.pid-lv { position: absolute; left: 72px; top: 0; }
+.pid-site { width: 150px; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg-base); display: flex; flex-direction: column; font-size: 12px; }
+.pid-site b { font-weight: 500; } .pid-site small { color: var(--fg-muted); }
+.pid-site.al { border-color: var(--tag-red-icon, #e11d48); } .pid-site.st { border-style: dashed; } .pid-site.off { opacity: .6; } .pid-site.sel { outline: 2px solid var(--fg-interactive); }
+.pid-h { width: 8px !important; height: 8px !important; opacity: 0; background: var(--fg-interactive) !important; border: 0 !important; }
+.pid-sym:hover .pid-h, .pid-site:hover .pid-h, .pid-h.on { opacity: 1; }
+.pid-h.on { width: 12px !important; height: 12px !important; }
+.pid-ghost { position: absolute; left: 50%; top: 40%; pointer-events: none; opacity: .6; }
+.pid-ghost img { width: 64px; height: 64px; } .pid-ghost::before { content: ''; position: absolute; left: -2000px; right: -2000px; top: 32px; border-top: 1px dashed var(--fg-interactive); }
+.pid-ghost::after { content: ''; position: absolute; top: -2000px; bottom: -2000px; left: 32px; border-left: 1px dashed var(--fg-interactive); }
+.pid-ghost .bdg { position: absolute; left: 72px; top: 0; white-space: nowrap; }
+.pid-hint { position: absolute; left: 10px; bottom: 10px; font-size: 12px; color: var(--fg-interactive); background: var(--bg-base); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border-base); }
+.frm1 { display: flex; flex-direction: column; } .frm2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.react-flow__minimap { background: var(--bg-subtle); }
+.dark .react-flow { --xy-background-color: var(--bg-base); --xy-edge-stroke: var(--fg-subtle); }
+.proposed-pill { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 60; max-width: 760px; box-shadow: var(--shadow-elevation-flyout, 0 4px 12px rgba(0,0,0,.12)); }
+/* Dialogs opened from inside the full-screen builder must sit above it (Radix portals render at the end of body). */
+body.pid-open > div:not(#root) { z-index: 70; }

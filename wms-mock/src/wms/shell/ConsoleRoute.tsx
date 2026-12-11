@@ -20,5 +20,6 @@ export function ConsoleRoute() {
   const ulbParam = new URLSearchParams(loc.search).get('ulb')
   if (ulbParam && user && !user.scope.includes('prj_ump') && !user.scope.some(x => x.includes(ulbParam))) return <Forbidden what={`records of ${ulbParam.toUpperCase()}`} />
   const R = REACT_SCREENS[s.id]
-  return (<>{R ? <R screen={s} /> : s.m2page ? <M2Screen screen={s} /> : <SpecScreen screen={s} />}<ScreenIdBadge screen={s} /></>)
+  const proposed = s.phase === 'Proposed' ? <div className="ban warn proposed-pill" role="note">Proposed · not in the Phase 1 MVP baseline. Shown for review only; its API is marked Proposed in SRS v1.3.</div> : null
+  return (<>{proposed}{R ? <R screen={s} /> : s.m2page ? <M2Screen screen={s} /> : <SpecScreen screen={s} />}<ScreenIdBadge screen={s} /></>)
 }

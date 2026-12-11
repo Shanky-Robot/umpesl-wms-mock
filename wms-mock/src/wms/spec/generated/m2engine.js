@@ -36,7 +36,7 @@ tag('PIT 331', 'm', 14.2, 1, 13, 15.5, 'DMA3'); tag('FIT 332', 'm³/h', 96, 0, 8
 tag('LIT 901', 'm', 4.2, 2, 4, 4.4, 'CWR'); tag('FIT 902', 'm³/h', 1120, 0, 1080, 1160, 'CWR'); tag('FIT 903', 'm³/h', 1060, 0, 1020, 1100, 'CWR');
 tag('PIT 701', 'm', 0.2, 1, 0, .4, 'TW7'); tag('FIT 711', 'm³/h', 0, 0, 0, 0, 'TW7');
 T['PIT 701'].alm = true; T['LIT 701'].age = 7300;
-const now = () => { const d = new Date(); return d.toTimeString().slice(0, 8); };
+const now = () => new Date(hooks.now ? hooks.now() : Date.now()).toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour12: false });
 const fmt = (t) => t.id.endsWith('.RUN') ? (t.v >= .5 ? 'Running' : 'Stopped') : t.dec === 0 ? Math.round(t.v).toLocaleString('en-IN') : t.v.toFixed(t.dec);
 const ageTxt = a => a < 60 ? `${Math.round(a)} s ago` : a < 3600 ? `${Math.round(a / 60)} min ago` : `${(a / 3600).toFixed(1)} h ago`;
 function tagState(id) {
@@ -56,6 +56,7 @@ function lv(id, compact) {
 }
 function tick() {
   for (const t of Object.values(T)) {
+    const sim = hooks.reading && hooks.reading(t.id); if (sim) { t.v = sim.value; t.age = sim.age_s; continue; }
     if (t.site === 'TW7' || t.id === 'LIT 701') { t.age += 2; continue; }
     if (t.hi > t.lo) { t.v += (Math.random() - .5) * (t.hi - t.lo) * .06; t.v = Math.min(t.hi, Math.max(t.lo, t.v)); }
     if (t.id.endsWith('.TOT')) t.v += 0.23;
