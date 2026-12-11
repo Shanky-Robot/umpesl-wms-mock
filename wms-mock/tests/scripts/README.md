@@ -1,0 +1,11 @@
+# Increment check scripts (interim)
+
+Plain Playwright scripts used to verify each increment against the dev server (`pnpm dev`, port 5199).
+They expect Playwright at `/opt/node22/lib/node_modules/playwright` and Chrome at `/usr/bin/google-chrome`
+(the build container); edit the first lines to run elsewhere. Step 9 turns them into the `@playwright/test` suite.
+
+- `crawl.cjs` – signs in as SA and opens all 271 routes at 1280×800: no 403/404, no console errors, no horizontal scroll.
+- `step2.cjs` – onboarding go-live gate, maker-checker (UA → PA, no self-approval), masking, role and ULB isolation.
+- `step3.cjs` – P&ID builder: drag, connect, bind, undo, save, publish, role block; mock clock; Proposed flag.
+- `step4.cjs` – manual reading → approval, exceptions, tariff approval → publish, bill run, payments.
+- `file.cjs` – the single-file build opened from file://.
