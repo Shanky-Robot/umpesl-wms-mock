@@ -81,6 +81,9 @@ importers:
       autoprefixer:
         specifier: ^10.7.1
         version: 10.7.1(postcss@8.5.35)
+      epanet-js:
+        specifier: 0.9.0
+        version: 0.9.0
       postcss:
         specifier: ^8.5.35
         version: 8.5.35
@@ -2001,6 +2004,9 @@ packages:
 
   emoji-regex@10.6.0:
     resolution: {integrity: sha512-toUI84YS5YmxW219erniWD0CIVOo46xGKColeNQRgOzDorgBi1v4D71/OFzgD9GO2UGKIv1C3Sp8DAn0+j5w7A==}
+
+  epanet-js@0.9.0:
+    resolution: {integrity: sha512-zb+jE3lzzB/mu97jXdEFagk3NDxlG1KOPDwZzFww+0uRHA8oCpG+Qz/9OaOdyWA8gR4ZtSLt82amlpIP1oIAgA==}
 
   es-errors@1.3.0:
     resolution: {integrity: sha512-Zf5H2Kxt2xjTvbJvP2ZWLEICxA6j+hAmMzIlypy4xcBg1vKVnx89Wy0GbS+kf5cwCVFFzdCFh2XSCFNULS6csw==}
@@ -5466,6 +5472,8 @@ snapshots:
   electron-to-chromium@1.5.506: {}
 
   emoji-regex@10.6.0: {}
+
+  epanet-js@0.9.0: {}
 
   es-errors@1.3.0: {}
 

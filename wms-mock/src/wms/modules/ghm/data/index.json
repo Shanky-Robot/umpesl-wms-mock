@@ -1,0 +1,62 @@
+[
+ {
+  "key": "jhansi",
+  "ulb_id": "ulb_jhs",
+  "name": "Jhansi",
+  "nodes": 562,
+  "pipes": 663,
+  "consumers": 2957,
+  "model": true,
+  "model_note": "Solved (base demand and peak × 2.5)",
+  "p_min": 1,
+  "p_max": 44.58
+ },
+ {
+  "key": "bareilly",
+  "ulb_id": "ulb_brl",
+  "name": "Bareilly",
+  "nodes": 370,
+  "pipes": 459,
+  "consumers": 2981,
+  "model": false,
+  "model_note": "Hydraulically unbalanced: parts of the delivered network have no path to a source. No results shown.",
+  "p_min": null,
+  "p_max": null
+ },
+ {
+  "key": "lakhimpur",
+  "ulb_id": "ulb_lkp",
+  "name": "Lakhimpur",
+  "nodes": 290,
+  "pipes": 340,
+  "consumers": 2371,
+  "model": false,
+  "model_note": "Hydraulically unbalanced: parts of the delivered network have no path to a source. No results shown.",
+  "p_min": null,
+  "p_max": null
+ },
+ {
+  "key": "farrukhabad",
+  "ulb_id": "ulb_fkb",
+  "name": "Farrukhabad",
+  "nodes": 399,
+  "pipes": 458,
+  "consumers": 2033,
+  "model": false,
+  "model_note": "Hydraulically unbalanced: parts of the delivered network have no path to a source. No results shown.",
+  "p_min": null,
+  "p_max": null
+ },
+ {
+  "key": "etawah",
+  "ulb_id": "ulb_etw",
+  "name": "Etawah",
+  "nodes": 254,
+  "pipes": 310,
+  "consumers": 1159,
+  "model": false,
+  "model_note": "Did not solve: Error 110: cannot solve network hydraulic equations",
+  "p_min": null,
+  "p_max": null
+ }
+]

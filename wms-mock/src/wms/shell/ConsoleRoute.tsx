@@ -1,4 +1,5 @@
 // Resolves the console URL to a v1.2 screen, applies role / scope access (403) and renders it.
+import { Suspense } from 'react'
 import { useLocation } from 'react-router-dom'
 import { screenFor } from '../spec/registry'
 import { SpecScreen } from '../spec/SpecScreen'
@@ -21,5 +22,5 @@ export function ConsoleRoute() {
   if (ulbParam && user && !user.scope.includes('prj_ump') && !user.scope.some(x => x.includes(ulbParam))) return <Forbidden what={`records of ${ulbParam.toUpperCase()}`} />
   const R = REACT_SCREENS[s.id]
   const proposed = s.phase === 'Proposed' ? <div className="ban warn proposed-pill" role="note">Proposed · not in the Phase 1 MVP baseline. Shown for review only; its API is marked Proposed in SRS v1.3.</div> : null
-  return (<>{proposed}{R ? <R screen={s} /> : s.m2page ? <M2Screen screen={s} /> : <SpecScreen screen={s} />}<ScreenIdBadge screen={s} /></>)
+  return (<>{proposed}{R ? <Suspense fallback={<div className="pg" aria-busy="true" style={{ padding: 24 }}>Loading…</div>}><R screen={s} /></Suspense> : s.m2page ? <M2Screen screen={s} /> : <SpecScreen screen={s} />}<ScreenIdBadge screen={s} /></>)
 }

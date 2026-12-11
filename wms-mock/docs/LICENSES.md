@@ -23,6 +23,7 @@ All are free and open-source. No API keys, no paid SDKs, no proprietary tiles.
 | tailwindcss, postcss, autoprefixer | 3.4.19, 8.5.35, 10.7.1 | MIT | CSS (dev) |
 | typescript | 5.9.3 | Apache-2.0 | Types (dev) |
 | @playwright/test | 1.63.0 | Apache-2.0 | E2E tests (dev) |
+| epanet-js | 0.9.0 | MIT | Build-time hydraulic solve only (dev); the app ships precomputed JSON |
 
 Data and assets
 - **OpenStreetMap** raster tiles (online only): © OpenStreetMap contributors, ODbL. Offline fallback style is bundled.
