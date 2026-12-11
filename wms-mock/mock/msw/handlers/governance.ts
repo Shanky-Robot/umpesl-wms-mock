@@ -18,18 +18,18 @@ export function makerChecker(u: StaffUser, kind: string, title: string, entity: 
 }
 
 export const governanceHandlers = [
-  http.get('/admin/approval-requests', ({ request }) => {
+  http.get('*/admin/approval-requests', ({ request }) => {
     const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
     const url = new URL(request.url); const st = url.searchParams.get('status')
     const rows = getDB().approvals.filter(a => visible(u, a.scope_id) && (!st || st === 'all' || a.status === st))
     return HttpResponse.json(paginate(rows, url))
   }),
-  http.get('/admin/me/pending-approvals', ({ request }) => {
+  http.get('*/admin/me/pending-approvals', ({ request }) => {
     const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
     const rows = getDB().approvals.filter(a => a.status === 'pending' && visible(u, a.scope_id) && a.maker_id !== u.id && ['SA', 'PA', 'UA'].includes(u.role))
     return HttpResponse.json({ count: rows.length, data: rows })
   }),
-  http.post('/admin/approval-requests/:id/:action', async ({ request, params }) => {
+  http.post('*/admin/approval-requests/:id/:action', async ({ request, params }) => {
     await delay(300)
     const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
     const a = getDB().approvals.find(x => x.id === params.id); if (!a) return sendError('NOT_FOUND', 'Approval request not found.')
@@ -45,20 +45,20 @@ export const governanceHandlers = [
     audit(u, params.action as string, 'approval_request', `${a.id} ${a.title}${comment ? ' · ' + comment : ''}`); persist()
     return HttpResponse.json({ approval_request: a })
   }),
-  http.get('/admin/audit', ({ request }) => {
+  http.get('*/admin/audit', ({ request }) => {
     const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
     return HttpResponse.json(paginate(getDB().audit, new URL(request.url)))
   }),
-  http.get('/admin/wms/notifications', ({ request }) => {
+  http.get('*/admin/wms/notifications', ({ request }) => {
     const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
     const rows = getDB().notifications.filter(n => visible(u, n.scope_id) && !(u.role === 'VW' && /NRW/i.test(n.title)))
     return HttpResponse.json({ data: rows, unread: rows.filter(r => !r.read).length })
   }),
-  http.post('/admin/wms/notifications/:id/read', ({ params }) => {
+  http.post('*/admin/wms/notifications/:id/read', ({ params }) => {
     const n = getDB().notifications.find(x => x.id === params.id || params.id === 'all'); if (params.id === 'all') getDB().notifications.forEach(x => (x.read = true)); else if (n) n.read = true
     persist(); return HttpResponse.json({ ok: true })
   }),
-  http.get('/admin/wms/team', ({ request }) => {
+  http.get('*/admin/wms/team', ({ request }) => {
     const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
     const ids = scopeIds(u); const clear = canSeePersonal(u)
     const rows = getDB().users.filter(x => x.scope.some(s => ids.has(s)) || u.scope.includes('prj_ump'))
@@ -66,7 +66,7 @@ export const governanceHandlers = [
     return HttpResponse.json(paginate(rows, new URL(request.url)))
   }),
   /** Generic governed write used by settings screens (alarm rules, thresholds, tariffs, roles…). */
-  http.post('/admin/wms/governed/:entity/:id', async ({ request, params }) => {
+  http.post('*/admin/wms/governed/:entity/:id', async ({ request, params }) => {
     const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
     const body = (await request.json().catch(() => ({}))) as { title?: string; scope_id?: string; diff?: ApprovalRequest['diff'] }
     return makerChecker(u, String(params.entity), body.title || `${params.entity} ${params.id} change`, String(params.entity), String(params.id), body.scope_id || u.scope[0], body.diff || [])

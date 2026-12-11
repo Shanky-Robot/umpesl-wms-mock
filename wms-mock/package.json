@@ -33,16 +33,18 @@
     "postcss": "^8.5.35",
     "tailwindcss": "^3.4.19",
     "typescript": "^5.9.3",
-    "vite": "^6.4.6"
+    "vite": "^6.4.6",
+    "vite-plugin-singlefile": "^2.3.4"
   },
   "scripts": {
     "extract": "node scripts/extract-v12.mjs ../../UMPESL_WMS_Phase1_UI_Screens_All_v1.2.html && node scripts/port-m2-engine.mjs",
     "dev": "vite",
     "dev:mock": "vite",
     "build": "vite build",
-    "build:mock": "vite build",
+    "build:mock": "vite build && vite build --mode file",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "build:file": "vite build --mode file"
   }
 }

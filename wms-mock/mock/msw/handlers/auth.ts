@@ -7,7 +7,7 @@ import { sendError, sessions, saveSessions, newToken, supportExpired, currentUse
 const LOCK_AFTER = 5, LOCK_MIN = 15 // PRD 15.2: 5 failed attempts, then 15 minutes
 
 export const authHandlers = [
-  http.post('/auth/user/emailpass', async ({ request }) => {
+  http.post('*/auth/user/emailpass', async ({ request }) => {
     await delay(350)
     const { email = '', password = '' } = (await request.json()) as { email?: string; password?: string }
     const db = getDB(); const key = email.trim().toLowerCase()
@@ -30,7 +30,7 @@ export const authHandlers = [
     if (!u.two_factor) { audit(u, 'sign_in', 'session', 'Password sign-in (no two-factor for role ' + u.role + ')'); persist() }
     return HttpResponse.json({ token, two_factor_required: u.two_factor, user: { id: u.id, name: u.name, role: u.role } })
   }),
-  http.post('/auth/two-factor/verify-totp', async ({ request }) => {
+  http.post('*/auth/two-factor/verify-totp', async ({ request }) => {
     await delay(300)
     const { token, code } = (await request.json()) as { token: string; code: string }
     const s = sessions(); const ses = s[token]
@@ -40,7 +40,7 @@ export const authHandlers = [
     const u = getDB().users.find(x => x.id === ses.user_id); audit(u, 'sign_in', 'session', 'Password + two-factor'); persist()
     return HttpResponse.json({ token })
   }),
-  http.post('/auth/phone/otp/send', async ({ request }) => {
+  http.post('*/auth/phone/otp/send', async ({ request }) => {
     await delay(300)
     if (!getDB().flags.sms_enabled) return sendError('FORBIDDEN', 'Phone sign-in is off until SMS is live (SMS flag).', { flag: 'sms_enabled' })
     const { mobile } = (await request.json()) as { mobile: string }
@@ -48,27 +48,27 @@ export const authHandlers = [
     if (!u) return sendError('NOT_FOUND', 'No staff account uses this mobile number.')
     return HttpResponse.json({ sent: true, expires_in: 300, demo_code: DEMO_OTP })
   }),
-  http.post('/auth/phone/otp/verify', async ({ request }) => {
+  http.post('*/auth/phone/otp/verify', async ({ request }) => {
     const { mobile, code } = (await request.json()) as { mobile: string; code: string }
     const u = getDB().users.find(x => x.mobile === mobile.replace(/\D/g, ''))
     if (!u || code !== DEMO_OTP) return sendError('VALIDATION', 'The OTP is wrong or expired.')
     const token = newToken(); const s = sessions(); s[token] = { token, user_id: u.id, stage: 'full', created_at: Date.now() }; saveSessions(s)
     return HttpResponse.json({ token })
   }),
-  http.post('/auth/password/reset-request', async () => { await delay(400); return HttpResponse.json({ sent: true, message: 'If the email is registered, a reset link has been sent. It is valid for 30 minutes.' }) }),
-  http.post('/auth/password/set', async ({ request }) => {
+  http.post('*/auth/password/reset-request', async () => { await delay(400); return HttpResponse.json({ sent: true, message: 'If the email is registered, a reset link has been sent. It is valid for 30 minutes.' }) }),
+  http.post('*/auth/password/set', async ({ request }) => {
     const { password } = (await request.json()) as { password: string }
     if (!password || password.length < 12 || !/[A-Z]/.test(password) || !/\d/.test(password) || !/[^A-Za-z0-9]/.test(password))
       return sendError('VALIDATION', 'Use at least 12 characters with an upper-case letter, a number and a symbol.')
     return HttpResponse.json({ ok: true })
   }),
-  http.post('/auth/logout', ({ request }) => {
+  http.post('*/auth/logout', ({ request }) => {
     const tok = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''); const s = sessions(); const u = currentUser(request)
     delete s[tok]; saveSessions(s); if (u) { audit(u, 'sign_out', 'session', 'Signed out'); persist() }
     return HttpResponse.json({ ok: true })
   }),
   // Consumer (SRS-M1-003)
-  http.post('/consumer/v1/auth/otp/request', async ({ request }) => {
+  http.post('*/consumer/v1/auth/otp/request', async ({ request }) => {
     await delay(300)
     const { mobile } = (await request.json()) as { mobile: string }
     const c = getDB().consumers_login.find(x => x.mobile === mobile.replace(/\D/g, ''))
@@ -76,12 +76,12 @@ export const authHandlers = [
     const preview = !getDB().flags.sms_enabled
     return HttpResponse.json({ sent: !preview, preview, expires_in: 300, message: preview ? 'SMS is not live yet: preview mode, use the demo OTP 123456.' : 'OTP sent by SMS.' })
   }),
-  http.post('/consumer/v1/auth/otp/verify', async ({ request }) => {
+  http.post('*/consumer/v1/auth/otp/verify', async ({ request }) => {
     const { mobile, code } = (await request.json()) as { mobile: string; code: string }
     const c = getDB().consumers_login.find(x => x.mobile === mobile.replace(/\D/g, ''))
     if (!c || code !== DEMO_OTP) return sendError('VALIDATION', 'OTP is wrong or expired.')
     const token = newToken(); const s = sessions(); s[token] = { token, user_id: 'consumer:' + c.mobile, stage: 'full', created_at: Date.now(), as_consumer: c.mobile }; saveSessions(s)
     return HttpResponse.json({ token, consumer: c })
   }),
-  http.get('/admin/me/session-clock', () => HttpResponse.json({ now: now() })),
+  http.get('*/admin/me/session-clock', () => HttpResponse.json({ now: now() })),
 ]
