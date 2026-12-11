@@ -1,0 +1,202 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - 'release/*'
+
+# Serialize runs per-branch so two pushes can't race semantic-release tags
+# or clobber each other's image pushes.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  # ── 1. Validate ──────────────────────────────────────────────────────────────
+  # Cheap gates that must pass before anything is built, tagged, or shipped.
+  # The compile/type gate is the Docker `pnpm build` in build-image (NOT tsc
+  # --noEmit, which over-reports files the build never compiles).
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # pnpm version comes from package.json "packageManager" — do not also set
+      # `version` here, or action-setup errors on the duplicate spec.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Policy guard (every module must declare a Cerbos policy)
+        run: pnpm check:policies
+
+      - name: Unit tests
+        # No `-- --passWithNoTests`: pnpm forwards the `--`, which jest treats as
+        # a positional test-path pattern (so `--passWithNoTests` filters to 0
+        # matches and the run fails). The repo has unit tests — just run them.
+        #
+        # Some unit tests transitively import app modules whose env.ts validates
+        # the TIER-1 vars at import time and process.exit(1) if absent. CI has no
+        # .env, so supply dummy values here — the unit tests don't use a real DB.
+        env:
+          DATABASE_URL: postgres://test:test@localhost:5432/test
+          STORE_CORS: http://localhost:8000
+          ADMIN_CORS: http://localhost:9000
+          AUTH_CORS: http://localhost:9000
+        run: pnpm test:unit
+
+  # ── 2. Build image ───────────────────────────────────────────────────────────
+  # Build + push a commit-pinned image BEFORE the release is cut. This is also
+  # the compile gate: the Dockerfile runs `pnpm build`, so a broken build fails
+  # here and the release job never runs — no orphan version tags.
+  build-image:
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Login to Docker Hub
+        run: echo "${{ secrets.DOCKER_PASSWORD }}" | docker login -u "${{ secrets.DOCKER_USERNAME }}" --password-stdin
+
+      - name: Build & push commit image
+        run: |
+          # UMPESL WMS fork: its OWN image name. This workflow is inherited from
+          # cortex-base; publishing as `cortex-base` would overwrite Cortex's
+          # images (including :latest) the moment Docker secrets are added here.
+          IMG=${{ secrets.DOCKER_USERNAME }}/umpesl-cortex-base
+          docker build \
+            --build-arg DATABASE_URL=postgres://dummy:dummy@localhost:5432/db \
+            --build-arg STORE_CORS=http://localhost:3000 \
+            --build-arg ADMIN_CORS=http://localhost:3000 \
+            --build-arg AUTH_CORS=http://localhost:3000 \
+            -t "$IMG:sha-${{ github.sha }}" \
+            -t "$IMG:latest" \
+            .
+          docker push "$IMG:sha-${{ github.sha }}"
+
+          # `latest` is a MUTABLE tag shared by every branch, so pushing it from
+          # anywhere means the newest push wins — including a re-run of an old
+          # workflow, which rebuilds that run's original (stale) commit. On
+          # 2026-08-12 a re-run of a 6 Aug build pushed `latest` twelve minutes
+          # after a good develop build and the box deployed three-day-old code.
+          # Publish it only from main, where "latest" actually means something.
+          if [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            docker push "$IMG:latest"
+          else
+            echo "Not on main — leaving :latest untouched (pushed sha-${{ github.sha }} only)."
+          fi
+
+  # ── 3. Release ───────────────────────────────────────────────────────────────
+  # Run semantic-release; if it cuts a new version, re-tag the already-built
+  # commit image as that version (and :latest on main only). No rebuild — the
+  # version is just an alias of the proven sha image.
+  release:
+    needs: build-image
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.semrel.outputs.version }}
+      released: ${{ steps.semrel.outputs.released }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # semantic-release needs full history + tags
+
+      # pnpm version comes from package.json "packageManager" — do not also set
+      # `version` here, or action-setup errors on the duplicate spec.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Semantic Release
+        id: semrel
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Detect a new release by diffing the tag list before/after — robust
+          # regardless of tag reachability from the (detached) CI HEAD.
+          git tag | sort > "$RUNNER_TEMP/tags_before" || true
+          pnpm exec semantic-release
+          git tag | sort > "$RUNNER_TEMP/tags_after"
+          NEW_TAG=$(comm -13 "$RUNNER_TEMP/tags_before" "$RUNNER_TEMP/tags_after" | tail -n1)
+          if [ -n "$NEW_TAG" ]; then
+            echo "released=true" >> "$GITHUB_OUTPUT"
+            echo "version=${NEW_TAG#v}" >> "$GITHUB_OUTPUT"
+            echo "Released $NEW_TAG"
+          else
+            echo "released=false" >> "$GITHUB_OUTPUT"
+            echo "No new release this run."
+          fi
+
+      - name: Re-tag commit image as released version
+        if: steps.semrel.outputs.released == 'true'
+        run: |
+          IMG=${{ secrets.DOCKER_USERNAME }}/umpesl-cortex-base
+          echo "${{ secrets.DOCKER_PASSWORD }}" | docker login -u "${{ secrets.DOCKER_USERNAME }}" --password-stdin
+          docker pull "$IMG:sha-${{ github.sha }}"
+          docker tag  "$IMG:sha-${{ github.sha }}" "$IMG:${{ steps.semrel.outputs.version }}"
+          docker push "$IMG:${{ steps.semrel.outputs.version }}"
+
+  # ── 4. Deploy ────────────────────────────────────────────────────────────────
+  # Deploy on every push (internal-monitoring EC2). The repo is now the source of
+  # truth for deploy.sh: we scp it to the box, then run it. The script prunes
+  # reclaimable Docker space BEFORE pulling (so a large image layer can't ENOSPC
+  # the root volume mid-extraction — the 2026-06-22 failure) and gates on /health
+  # with rollback. It deploys the commit-pinned image build-image pushed above,
+  # so what ships is always what this run built.
+  #
+  # UMPESL WMS fork: OFF unless the repository variable WMS_DEPLOY_ENABLED is
+  # "true", and it targets WMS-only secrets (WMS_EC2_*), never the Cortex box's
+  # EC2_*. Before enabling, adapt deploy.sh: it still pulls
+  # 210181/cortex-base and names its containers cortex-base-*.
+  deploy:
+    needs: release
+    if: vars.WMS_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Sync deploy.sh to box
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.WMS_EC2_HOST }}
+          username: ${{ secrets.WMS_EC2_USER }}
+          key: ${{ secrets.WMS_EC2_SSH_KEY }}
+          source: deploy.sh
+          target: "~"
+          overwrite: true
+
+      - name: Deploy to EC2
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.WMS_EC2_HOST }}
+          username: ${{ secrets.WMS_EC2_USER }}
+          key: ${{ secrets.WMS_EC2_SSH_KEY }}
+          script: |
+            cd ~
+            chmod +x deploy.sh
+            # Deploy the image THIS run built, by digest-stable commit tag —
+            # never `latest`. deploy.sh takes the tag as $1 (defaults to
+            # `latest`), and calling it bare made the deploy a race with any
+            # other build that happened to touch `latest` afterwards.
+            ./deploy.sh "sha-${{ github.sha }}"

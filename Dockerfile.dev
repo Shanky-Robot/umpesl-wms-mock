@@ -1,0 +1,51 @@
+# syntax=docker/dockerfile:1
+# ── Dev image — standalone (does its own pnpm install) ───────────────────────
+#
+# Originally this image was built FROM cortex-base-medusa:latest (the prod
+# image) and just copied node_modules out of it. That requires the prod image
+# to build cleanly, which currently fails because medusa-config.ts references
+# @medusajs/notification-registry / -novu — yalc-overlay-only packages that
+# aren't published to Verdaccio yet.
+#
+# This standalone version does its own pnpm install from pnpm-lock.yaml so
+# dev can run without depending on a working prod build. Initial build is
+# ~4 min; subsequent runs are seconds.
+#
+# When the package is published to Verdaccio, this file can be reverted to
+# the leaner `FROM cortex-base-medusa:latest AS prod` pattern.
+#
+# Yalc workflow at runtime (no rebuild needed):
+#   1. Push packages from cortex-core monorepo: ./scripts/yalc-push-all.sh
+#   2. Restart dev container:                   docker compose --profile dev restart medusa-dev
+
+FROM node:20-alpine
+
+# Build tools for native modules + curl/netcat for health waits in the
+# medusa-dev entrypoint (nc -z postgres; curl cerbos health).
+RUN apk add --no-cache python3 make g++ curl netcat-openbsd && corepack enable
+
+# Install yalc globally for package linking at runtime
+RUN npm install -g yalc
+
+WORKDIR /app
+
+# Copy lockfile + manifest + npm config first so the install layer caches
+# across source-only changes.
+COPY package.json pnpm-lock.yaml ./
+COPY .npmrc ./
+# NOTE: no `COPY .yalc` here — those packages are now pinned to published
+# Verdaccio versions, so the install resolves from the registry and a COPY of
+# a gitignored directory would fail a clean checkout. The dev overlay still
+# works: compose bind-mounts `./.yalc:/app/.yalc:ro` and the entrypoint applies
+# it over node_modules at runtime.
+
+# Install all deps from the lockfile. --frozen-lockfile blocks the install
+# if package.json drifted from pnpm-lock.yaml (run `pnpm install` on host
+# to refresh before rebuilding here).
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile
+
+# Source code is bind-mounted at runtime for hot reload (see docker-compose.yml).
+ENV PATH="/app/node_modules/.bin:$PATH"
+
+EXPOSE 9000

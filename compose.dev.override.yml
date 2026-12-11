@@ -1,0 +1,59 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# compose.dev.override.yml — Source-bind-mount fast path for dashboard HMR
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# WHAT
+#   Layers three additive changes onto the `medusa-dev` service from
+#   docker-compose.yml so that edits to `cortex-core/packages/admin/dashboard`
+#   propagate into the running container without a docker restart:
+#     1. Bind-mounts the host-side `dist/` of `@medusajs/dashboard` over the
+#        container's `node_modules/@medusajs/dashboard/dist`. The host side is
+#        kept fresh by `yarn workspace @medusajs/dashboard dev:watch` (tsup).
+#     2. Publishes Vite's HMR websocket port (24678) so the host browser can
+#        reach it (overridable via `MEDUSA_DEV_HMR_HOST_PORT`).
+#     3. Sets `CHOKIDAR_USEPOLLING=true` + `CHOKIDAR_INTERVAL=300` because
+#        inotify events from the Windows host do not cross the WSL2/Docker
+#        boundary into the Linux container (see WHY).
+#
+# WHY
+#   On Windows + Docker Desktop, file-change events from a bind-mounted host
+#   directory are not delivered to Linux containers (vitejs/vite#1153,
+#   vitejs/vite#14007). Polling is the only reliable transport. ~300 ms keeps
+#   CPU low while delivering sub-second feedback.
+#
+#   Per Docker's multi-compose-file merge rules, `volumes:`, `ports:`, and
+#   `environment:` merge ADDITIVELY across overrides
+#   (docker.com/compose/how-tos/multiple-compose-files/merge), so the
+#   `medusa-dev` service's existing entries from docker-compose.yml are
+#   preserved.
+#
+# USAGE
+#   This file is NOT auto-picked-up by `docker compose`. Invoke explicitly:
+#     docker compose -f docker-compose.yml -f compose.dev.override.yml up -d
+#   The `pnpm dev` script (scripts/dev-hmr.sh) wraps that invocation.
+#
+# ENV
+#   MEDUSA_DIR                  — Path to the cortex-core repo (default ../cortex-core)
+#   MEDUSA_DEV_HMR_HOST_PORT    — Host-side port for Vite HMR ws (default 24678)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+services:
+  medusa-dev:
+    volumes:
+      # Host: kept fresh by `yarn workspace @medusajs/dashboard dev:watch`
+      # Container: served by Medusa's embedded Vite (with `optimizeDeps.exclude`
+      # ensuring on-demand reads). Read-only so the container cannot clobber the
+      # host build output.
+      - ${MEDUSA_DIR:-../cortex-core}/packages/admin/dashboard/dist:/app/node_modules/@medusajs/dashboard/dist:ro
+    ports:
+      # Vite HMR websocket. Pair with `server.hmr.{port,clientPort}` in
+      # medusa-config.ts's admin.vite override.
+      - "${MEDUSA_DEV_HMR_HOST_PORT:-24678}:24678"
+    environment:
+      # See WHY above. Mandatory on Windows + Docker Desktop.
+      CHOKIDAR_USEPOLLING: "true"
+      CHOKIDAR_INTERVAL: "300"
+      # Opts the medusa-config.ts admin.vite override into the bind-mount fast
+      # path (HMR port pin + dep-prebundle exclude). The regular yalc-refresh
+      # dev container does NOT set this, so the override stays inert there.
+      MEDUSA_DEV_HMR: "1"

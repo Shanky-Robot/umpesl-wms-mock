@@ -1,0 +1,25 @@
+server:
+  httpListenAddr: ":3592"
+  grpcListenAddr: ":3593"
+  adminAPI:
+    enabled: true
+    adminCredentials:
+      username: "${CERBOS_ADMIN_USER}"
+      passwordHash: "${CERBOS_ADMIN_PASSWORD_HASH}"
+
+storage:
+  driver: postgres
+  postgres:
+    url: "${CERBOS_DB_URL}"
+
+audit:
+  enabled: true
+  accessLogsEnabled: true
+  decisionLogsEnabled: true
+  backend: local
+  local:
+    storagePath: ./audit
+    retentionPeriod: 720h
+
+engine:
+  defaultPolicyVersion: "default"

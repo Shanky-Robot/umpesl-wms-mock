@@ -1,0 +1,919 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# Cortex Base — Docker Compose
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Services:
+#   postgres    — Single database for Medusa (public schema) + Cerbos (cerbos schema)
+#   redis       — Cache, sessions, field permission cache
+#   cerbos      — Authorization PDP (policy decision point)
+#   mailhog     — Local SMTP catch-all + web UI (http://localhost:8025)
+#   medusa      — Medusa API server + admin dashboard
+#   ai-service  — FastAPI service for email/PDF parsing (http://localhost:8000)
+#   nerve       — Headless AI document service @medusajs/nerve talks to (http://localhost:4111)
+#   db-backup   — Automated PostgreSQL backups every 6 hours (./backups/)
+#
+# Usage:
+#   docker compose --profile prod up         # start all production services
+#   docker compose --profile prod up -d      # start production (background)
+#   docker compose --profile prod up --build # rebuild Medusa image and start
+#   docker compose down                      # stop all services
+#   docker compose down -v                   # stop + delete all data volumes (full reset)
+#
+# Dev mode (hot reload, source mounted):
+#   docker compose --profile dev up          # start infra + dev server
+#   docker compose --profile dev up -d       # start dev (background)
+#
+# First run: Postgres init scripts create the database and cerbos schema.
+#            Medusa entrypoint runs migrations and seeds Cerbos policies.
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+name: cortex-base
+
+services:
+  # ── PostgreSQL ──────────────────────────────────────────────────────────────
+  # pgvector/pgvector:pg16 is the official postgres:16 + the pgvector extension
+  # (drop-in PG16 superset). Needed so Nerve's RAG migrations (009_documents_
+  # vectors / 011_rpc_functions) can `CREATE EXTENSION vector`. Same major
+  # version, so the existing postgres_data volume is reused as-is.
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: cortex-base-postgres
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-Prism12345}
+      POSTGRES_DB: ${DB_NAME:-prism}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Creates the "cerbos" schema + tables on first database init
+      - ./cerbos/init-schema.sql:/docker-entrypoint-initdb.d/01-cerbos-schema.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-prism}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ── Redis ───────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: cortex-base-redis
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ── Cerbos PDP ──────────────────────────────────────────────────────────────
+  cerbos:
+    image: ghcr.io/cerbos/cerbos:0.51.0
+    container_name: cortex-base-cerbos
+    ports:
+      - "${CERBOS_HTTP_PORT:-3592}:3592"
+      - "${CERBOS_GRPC_PORT:-3593}:3593"
+    volumes:
+      - ./cerbos/config:/data/config:ro
+      - cerbos_audit:/data/audit
+    working_dir: /data
+    environment:
+      CERBOS_DB_URL: "${CERBOS_DB_URL:-postgres://postgres:Prism12345@postgres:5432/prism?sslmode=disable&search_path=cerbos}"
+      CERBOS_ADMIN_USER: ${CERBOS_ADMIN_USER:-cerbos}
+      # Default hash is for password "cerbosAdmin123" — override via .env
+      CERBOS_ADMIN_PASSWORD_HASH: ${CERBOS_ADMIN_PASSWORD_HASH:-JDJiJDEwJDc2bzB2dTRxTHBGS1hDZlI3SE0wMy5wSmlVdTlVOFlnN2I2OUxDTkpRZklFSldtTTN0WERP}
+    command: ["server", "--config=/data/config/cerbos.yaml"]
+    healthcheck:
+      test: ["CMD", "/cerbos", "healthcheck", "--config=/data/config/cerbos.yaml"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # ── MailHog ─────────────────────────────────────────────────────────────────
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: cortex-base-mailhog
+    ports:
+      - "1025:1025"   # SMTP
+      - "8025:8025"   # Web UI
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8025"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  # ── AI Service (FastAPI) ────────────────────────────────────────────────────
+  # Email/PDF parsing, OCR, AI summaries. Build context is ./ai-services/.
+  # To disable: comment out this entire block (lines below through "restart").
+  ai-service:
+    build:
+      context: ./ai-services
+      dockerfile: Dockerfile
+    container_name: cortex-base-ai-service
+    ports:
+      - "${AI_SERVICE_PORT:-8000}:8000"
+    environment:
+      DATABASE_URL: "postgres://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/${DB_NAME:-medusa-poc}?sslmode=disable"
+      REDIS_URL: "redis://redis:6379"
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OCR_ENABLED: ${OCR_ENABLED:-false}
+      OCR_LANGUAGE: ${OCR_LANGUAGE:-eng}
+      AI_SUMMARY_ENABLED: ${AI_SUMMARY_ENABLED:-false}
+      STORAGE_PROVIDER: ${STORAGE_PROVIDER:-local}
+      STORAGE_LOCAL_PATH: /app/private/storage-data
+    volumes:
+      - medusa_storage:/app/private/storage-data:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      # Use python rather than curl — python:slim has no curl, but urllib is
+      # part of the stdlib so this is always available. Exits non-zero on any
+      # non-200 response or connection failure.
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/health').read()"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ── Nerve (headless AI document service / Mastra) ───────────────────────────
+  # External AI service the `@medusajs/nerve` client module talks to (NERVE_URL).
+  # The dashboard/admin reaches it at http://localhost:4111.
+  #
+  # Storage: Nerve has THREE distinct stores —
+  #   • Documents/business → Medusa Postgres via DATABASE_URL (auto-migrates its
+  #     own tables on boot; without it the server still runs but DB features are
+  #     off — they can also be wired at runtime via POST /nerve/db/connect)
+  #   • Mastra agent state → SQLite file at /app/data/mastra.db (nerve_data vol)
+  #   • Vectors/RAG        → external Supabase (SUPABASE_URL / SERVICE_ROLE_KEY)
+  #   • Uploads            → /app/uploads (nerve_uploads vol)
+  #
+  # Required .env vars (see .env.template "Nerve" section):
+  #   ANTHROPIC_API_KEY            — model provider key (MODEL_PROVIDER=anthropic)
+  #   OPENAI_API_KEY               — embeddings    (EMBEDDING_PROVIDER=openai)
+  #   SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY — vector store
+  # Optional: LM_STUDIO_LLM_URL (MODEL_PROVIDER=local), AZURE_OPENAI_* (azure).
+  nerve:
+    image: 210181/nerve-headless:cortex-nerve
+    container_name: cortex-base-nerve
+    profiles:
+      - dev
+      - prod
+    ports:
+      - "${NERVE_PORT:-4111}:4111"
+    # Lets MODEL_PROVIDER=local reach an LM Studio server on the host.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment: &nerve-env
+      # ── Server ──
+      PORT: 4111
+      # Bootstrap admin key — Nerve accepts this as a Bearer token without a DB
+      # lookup (see apiKeyMiddleware). The app authenticates to Nerve with it, so
+      # this MUST equal NERVE_API_KEY in the app's env (both read from .env).
+      NERVE_ADMIN_KEY: ${NERVE_ADMIN_KEY:-}
+      # ── Document + vector store: the shared Cortex Postgres (pgvector image).
+      # Nerve's "supabase" client is a pg shim over DATABASE_URL, so vectors,
+      # api keys, and all tables live here — no external Supabase involved. Nerve
+      # migrates its own tables via the ./db/migrations mount below. ──
+      DATABASE_URL: "postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/${DB_NAME:-medusa-v2}?sslmode=disable"
+      # ── Model provider: local | azure | anthropic ──
+      MODEL_PROVIDER: ${NERVE_MODEL_PROVIDER:-anthropic}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      DOCUMENT_MODEL_ID: ${NERVE_DOCUMENT_MODEL_ID:-claude-opus-4-8}
+      RAG_MODEL_ID: ${NERVE_RAG_MODEL_ID:-claude-sonnet-5}
+      # ── OCR / vision (vLLM behind LM Studio-style endpoint) ──
+      LM_STUDIO_URL: ${LM_STUDIO_URL:-}
+      LM_STUDIO_API_KEY: ${LM_STUDIO_API_KEY:-}
+      OCR_MODEL_ID: ${OCR_MODEL_ID:-}
+      # Local LLM (only used when MODEL_PROVIDER=local)
+      LM_STUDIO_LLM_URL: ${LM_STUDIO_LLM_URL:-}
+      LM_STUDIO_API_LLM_KEY: ${LM_STUDIO_API_LLM_KEY:-}
+      # Azure OpenAI (MODEL_PROVIDER=azure)
+      AZURE_OPENAI_API_KEY: ${AZURE_OPENAI_API_KEY:-}
+      AZURE_OPENAI_ENDPOINT: ${AZURE_OPENAI_ENDPOINT:-}
+      # ── Embedding provider: openai | azure ──
+      EMBEDDING_PROVIDER: ${NERVE_EMBEDDING_PROVIDER:-openai}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      EMBEDDING_MODEL_ID: ${NERVE_EMBEDDING_MODEL_ID:-}
+      EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-}
+      AZURE_OPENAI_EMBEDDING_DEPLOYMENT: ${AZURE_OPENAI_EMBEDDING_DEPLOYMENT:-}
+      AZURE_OPENAI_API_VERSION: ${AZURE_OPENAI_API_VERSION:-}
+      # ── Supabase (vector / RAG store) — server reads SUPABASE_ANON_KEY; we
+      # feed it the service-role JWT so RAG upserts bypass RLS (server-only) ──
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:-}
+      # ── Storage paths (must match the volume mounts below) ──
+      UPLOADS_DIR: /app/uploads
+      MASTRA_DB_PATH: file:/app/data/mastra.db
+    volumes:
+      - nerve_uploads:/app/uploads
+      - nerve_data:/app/data
+      # The image ships WITHOUT its db/migrations/*.sql, so we mount the real
+      # migration files (copied from the nerve-headless source) here. Nerve's
+      # boot-time runMigrations() reads ./db/migrations relative to the /app cwd
+      # and creates its tables (nerve_api_keys, nerve_documents vector table +
+      # match RPC, nerve_dynamic_tools, …) in the shared Cortex Postgres.
+      - ./nerve/db/migrations:/app/db/migrations:ro
+    depends_on:
+      # Needed so the boot-time auto-migrate can reach the document DB.
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # Liveness only: any HTTP response from the Mastra server (even 404) means
+      # it's up; only a refused/failed connection is unhealthy. Node 18+ fetch.
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:4111/').then(() => process.exit(0)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+
+  # ── Database Backup ─────────────────────────────────────────────────────────
+  # Runs pg_dump every 6 hours, compresses with gzip, rotates old backups.
+  # Backups are written to ./backups/ on the host (bind mount).
+  # Manual backup:  docker compose exec db-backup /backup.sh
+  # Restore:        gunzip -c backups/daily/medusa-poc-20260313-120000.sql.gz | docker compose exec -T postgres psql -U postgres -d medusa-poc
+  db-backup:
+    image: prodrigestivill/postgres-backup-local:16-alpine
+    container_name: cortex-base-db-backup
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${DB_NAME:-medusa-poc}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_EXTRA_OPTS: "--schema=public --schema=cerbos --no-owner --clean --if-exists"
+      SCHEDULE: "0 */6 * * *"
+      BACKUP_KEEP_DAYS: 7
+      BACKUP_KEEP_WEEKS: 4
+      BACKUP_KEEP_MONTHS: 6
+      HEALTHCHECK_PORT: 8080
+      TZ: ${TZ:-Asia/Kolkata}
+    volumes:
+      - ./backups:/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8080/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  # ── Medusa Server (Production) ───────────────────────────────────────────────
+  medusa:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cortex-base-medusa
+    profiles:
+      - prod
+    ports:
+      - "9000:9000"
+    environment: &medusa-env
+      NODE_ENV: production
+
+      # Database — connects to the compose postgres service
+      DATABASE_URL: "postgres://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/${DB_NAME:-medusa-poc}?sslmode=disable"
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-postgres}
+
+      # Redis — connects to the compose redis service
+      REDIS_URL: "redis://redis:6379"
+
+      # Cerbos — connects to the compose cerbos service
+      CERBOS_ENDPOINT: "http://cerbos:3592"
+      CERBOS_ADMIN_USER: ${CERBOS_ADMIN_USER:-cerbos}
+      CERBOS_ADMIN_PASSWORD: ${CERBOS_ADMIN_PASSWORD:-cerbosAdmin123}
+      SEED_CERBOS: ${SEED_CERBOS:-true}
+
+      # Super Admin seeding
+      SEED_SUPER_ADMIN: ${SEED_SUPER_ADMIN:-true}
+      SUPER_ADMIN_EMAILS: ${SUPER_ADMIN_EMAILS:-mark@cidroy.com}
+      SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:-ChangeMe123!}
+
+      # CORS
+      STORE_CORS: ${STORE_CORS:-http://localhost:8000}
+      ADMIN_CORS: ${ADMIN_CORS:-http://localhost:5173,http://localhost:9000}
+      AUTH_CORS: ${AUTH_CORS:-http://localhost:5173,http://localhost:9000,http://localhost:8000}
+
+      # Auth
+      JWT_SECRET: ${JWT_SECRET:-cortex-base-dev-jwt-secret-change-in-prod!}
+      COOKIE_SECRET: ${COOKIE_SECRET:-cortex-base-dev-cookie-secret-change-in-prod!}
+      # Magic-link sign-in token lifetime. better-auth defaults to 300s (5 min),
+      # which is too tight for the click-through-MailHog dev workflow (the link
+      # expires -> "invalid token"). 15 min is comfortable and still single-use.
+      MAGIC_LINK_TTL_SECONDS: ${MAGIC_LINK_TTL_SECONDS:-900}
+
+      # Email — MailHog catch-all (override via .env for real SMTP)
+      SMTP_HOST: ${SMTP_HOST:-mailhog}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      EMAIL_FROM: ${EMAIL_FROM:-noreply@cortex.local}
+      EMAIL_FROM_NAME: ${EMAIL_FROM_NAME:-Cortex}
+      ADMIN_URL: ${ADMIN_URL:-http://localhost:9000/app}
+
+      # Storage — path is under `private/` so Medusa's chokidar dev watcher
+      # ignores writes (otherwise every uploaded file triggers a server
+      # restart in dev). `private` is in the watcher's default ignore list.
+      STORAGE_PROVIDER: ${STORAGE_PROVIDER:-local}
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-cortex-base-documents}
+      STORAGE_LOCAL_PATH: ${STORAGE_LOCAL_PATH:-./private/storage-data}
+      STORAGE_LOCAL_BASE_URL: ${STORAGE_LOCAL_BASE_URL:-http://localhost:9000/storage}
+
+      # AI service — connects to the compose ai-service (when enabled)
+      AI_SERVICE_URL: ${AI_SERVICE_URL:-http://ai-service:8000}
+
+      # ── Nerve (RAG/AI doc service) — the app talks to the compose `nerve`
+      # container, NOT localhost. NERVE_API_KEY MUST equal nerve's NERVE_ADMIN_KEY.
+      NERVE_URL: ${NERVE_URL:-http://nerve:4111}
+      NERVE_API_KEY: ${NERVE_API_KEY:-${NERVE_ADMIN_KEY:-}}
+      # Per-request Nerve client timeout (ms). Default in medusa-config is 180s;
+      # raise if large FRD decompositions still time out (agent generation is slow).
+      NERVE_TIMEOUT_MS: ${NERVE_TIMEOUT_MS:-}
+
+      # ── Mimir (ClickUp + decomposition). ClickUp creds are required for FRD
+      # ingestion/commit; task-type ids + models are optional overrides.
+      CLICKUP_API_TOKEN: ${CLICKUP_API_TOKEN:-}
+      CLICKUP_WORKSPACE_ID: ${CLICKUP_WORKSPACE_ID:-}
+      CLICKUP_TARGET_LIST_ID: ${CLICKUP_TARGET_LIST_ID:-}
+      CLICKUP_TASK_TYPE_MODULE_ID: ${CLICKUP_TASK_TYPE_MODULE_ID:-}
+      CLICKUP_TASK_TYPE_FEATURE_ID: ${CLICKUP_TASK_TYPE_FEATURE_ID:-}
+      CLICKUP_TASK_TYPE_SUBTASK_ID: ${CLICKUP_TASK_TYPE_SUBTASK_ID:-}
+      MIMIR_DECOMPOSITION_MODEL: ${MIMIR_DECOMPOSITION_MODEL:-}
+      MIMIR_HIGH_COMPLEXITY_MODEL: ${MIMIR_HIGH_COMPLEXITY_MODEL:-}
+
+      # Redis field permission cache
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      FIELD_PERM_CACHE_TTL: ${FIELD_PERM_CACHE_TTL:-300}
+
+      # Notifications (Novu) — the 6 Novu services (mongo, redis, api,
+      # worker, ws, dashboard) are members of dev + prod + novu profiles,
+      # so they come up alongside Medusa under any of those. Backend
+      # calls go to the compose-internal `novu-api`; the browser-side
+      # dashboard calls go to localhost (since Vite serves it to your
+      # browser).
+      NOTIFICATIONS_ENABLED: ${NOTIFICATIONS_ENABLED:-false}
+      NOVU_API_URL: ${NOVU_API_URL:-http://novu-api:3000}
+      NOVU_WS_URL: ${NOVU_WS_URL:-http://novu-ws:3002}
+      NOVU_SECRET_KEY: ${NOVU_SECRET_KEY:-}
+      NOVU_APP_ID: ${NOVU_APP_ID:-}
+      # F2.1 — Bridge endpoint Novu polls for DB-driven workflow definitions.
+      # URL is Novu's perspective (compose-internal); secret is HMAC-shared.
+      # This `&medusa-env` anchor belongs to the PROD `medusa` service, so the
+      # default targets the `medusa` hostname. The dev `medusa-dev` service
+      # overrides this below to call back to its own container.
+      NOVU_BRIDGE_URL: ${NOVU_BRIDGE_URL:-http://medusa:9000/notification-bridge}
+      NOVU_BRIDGE_SECRET: ${NOVU_BRIDGE_SECRET:-}
+      # VITE_* are read by Vite at admin-dev-server boot and inlined into the
+      # dashboard bundle; the browser uses these to hit the host-mapped ports.
+      VITE_NOVU_APP_ID: ${VITE_NOVU_APP_ID:-${NOVU_APP_ID:-}}
+      VITE_NOVU_API_URL: ${VITE_NOVU_API_URL:-http://localhost:${NOVU_API_PORT:-3000}}
+      VITE_NOVU_WS_URL: ${VITE_NOVU_WS_URL:-http://localhost:${NOVU_WS_PORT:-3002}}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9000/health || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    volumes:
+      - medusa_storage:/app/private/storage-data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      cerbos:
+        condition: service_healthy
+      mailhog:
+        condition: service_healthy
+
+  # ── Cortex on Mac (external Postgres/Redis/MailHog; no Novu) ────────────────
+  # Profile `cortex-mac` runs ONLY the Cortex-owned containers (app, Cerbos,
+  # Nerve, AI service) and points them at services ALREADY running on the Mac
+  # HOST — Postgres, Redis, MailHog — via host.docker.internal. The internal
+  # postgres/redis/mailhog and the whole Novu stack are intentionally NOT part
+  # of this profile.
+  #
+  # Run (name the services so the always-on internal DBs never tag along):
+  #   docker compose --profile cortex-mac up -d \
+  #     cortex-mac cerbos-mac nerve-mac
+  #
+  # Required .env (host infra + secrets — never commit real values). Uses STANDARD
+  # var names. Postgres is a REMOTE dev DB (default pg-dev.cpabz.me / medusa-v2);
+  # Redis + MailHog live on the Mac host (host.docker.internal):
+  #   DB_HOST (default pg-dev.cpabz.me) / DB_PORT / DB_USER / DB_PASSWORD / DB_NAME
+  #   REDIS_URL        redis://:<password>@host.docker.internal:6379
+  #   REDIS_PASSWORD   (if the app reads it directly)
+  #   CERBOS_DB_URL (or rely on the default below) / CERBOS_ADMIN_PASSWORD_HASH
+  #   JWT_SECRET / COOKIE_SECRET / SUPER_ADMIN_* / provider keys as needed
+  cortex-mac:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cortex-mac-medusa
+    profiles:
+      - cortex-mac
+    ports:
+      - "9000:9000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      <<: *medusa-env
+      # ── Postgres: remote dev DB. Redis/SMTP: the Mac host. ──
+      DATABASE_URL: "postgres://${DB_USER:-cortex}:${DB_PASSWORD:-cortex}@${DB_HOST:-pg-dev.cpabz.me}:${DB_PORT:-5432}/${DB_NAME:-medusa-v2}?sslmode=disable"
+      DB_HOST: ${DB_HOST:-pg-dev.cpabz.me}
+      REDIS_URL: "${REDIS_URL:-redis://host.docker.internal:6379}"
+      REDIS_HOST: host.docker.internal
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      SMTP_HOST: ${SMTP_HOST:-host.docker.internal}
+      # ── Talk to the sibling cortex-mac containers (compose-internal DNS) ──
+      CERBOS_ENDPOINT: "http://cerbos-mac:3592"
+      NERVE_URL: "http://nerve-mac:4111"
+      NOVU_BRIDGE_URL: "http://cortex-mac:9000/notification-bridge"
+      # Novu is not part of this profile — keep notifications off unless the
+      # deployment wires an external Novu via .env.
+      NOTIFICATIONS_ENABLED: ${NOTIFICATIONS_ENABLED:-false}
+    volumes:
+      - medusa_storage:/app/private/storage-data
+    depends_on:
+      cerbos-mac:
+        condition: service_healthy
+    restart: unless-stopped
+
+  cerbos-mac:
+    image: ghcr.io/cerbos/cerbos:0.51.0
+    container_name: cortex-mac-cerbos
+    profiles:
+      - cortex-mac
+    ports:
+      - "${CERBOS_HTTP_PORT:-3592}:3592"
+      - "${CERBOS_GRPC_PORT:-3593}:3593"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./cerbos/config:/data/config:ro
+      - cerbos_audit:/data/audit
+    working_dir: /data
+    environment:
+      CERBOS_DB_URL: "${CERBOS_DB_URL:-postgres://${DB_USER:-cortex}:${DB_PASSWORD:-cortex}@${DB_HOST:-pg-dev.cpabz.me}:${DB_PORT:-5432}/${DB_NAME:-medusa-v2}?sslmode=disable&search_path=cerbos}"
+      CERBOS_ADMIN_USER: ${CERBOS_ADMIN_USER:-cerbos}
+      CERBOS_ADMIN_PASSWORD_HASH: ${CERBOS_ADMIN_PASSWORD_HASH:-JDJiJDEwJDc2bzB2dTRxTHBGS1hDZlI3SE0wMy5wSmlVdTlVOFlnN2I2OUxDTkpRZklFSldtTTN0WERP}
+    command: ["server", "--config=/data/config/cerbos.yaml"]
+    healthcheck:
+      test: ["CMD", "/cerbos", "healthcheck", "--config=/data/config/cerbos.yaml"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  nerve-mac:
+    image: 210181/nerve-headless:cortex-nerve
+    container_name: cortex-mac-nerve
+    profiles:
+      - cortex-mac
+    ports:
+      - "${NERVE_PORT:-4111}:4111"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      <<: *nerve-env
+      DATABASE_URL: "postgresql://${DB_USER:-cortex}:${DB_PASSWORD:-cortex}@${DB_HOST:-pg-dev.cpabz.me}:${DB_PORT:-5432}/${DB_NAME:-medusa-v2}?sslmode=disable"
+    volumes:
+      - nerve_uploads:/app/uploads
+      - nerve_data:/app/data
+      - ./nerve/db/migrations:/app/db/migrations:ro
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:4111/').then(() => process.exit(0)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+
+  # ── Medusa Dev Server (Hot Reload) ─────────────────────────────────────────
+  # Layers yalc packages on top of prod's node_modules for local package dev.
+  #
+  # Prerequisites:
+  #   docker compose --profile prod build medusa     # build prod image first
+  #
+  # Rebuild after changing dependencies:
+  #   docker compose --profile prod build medusa && docker compose --profile dev build medusa-dev
+  #
+  # Usage:
+  #   docker compose --profile dev up              # start infra + dev server
+  #   docker compose --profile dev up medusa-dev   # dev server only (infra already running)
+  #
+  # Yalc workflow (no rebuild needed):
+  #   1. Host: ./scripts/yalc-push-all.sh          # build + push packages from medusa/
+  #   2. Host: ./scripts/yalc-refresh.sh            # apply inside running container
+  #
+  # NOTE: Shares port 9000 with the production `medusa` service.
+  #       Stop one before starting the other.
+  medusa-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: cortex-base-medusa-dev
+    profiles:
+      - dev
+    ports:
+      - "9000:9000"
+      - "39331:39331"
+    working_dir: /app
+    environment:
+      <<: *medusa-env
+      NODE_ENV: development
+      # Override the shared anchor's prod default: under the dev profile Medusa
+      # runs as the `medusa-dev` container, so Novu must call the Bridge back at
+      # that hostname (literal — independent of any NOVU_BRIDGE_URL in .env).
+      NOVU_BRIDGE_URL: http://medusa-dev:9000/notification-bridge
+    volumes:
+      # Mount source for hot reload (excludes node_modules via named volume below)
+      - .:/app
+      # Preserve the image's node_modules (Linux native binaries) over the host's (Windows)
+      # On first run, Docker copies prod image's node_modules into this volume.
+      - dev_node_modules:/app/node_modules
+      # Mount .yalc from host — startup copies these into node_modules
+      - ./.yalc:/app/.yalc:ro
+      - medusa_storage:/app/private/storage-data
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        # ── 1. Override yalc packages from .yalc into node_modules ──
+        # Iterate EVERY @-scope (@medusajs, @cortex, …). Only overwrite dist/ and
+        # package.json — preserve pnpm's symlinked node_modules per package dir.
+        if [ -d /app/.yalc ]; then
+          echo "[dev] Applying yalc package overrides..."
+          applied=0
+          for scope_dir in /app/.yalc/@*/; do
+            [ -d "$$scope_dir" ] || continue
+            scope=$$(basename "$$scope_dir")
+            for pkg_dir in "$$scope_dir"*/; do
+              if [ -d "$$pkg_dir" ]; then
+                pkg_name=$$(basename "$$pkg_dir")
+                target="/app/node_modules/$$scope/$$pkg_name"
+                if [ ! -f "$$pkg_dir/package.json" ]; then
+                  echo "[dev]   $$scope/$$pkg_name (SKIP — no package.json)"
+                  continue
+                fi
+                # Regular packages ship dist/; Medusa plugins (medusa plugin:build)
+                # ship .medusa/server/ instead. Skip only when NEITHER is present.
+                if [ ! -d "$$pkg_dir/dist" ] && [ ! -d "$$pkg_dir/.medusa" ]; then
+                  echo "[dev]   $$scope/$$pkg_name (SKIP — no dist/ or .medusa/)"
+                  continue
+                fi
+                if [ -d "$$target" ]; then
+                  echo "[dev]   $$scope/$$pkg_name (overlay)"
+                  if [ -d "$$pkg_dir/dist" ]; then
+                    rm -rf "$$target/dist"
+                    cp -r "$$pkg_dir/dist" "$$target/dist"
+                  fi
+                  if [ -d "$$pkg_dir/.medusa" ]; then
+                    rm -rf "$$target/.medusa"
+                    cp -r "$$pkg_dir/.medusa" "$$target/.medusa"
+                  fi
+                  cp "$$pkg_dir/package.json" "$$target/package.json"
+                  find "$$pkg_dir" -maxdepth 1 -name '*.js' -exec cp {} "$$target/" \;
+                else
+                  echo "[dev]   $$scope/$$pkg_name (new — full copy)"
+                  mkdir -p "/app/node_modules/$$scope"
+                  cp -r "$$pkg_dir" "$$target"
+                fi
+                applied=$$((applied + 1))
+              fi
+            done
+          done
+          echo "[dev] Applied $$applied yalc packages."
+        fi
+
+        # ── 2. Clear stale Vite cache ──
+        rm -rf /app/node_modules/.vite
+        mkdir -p /app/.medusa/client
+
+        # ── 3. Wait for Postgres ──
+        echo "[dev] Waiting for PostgreSQL..."
+        while ! nc -z postgres 5432 2>/dev/null; do sleep 1; done
+
+        # ── 4. Run migrations ──
+        echo "[dev] Running migrations..."
+        # --execute-safe-links: sync link tables non-interactively (create new
+        # links, skip deletions) so the dev container never hangs on the link
+        # "Select tables to DELETE" prompt when module link definitions drift.
+        medusa db:migrate --execute-safe-links
+
+        # ── 5. Seed Cerbos policies ──
+        if [ "$${SEED_CERBOS:-true}" = "true" ]; then
+          echo "[dev] Waiting for Cerbos..."
+          RETRIES=30
+          while ! curl -sf $${CERBOS_ENDPOINT:-http://cerbos:3592}/_cerbos/health > /dev/null 2>&1; do
+            RETRIES=$$((RETRIES - 1))
+            [ "$$RETRIES" -le 0 ] && break
+            sleep 1
+          done
+          [ "$$RETRIES" -gt 0 ] && medusa exec src/scripts/seed-cerbos-policies.ts || true
+        fi
+
+        # ── 6. Seed Super Admin ──
+        if [ "$${SEED_SUPER_ADMIN:-true}" = "true" ]; then
+          medusa exec src/scripts/seed-super-admin.ts || true
+        fi
+
+        echo "[dev] Starting Medusa dev server with hot reload..."
+        exec medusa develop
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      cerbos:
+        condition: service_healthy
+      mailhog:
+        condition: service_healthy
+
+  # ── Test Runner (on-demand) ─────────────────────────────────────────────────
+  # Runs unit tests inside Docker. Does NOT start automatically with `docker compose up`.
+  # Usage:
+  #   docker compose run --rm test-runner                        # run ALL unit tests
+  #   docker compose run --rm test-runner rbac                   # run tests matching "rbac"
+  #   docker compose run --rm test-runner middleware-helpers      # run tests matching "middleware-helpers"
+  #   docker compose run --rm test-runner --verbose              # run all with verbose output
+  #
+  # The first positional argument is passed as --testPathPattern to Jest,
+  # so any substring or regex that matches a test file path will work.
+  test-runner:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    container_name: cortex-base-test-runner
+    environment:
+      TEST_TYPE: unit
+      NODE_OPTIONS: "--experimental-vm-modules"
+      NODE_ENV: test
+    profiles:
+      - test
+    volumes:
+      # Mount source so you don't need to rebuild after adding tests
+      - ./src:/app/src:ro
+      - ./jest.config.js:/app/jest.config.js:ro
+      - ./tsconfig.json:/app/tsconfig.json:ro
+      - ./integration-tests:/app/integration-tests:ro
+
+  # HTTP integration tests (integration-tests/http/*.spec.ts) on Node 22, the
+  # same major as CI. Boots the app in-process against a throwaway database
+  # that @medusajs/test-utils creates, plus the real Redis and Cerbos.
+  #
+  # Runs INSIDE the postgres service's network namespace so the database is
+  # `localhost`: @medusajs/test-utils forces `ssl: { rejectUnauthorized: false }`
+  # for any database host that is not "localhost", and this Postgres does not
+  # speak SSL — a container-name host (`postgres`) hangs until Knex times out.
+  # Redis and Cerbos are still reached by service name on the shared network.
+  #
+  #   docker compose --profile test up -d postgres redis cerbos
+  #   pnpm test:integration:docker [spec-filter]
+  test-runner-integration:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    container_name: cortex-base-test-runner-integration
+    network_mode: "service:postgres"
+    env_file: .env
+    environment:
+      TEST_TYPE: integration:http
+      NODE_OPTIONS: "--experimental-vm-modules"
+      NODE_ENV: test
+      # Throwaway-database connection used by @medusajs/test-utils.
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_USERNAME: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-Prism12345}
+      # Override .env's host-side addresses with in-network ones.
+      DATABASE_URL: postgres://${DB_USER:-postgres}:${DB_PASSWORD:-Prism12345}@localhost:5432/${DB_NAME:-prism}
+      REDIS_URL: redis://redis:6379
+      REDIS_HOST: redis
+      CERBOS_ENDPOINT: http://cerbos:3592
+    profiles:
+      - test
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      cerbos:
+        condition: service_started
+    volumes:
+      - ./src:/app/src:ro
+      - ./medusa-config.ts:/app/medusa-config.ts:ro
+      - ./jest.config.js:/app/jest.config.js:ro
+      - ./tsconfig.json:/app/tsconfig.json:ro
+      - ./integration-tests:/app/integration-tests:ro
+
+  # ── Novu (self-hosted notification infrastructure) ─────────────────────────
+  # Provides the in-app notification feed that powers the dashboard's bell
+  # drawer. Uses dedicated mongo + redis instances so it never collides with
+  # the main Postgres/Redis used by Medusa.
+  #
+  # Auto-runs with `--profile dev`. Also runs on `--profile novu` (alone) for
+  # "Novu only" debugging without spinning up Medusa.
+  #
+  # First-run setup:
+  #   1. Open http://localhost:4000, sign up (first user becomes admin).
+  #   2. Settings → Environments → copy the Application Identifier.
+  #   3. Settings → API Keys → copy the Secret Key.
+  #   4. Set NOVU_APP_ID, NOVU_SECRET_KEY, VITE_NOVU_APP_ID in .env.
+  #   5. Recreate medusa-dev so it picks up the new env:
+  #        docker compose --profile dev --profile novu up -d --force-recreate medusa-dev
+  #   6. Create the 5 Phase 1 workflows in the Novu UI
+  #      (see novu-playground/README.md for ids + step config).
+  novu-mongodb:
+    image: mongo:8.0.17
+    container_name: novu-mongodb
+    profiles:
+      - dev
+      - prod
+      - novu
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${NOVU_MONGO_USER:-root}
+      MONGO_INITDB_ROOT_PASSWORD: ${NOVU_MONGO_PASSWORD:-secret}
+    volumes:
+      - novu_mongodb:/data/db
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --username
+        - ${NOVU_MONGO_USER:-root}
+        - --password
+        - ${NOVU_MONGO_PASSWORD:-secret}
+        - --eval
+        - db.adminCommand('ping').ok
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  novu-redis:
+    image: redis:alpine
+    container_name: novu-redis
+    profiles:
+      - dev
+      - prod
+      - novu
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  novu-api:
+    image: ghcr.io/novuhq/novu/api:3.15.0
+    container_name: novu-api
+    profiles:
+      - dev
+      - prod
+      - novu
+    restart: unless-stopped
+    depends_on:
+      novu-mongodb:
+        condition: service_healthy
+      novu-redis:
+        condition: service_healthy
+    ports:
+      - "${NOVU_API_PORT:-3000}:3000"
+    environment: &novu-env
+      NODE_ENV: local
+      PORT: 3000
+      API_ROOT_URL: http://localhost:3000
+      FRONT_BASE_URL: http://localhost:4000
+      MONGO_URL: mongodb://${NOVU_MONGO_USER:-root}:${NOVU_MONGO_PASSWORD:-secret}@novu-mongodb:27017/novu-db?authSource=admin
+      MONGO_MIN_POOL_SIZE: 5
+      MONGO_MAX_POOL_SIZE: 10
+      MONGO_AUTO_CREATE_INDEXES: "true"
+      REDIS_HOST: novu-redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ""
+      REDIS_DB_INDEX: 2
+      REDIS_CACHE_SERVICE_HOST: novu-redis
+      REDIS_CACHE_SERVICE_PORT: 6379
+      S3_LOCAL_STACK: ""
+      S3_BUCKET_NAME: novu-local
+      S3_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      JWT_SECRET: ${NOVU_JWT_SECRET:-37620ad4d3bce31614556a54f0a6561436d9de27faab2701bc053599da3654a6}
+      STORE_ENCRYPTION_KEY: ${NOVU_STORE_ENCRYPTION_KEY:-7ecf1aa52e0bc7d5a332d4ed97f5a7aa}
+      NOVU_SECRET_KEY: ${NOVU_INTERNAL_SECRET:-2c8800203526e2ed09b8360ae9a5055a87a34a343b48eaa849b9ac69f337e7e8}
+      SUBSCRIBER_WIDGET_JWT_EXPIRATION_TIME: 15d
+      IS_API_IDEMPOTENCY_ENABLED: "false"
+      IS_API_RATE_LIMITING_ENABLED: "false"
+      IS_NEW_MESSAGES_API_RESPONSE_ENABLED: "true"
+      IS_V2_ENABLED: "true"
+      IS_SELF_HOSTED: "true"
+      NEW_RELIC_ENABLED: "false"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "wget --no-verbose --tries=1 --spider http://localhost:3000/v1/health-check || exit 1"
+      interval: 20s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  novu-worker:
+    image: ghcr.io/novuhq/novu/worker:3.15.0
+    container_name: novu-worker
+    profiles:
+      - dev
+      - prod
+      - novu
+    restart: unless-stopped
+    depends_on:
+      novu-mongodb:
+        condition: service_healthy
+      novu-redis:
+        condition: service_healthy
+    environment:
+      <<: *novu-env
+      PORT: 3004
+      API_ROOT_URL: http://novu-api:3000
+      BROADCAST_QUEUE_CHUNK_SIZE: 100
+      MULTICAST_QUEUE_CHUNK_SIZE: 100
+      IS_EMAIL_INLINE_CSS_DISABLED: "false"
+      IS_USE_MERGED_DIGEST_ID_ENABLED: "false"
+
+  novu-ws:
+    image: ghcr.io/novuhq/novu/ws:3.15.0
+    container_name: novu-ws
+    profiles:
+      - dev
+      - prod
+      - novu
+    restart: unless-stopped
+    depends_on:
+      novu-mongodb:
+        condition: service_healthy
+      novu-redis:
+        condition: service_healthy
+    ports:
+      - "${NOVU_WS_PORT:-3002}:3002"
+    environment:
+      <<: *novu-env
+      PORT: 3002
+
+  novu-dashboard:
+    image: ghcr.io/novuhq/novu/dashboard:3.15.0
+    container_name: novu-dashboard
+    profiles:
+      - dev
+      - prod
+      - novu
+    restart: unless-stopped
+    depends_on:
+      novu-api:
+        condition: service_healthy
+    ports:
+      - "${NOVU_DASHBOARD_PORT:-4000}:4000"
+    environment:
+      VITE_API_HOSTNAME: http://localhost:${NOVU_API_PORT:-3000}
+      VITE_WEBSOCKET_HOSTNAME: http://localhost:${NOVU_WS_PORT:-3002}
+
+volumes:
+  postgres_data:
+  redis_data:
+  cerbos_audit:
+  medusa_storage:
+  novu_mongodb:
+  dev_node_modules:
+  nerve_uploads:
+  nerve_data:

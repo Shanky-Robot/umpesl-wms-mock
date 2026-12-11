@@ -1,0 +1,43 @@
+# syntax=docker/dockerfile:1
+# Test image for unit tests (no services) and, via the `test-runner-integration`
+# compose service, HTTP integration tests (needs postgres, redis, cerbos).
+# Node 22 to match CI (.github/workflows/release.yml sets node-version: 22).
+# Jest's --experimental-vm-modules linking is version-sensitive, so drifting
+# from CI's major here means local runs can fail on bugs CI never sees.
+FROM node:22-alpine
+
+RUN corepack enable
+
+WORKDIR /app
+
+# Copy package files for dependency resolution
+COPY package.json pnpm-lock.yaml .npmrc ./
+# NOTE: no `COPY .yalc` here — those packages are now pinned to published
+# Verdaccio versions, so the install resolves from the registry. Copying a
+# gitignored directory would fail for anyone without a local .yalc tree.
+
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile
+
+# Copy source, config, and test setup
+COPY src ./src
+COPY jest.config.js tsconfig.json medusa-config.ts ./
+COPY integration-tests ./integration-tests
+
+# Entrypoint: run Jest with optional test filter argument
+# Usage:
+#   docker compose run --rm test-runner              → runs all unit tests
+#   docker compose run --rm test-runner rbac         → runs tests matching "rbac"
+#   docker compose run --rm test-runner --verbose    → runs all tests in verbose mode
+ENTRYPOINT ["sh", "-c", "\
+  FILTER=\"\"; \
+  VERBOSE=\"\"; \
+  for arg in \"$@\"; do \
+    case \"$arg\" in \
+      --verbose|-v) VERBOSE=\"--verbose\" ;; \
+      --*) ;; \
+      *) FILTER=\"--testPathPattern $arg\" ;; \
+    esac; \
+  done; \
+  exec pnpm exec jest --silent --runInBand --forceExit $VERBOSE $FILTER \
+", "--"]

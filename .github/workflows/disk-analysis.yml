@@ -1,0 +1,58 @@
+name: Disk Analysis (manual, read-only)
+
+# Read-only disk breakdown of the internal-monitoring EC2 box, run through CI
+# because the box's security group only admits the Actions runner (not dev IPs).
+# Reproduces the 2026-06-17 investigation: df, Docker usage, /var/lib dirs, and
+# the ClickHouse table / system.trace_log detail. Makes NO changes to the box.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Analyze disk on EC2
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          command_timeout: 10m
+          script: |
+            set +e
+            echo "========== df -h =========="
+            df -h
+            echo
+            echo "========== docker system df =========="
+            docker system df
+            echo "----- volumes / build cache detail -----"
+            docker system df -v 2>/dev/null | sed -n '/Local Volumes space usage/,$p'
+            echo
+            echo "========== largest dirs under /var/lib (sudo best-effort) =========="
+            sudo du -xh --max-depth=2 /var/lib 2>/dev/null | sort -rh | head -20 || echo "(no passwordless sudo / du unavailable)"
+            echo
+            echo "========== /var/lib/docker breakdown (sudo best-effort) =========="
+            sudo du -xh --max-depth=1 /var/lib/docker 2>/dev/null | sort -rh | head -20 || echo "(no passwordless sudo / du unavailable)"
+            echo
+            echo "========== ClickHouse: largest active tables by bytes_on_disk =========="
+            docker exec signoz-clickhouse clickhouse-client -q \
+              "SELECT database, table, formatReadableSize(sum(bytes_on_disk)) AS size, sum(rows) AS rows \
+               FROM system.parts WHERE active GROUP BY database, table \
+               ORDER BY sum(bytes_on_disk) DESC LIMIT 20" 2>/dev/null || echo "(signoz-clickhouse not reachable)"
+            echo
+            echo "========== ClickHouse: trace_log / asynchronous_metric_log detail =========="
+            docker exec signoz-clickhouse clickhouse-client -q \
+              "SELECT 'trace_log' AS tbl, formatReadableSize(sum(bytes_on_disk)) AS size, sum(rows) AS rows, min(min_date) AS oldest, max(max_date) AS newest \
+                 FROM system.parts WHERE active AND database='system' AND table='trace_log' \
+               UNION ALL \
+               SELECT 'asynchronous_metric_log', formatReadableSize(sum(bytes_on_disk)), sum(rows), min(min_date), max(max_date) \
+                 FROM system.parts WHERE active AND database='system' AND table='asynchronous_metric_log'" 2>/dev/null || echo "(signoz-clickhouse not reachable)"
+            echo
+            echo "========== ClickHouse: TTL/engine on those tables =========="
+            docker exec signoz-clickhouse clickhouse-client -q \
+              "SELECT table, engine_full FROM system.tables WHERE database='system' AND table IN ('trace_log','asynchronous_metric_log') FORMAT Vertical" 2>/dev/null || echo "(signoz-clickhouse not reachable)"
+            echo
+            echo "========== Containers (status + writable-layer size) =========="
+            docker ps -a --size --format 'table {{.Names}}\t{{.Status}}\t{{.Size}}'
+            exit 0

@@ -1,0 +1,44 @@
+node_modules
+.medusa
+.cache
+dist
+build
+coverage
+
+# Git
+.git
+.gitignore
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+yarn-error.log
+
+# Database dumps
+*.sql.bak
+medusa-db.sql
+
+# Docker (don't send docker config into the build)
+docker-compose.yml
+Dockerfile
+
+# Cerbos audit logs (generated at runtime)
+cerbos/audit/
+
+# Local storage data
+storage-data/
+
+# Database backups
+backups/
+
+# Docs (not needed in image)
+docs/
