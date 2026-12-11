@@ -1,0 +1,22 @@
+/* Mock-specific additions on top of the v1.2 kit (scoped .v12). */
+.v12 :focus-visible { outline: 2px solid var(--border-interactive); outline-offset: 2px; border-radius: 4px; }
+.v12 [contenteditable="true"]:focus { outline: 2px solid var(--border-interactive); }
+.v12 .sb-it, .v12 .sb-grp.col { min-height: 32px; }
+.v12 .solo-nav { position: sticky; top: 0; z-index: 20; display: flex; gap: 8px; align-items: center; padding: 8px 16px; background: var(--bg-base); border-bottom: 1px solid var(--border-base); flex-wrap: wrap; }
+.v12 .solo-nav select.inp { max-width: 340px; }
+.v12 .solo-wrap { padding: 16px; }
+.v12 input.inp, .v12 select.inp { font: inherit; color: var(--fg-base); background: var(--bg-field); border: 1px solid var(--border-base); border-radius: var(--radius-control); padding: 6px 10px; min-height: 32px; }
+.v12 tr.cl, .v12 tbody tr { cursor: pointer; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Phone channels: frame on desktop, full screen on a phone. */
+@media (max-width: 480px) {
+  .v12 .ch-operator .phn, .v12 .ch-consumer .phn { width: 100vw !important; height: 100vh !important; border-radius: 0 !important; border: 0 !important; margin: 0 !important; }
+  .v12 .ch-operator .solo-wrap, .v12 .ch-consumer .solo-wrap { padding: 0; }
+}
+/* Touch targets in the app views (TP-33): at least 44 px. */
+.v12 .ch-operator .btn, .v12 .ch-consumer .btn, .v12 .ch-portal .btn { min-height: 44px; }
+/* Tablet 1280 × 800: no horizontal scroll (TP-43). */
+.v12 .pg { min-width: 0; }
+.v12 .pg table { max-width: 100%; }
+.v12 .dt { overflow-x: auto; }
+@media print { .no-print, .v12 .solo-nav { display: none !important; } .v12 .app.solo { overflow: visible !important; } }

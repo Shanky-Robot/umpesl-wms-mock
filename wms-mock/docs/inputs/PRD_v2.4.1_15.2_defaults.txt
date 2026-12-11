@@ -1,0 +1,51 @@
+15.2 Configurable defaults
+
+Where the sources do not fix a value, the default below applies. Each default is a WMS setting held in 8.10 (CA-14 unless stated), changed by Super Admin or Project Admin with an audit entry. The final values of the unacknowledged-alarm escalation time, the NRW daily cutoff and the level at which the demand forecast is switched on (DMA or ULB) are confirmed by UMPESL in the SRS settings register.
+
+  ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+  Setting                                  Default                                                                                                                   Basis
+  ---------------------------------------- ------------------------------------------------------------------------------------------------------------------------- --------------------------------------------------
+  Terminal (service) pressure at CPP/AZP   21 m (editable)                                                                                                           Tender S23 p.408; CPHEEO 17–21 m
+
+  Per-capita supply norm                   150 lpcd + 15% UFW                                                                                                        Tender
+
+  PLC offline time (no push)               5 minutes per PLC (editable)                                                                                              M2-16; S83
+
+  Push rate limit per login                3 pushes a second (editable by Super Admin)                                                                               M2-01, M2-21; S53, S83
+
+  Super Admin write-access grant           2 hours, 24 hours, chosen end time or until revoked                                                                       M1-16; S87
+
+  Digital tag storage                      On change, with a 60-second heartbeat; analogue tags every value                                                          AV-08; S87
+
+  NRW target                               20%; 15% and 10% shown as references                                                                                      CPHEEO, AMRUT 2.0
+
+  Peak factor                              3                                                                                                                         Tender
+
+  Residual chlorine, turbidity, pH         0.2–1.0 mg/L; P2 above 1 NTU, P1 above 5 NTU; 6.5–8.5                                                                     IS 10500 as cited in the tender
+
+  Water-quality sampling schedule          Tender frequency                                                                                                          Tender
+
+  Night-flow window                        02:00–04:00 IST                                                                                                           S64
+
+  Burst rule                               Pressure drop of 0.5 psi (about 0.35 m) with a flow rise; P1 alert within 5 minutes                                       S47, S64
+
+  Flow surge                               Above 150% of the same-hour 7-day baseline                                                                                Default
+
+  Tank level bands                         0–100% in 10% steps; LL 10%, L 20%, H 90%, HH 100%                                                                        S64; default steps
+
+  Deadband, on-delay, off-delay            0.5% of span, 30 s, 60 s                                                                                                  S64
+
+  Tank mass-balance tolerance              5% per hour                                                                                                               S64
+
+  Stale data                               3 missed expected intervals                                                                                               Default
+
+  Days-to-empty alert (TP-38)              Below 24 hours                                                                                                            S60; default
+
+  Unacknowledged P1 escalation             After 3 hours                                                                                                             Default
+
+  Missing-read estimate (F-05)             Same meter, average daily consumption over the previous 90 days                                                           S54; default method
+
+  Consumer high-use alert                  Above 1.5 × own 30-day average; zero read for more than 2 days                                                            S66, S10
+
+  Meter down                               No data for more than 24 hours                                                                                            S10, S14
+

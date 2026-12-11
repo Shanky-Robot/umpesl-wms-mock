@@ -1,0 +1,24 @@
+// Resolves the console URL to a v1.2 screen, applies role / scope access (403) and renders it.
+import { useLocation } from 'react-router-dom'
+import { screenFor } from '../spec/registry'
+import { SpecScreen } from '../spec/SpecScreen'
+import { M2Screen } from '../spec/M2Screen'
+import { useSession } from '../auth/session'
+import { Forbidden, NotFound } from './ErrorPages'
+import { ScreenIdBadge } from './ScreenIdBadge'
+import { M2_NAV, NRW_KEYS } from '@mock/access'
+import { REACT_SCREENS } from '../modules/registry'
+
+export function ConsoleRoute() {
+  const loc = useLocation(); const { perms, user } = useSession()
+  const s = screenFor(loc.pathname, loc.search)
+  if (!s || s.channel !== 'console') return <NotFound />
+  const key = s.m2page ? M2_NAV[s.m2page] : s.nav
+  const lvl = key ? perms?.menus[key] ?? 'V' : 'V'
+  if (lvl === '-' || (NRW_KEYS.has(key) && !perms?.nrw)) return <><Forbidden what={s.title} /><ScreenIdBadge screen={s} /></>
+  // ULB isolation: a ULB-scoped user opening another ULB's record by URL.
+  const ulbParam = new URLSearchParams(loc.search).get('ulb')
+  if (ulbParam && user && !user.scope.includes('prj_ump') && !user.scope.some(x => x.includes(ulbParam))) return <Forbidden what={`records of ${ulbParam.toUpperCase()}`} />
+  const R = REACT_SCREENS[s.id]
+  return (<>{R ? <R screen={s} /> : s.m2page ? <M2Screen screen={s} /> : <SpecScreen screen={s} />}<ScreenIdBadge screen={s} /></>)
+}

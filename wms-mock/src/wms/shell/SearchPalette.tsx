@@ -1,0 +1,44 @@
+// ⌘K search across sites, tags, meters, alarms, complaints and screens (scope-aware mock).
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Kbd } from '@medusajs/ui'
+import { SCREENS } from '../spec/registry'
+import { KitIcon } from './icons'
+import { useSession } from '../auth/session'
+import { m2Route } from '../spec/registry'
+
+const OBJECTS = [
+  { k: 'Site', l: 'TW-3 Lahargird', to: m2Route('site', 'TW3') }, { k: 'Site', l: 'OHT-7 Civil Lines', to: m2Route('site', 'OHT7') },
+  { k: 'Site', l: 'CWR Lahargird', to: m2Route('site', 'CWR') }, { k: 'Plant', l: 'Jhansi WTP 225 MLD', to: m2Route('plant', 'WTP') },
+  { k: 'Tag', l: 'PIT 301 · TW-3 delivery pressure', to: '/scada/trends' }, { k: 'Tag', l: 'FIT 302 · TW-3 flow', to: '/scada/trends' },
+  { k: 'Alarm', l: 'ALM-JHS-2301 DMA-03 pressure low', to: '/alarms/web-m6-02' }, { k: 'Complaint', l: 'CMP-JHS-10482 No water · DMA-05', to: '/complaints/web-m7-04' },
+  { k: 'Meter', l: 'RPL-JHS-0045121 · JHS/03/004512', to: '/meters/web-m3-02' }, { k: 'Consumer', l: 'JHS/03/004512', to: '/consumers/web-m1-34' },
+]
+export function SearchPalette() {
+  const [open, setOpen] = useState(false); const [q, setQ] = useState(''); const [i, setI] = useState(0)
+  const nav = useNavigate(); const { perms } = useSession(); const inp = useRef<HTMLInputElement>(null)
+  useEffect(() => { const f = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setOpen(o => !o) } if (e.key === 'Escape') setOpen(false) }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f) }, [])
+  useEffect(() => { if (open) { setQ(''); setI(0); setTimeout(() => inp.current?.focus(), 0) } }, [open])
+  const res = useMemo(() => {
+    const t = q.trim().toLowerCase(); if (!t) return OBJECTS.slice(0, 6)
+    const objs = OBJECTS.filter(o => (o.k + ' ' + o.l).toLowerCase().includes(t))
+    const scr = SCREENS.filter(s => s.channel === 'console' && (s.id.toLowerCase().includes(t) || s.title.toLowerCase().includes(t)) && (!perms || !s.nav || (perms.menus[s.nav] ?? 'V') !== '-'))
+      .slice(0, 8).map(s => ({ k: 'Screen ' + s.id, l: s.title, to: s.route }))
+    return [...objs, ...scr].slice(0, 12)
+  }, [q, perms])
+  const go = (to: string) => { setOpen(false); nav(to) }
+  return (<>
+    <button onClick={() => setOpen(true)} aria-label="Search (Ctrl or Cmd + K)" className="inp srch" style={{ width: 220, cursor: 'pointer', height: 30, display: 'flex', alignItems: 'center', gap: 6 }} data-testid="search"><KitIcon name="MagnifyingGlass" /><span className="ph" style={{ flex: 1, textAlign: 'left' }}>Search</span><Kbd>⌘K</Kbd></button>
+    {open && <div className="ov" role="dialog" aria-modal="true" aria-label="Search" style={{ zIndex: 80 }}>
+      <div className="dim" onClick={() => setOpen(false)} />
+      <div className="prm" style={{ width: 560, top: 90, transform: 'translateX(-50%)', padding: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderBottom: '1px solid var(--border-base)' }}><KitIcon name="MagnifyingGlass" />
+          <input ref={inp} value={q} onChange={e => { setQ(e.target.value); setI(0) }} onKeyDown={e => { if (e.key === 'ArrowDown') setI(x => Math.min(res.length - 1, x + 1)); if (e.key === 'ArrowUp') setI(x => Math.max(0, x - 1)); if (e.key === 'Enter' && res[i]) go(res[i].to) }}
+            placeholder="Sites, tags, meters, alarms, complaints, screen IDs…" aria-label="Search text" style={{ flex: 1, border: 0, outline: 0, background: 'transparent', color: 'var(--fg-base)', fontSize: 14 }} /><Kbd>esc</Kbd></div>
+        <div role="listbox" style={{ maxHeight: 380, overflowY: 'auto', padding: 6 }}>
+          {res.length === 0 && <div style={{ padding: 16, color: 'var(--fg-muted)' }}>No results in your scope.</div>}
+          {res.map((r, k) => <div key={r.k + r.l} role="option" aria-selected={k === i} onMouseEnter={() => setI(k)} onClick={() => go(r.to)} style={{ display: 'flex', gap: 10, padding: '8px 10px', borderRadius: 6, cursor: 'pointer', background: k === i ? 'var(--bg-component)' : 'transparent' }}><span className="bdg b-grey">{r.k}</span><span>{r.l}</span></div>)}
+        </div>
+      </div></div>}
+  </>)
+}

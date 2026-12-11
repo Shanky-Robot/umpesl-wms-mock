@@ -42,7 +42,9 @@
     "check:policy-satisfiability": "ts-node --project tsconfig.json src/scripts/check-policy-satisfiability.ts",
     "lint": "eslint src integration-tests && node scripts/check-eslint-disables.mjs",
     "lint:fix": "eslint src integration-tests --fix",
-    "prepare": "husky install"
+    "prepare": "husky install",
+    "dev:mock": "pnpm --dir wms-mock install && pnpm --dir wms-mock dev",
+    "build:mock": "pnpm --dir wms-mock install && pnpm --dir wms-mock build"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1012.0",

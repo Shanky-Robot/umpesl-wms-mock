@@ -1,0 +1,48 @@
+import { useEffect } from 'react'
+import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Toaster, TooltipProvider } from '@medusajs/ui'
+import { SessionProvider, useSession } from './wms/auth/session'
+import { Login } from './wms/auth/Login'
+import { Shell } from './wms/shell/Shell'
+import { ConsoleRoute } from './wms/shell/ConsoleRoute'
+import { SoloRoute } from './wms/shell/SoloRoute'
+import { ScreensIndex } from './wms/dev/ScreensIndex'
+import { DemoControls } from './wms/dev/DemoControls'
+import { FlowsPage, FlowBar } from './wms/dev/FlowRunner'
+import { InboxPage } from './wms/shell/InboxPage'
+
+function RequireStaff({ children }: { children: JSX.Element }) {
+  const { user, loading } = useSession(); const loc = useLocation()
+  if (loading) return <div className="v12"><div className="app solo"><div className="pg" aria-busy="true"><span className="skl" style={{ width: '40%' }} /></div></div></div>
+  if (!user) return <Navigate to={'/login?next=' + encodeURIComponent(loc.pathname + loc.search)} replace />
+  return children
+}
+function GoListener() {
+  const nav = useNavigate()
+  useEffect(() => { const f = (e: Event) => nav((e as CustomEvent).detail); window.addEventListener('wms-go', f); return () => window.removeEventListener('wms-go', f) }, [nav])
+  return null
+}
+export default function App() {
+  return (<TooltipProvider><SessionProvider>
+    <GoListener />
+    <Routes>
+      <Route path="/" element={<Navigate to="/login" replace />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/auth/two-factor-code" element={<Login initial="totp" />} />
+      <Route path="/auth/forgot-password-and-reset" element={<Login initial="forgot" />} />
+      <Route path="/auth/phone-otp-sign-in-sms-flag" element={<Login initial="phone" />} />
+      <Route path="/auth/*" element={<SoloRoute channel="auth" />} />
+      <Route path="/m/operator/*" element={<SoloRoute channel="operator" />} />
+      <Route path="/m/consumer/*" element={<SoloRoute channel="consumer" />} />
+      <Route path="/portal/*" element={<SoloRoute channel="portal" />} />
+      <Route path="/print/*" element={<SoloRoute channel="print" />} />
+      <Route path="/__screens" element={<ScreensIndex />} />
+      <Route path="/__flows" element={<FlowsPage />} />
+      <Route path="/__demo" element={<DemoControls />} />
+      <Route path="/inbox" element={<RequireStaff><Shell><InboxPage /></Shell></RequireStaff>} />
+      <Route path="*" element={<RequireStaff><Shell><ConsoleRoute /></Shell></RequireStaff>} />
+    </Routes>
+    <FlowBar />
+    <Toaster />
+  </SessionProvider></TooltipProvider>)
+}

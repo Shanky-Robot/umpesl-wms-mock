@@ -1,0 +1,186 @@
+  -------------------------------------------------------------------------------------------------------------------------------------------------------------
+  Endpoint                                                                                                                         Requirements
+  -------------------------------------------------------------------------------------------------------------------------------- ----------------------------
+  GET/POST /admin/wms/circles (exists)                                                                                             SRS-M1-001
+  POST /admin/wms/circles/{id}/submit|approve|reject (exists)                                                                      SRS-M1-001
+  GET/POST /admin/wms/ulbs (exists)                                                                                                SRS-M1-001
+  GET/POST /admin/wms/dmas, /admin/wms/sub-dmas (exists)                                                                           SRS-M1-001
+  PUT /admin/wms/hierarchy-levels (Proposed)                                                                                       SRS-M1-001
+  POST /auth/user/emailpass (exists, Medusa/Better Auth)                                                                           SRS-M1-002
+  POST /auth/session/token (exists)                                                                                                SRS-M1-002
+  POST /auth/two-factor/verify-totp (Better Auth plugin)                                                                           SRS-M1-002
+  POST /auth/phone/otp/send|verify (Proposed, flag SMS)                                                                            SRS-M1-002
+  POST /auth/logout, /auth/logout-all (exists)                                                                                     SRS-M1-002
+  POST /consumer/v1/auth/otp/request (Proposed)                                                                                    SRS-M1-003
+  POST /consumer/v1/auth/otp/verify (Proposed)                                                                                     SRS-M1-003
+  GET /consumer/v1/connections (Proposed)                                                                                          SRS-M1-003
+  GET /admin/roles (exists)                                                                                                        SRS-M1-004
+  GET /admin/roles/{id} (exists)                                                                                                   SRS-M1-004
+  GET /admin/me/permissions (exists)                                                                                               SRS-M1-004
+  GET /admin/me/assignable-roles (exists)                                                                                          SRS-M1-004
+  GET/POST /admin/wms/team (exists GET; POST Proposed)                                                                             SRS-M1-005
+  POST /admin/wms/team/{id} (exists)                                                                                               SRS-M1-005
+  DELETE /admin/wms/team/{id} (exists)                                                                                             SRS-M1-005
+  POST /admin/invitations (exists)                                                                                                 SRS-M1-005
+  POST /admin/wms/team/bulk (Proposed)                                                                                             SRS-M1-005
+  POST /admin/tenancy/memberships/{id}/grants (Proposed)                                                                           SRS-M1-006
+  DELETE /admin/tenancy/memberships/{id}/grants/{grantId} (Proposed)                                                               SRS-M1-006
+  POST /admin/wms/consumers/imports (Proposed)                                                                                     SRS-M1-007
+  GET /admin/wms/consumers/imports/{id} (Proposed)                                                                                 SRS-M1-007
+  POST /admin/wms/consumers/imports/{id}/commit (Proposed)                                                                         SRS-M1-007
+  GET /admin/wms/consumers (exists)                                                                                                SRS-M1-007
+  GET/POST /admin/wms/consumers/{id} (exists)                                                                                      SRS-M1-008
+  DELETE on each resource (soft)                                                                                                   SRS-M1-009
+  GET /admin/wms/recycle-bin (Proposed)                                                                                            SRS-M1-009
+  POST /admin/wms/recycle-bin/{type}/{id}/restore (Proposed)                                                                       SRS-M1-009
+  GET /admin/audit (exists)                                                                                                        SRS-M1-010
+  GET /admin/audit/export (exists)                                                                                                 SRS-M1-010
+  GET /admin/audit/entities/{kind}/{id} (exists)                                                                                   SRS-M1-010
+  GET /admin/audit/verify?month= (Proposed)                                                                                        SRS-M1-010
+  All responses through fieldFilterMiddleware                                                                                      SRS-M1-011
+  GET/POST /admin/approval-permissions (exists)                                                                                    SRS-M1-012
+  GET /admin/approval-requests (exists)                                                                                            SRS-M1-012
+  POST /admin/approval-requests/{id}/approve|reject|escalate (exists)                                                              SRS-M1-012
+  GET /admin/me/pending-approvals (exists)                                                                                         SRS-M1-012
+  GET /admin/wms/approvals (exists)                                                                                                SRS-M1-012
+  GET/POST /admin/wms/access-reviews (Proposed)                                                                                    SRS-M1-013
+  POST /admin/wms/access-reviews/{id}/items/{userId} (Proposed)                                                                    SRS-M1-013
+  POST /admin/tenancy/tenants (exists)                                                                                             SRS-M1-014
+  POST /admin/tenancy/tenants/{id}/copy (Proposed)                                                                                 SRS-M1-014
+  POST /admin/tenancy/tenants/{id}/go-live (Proposed)                                                                              SRS-M1-016
+  PUT /admin/tenancy/tenants/{id}/ownership-mode (Proposed)                                                                        SRS-M1-016
+  GET/POST /admin/tenancy/tenants/{id}/write-grants; POST .../write-grants/{gid}/revoke (Proposed)                                 SRS-M1-016
+  POST /admin/tenancy/tenants/drafts; GET/PUT .../drafts/{id}/steps/{n} (Proposed)                                                 SRS-M1-017
+  GET/PUT /admin/tenancy/tenants/{id}/level-labels (Proposed)                                                                      SRS-M1-018
+  POST /admin/wms/ulbs/{id}/data-live (Proposed)                                                                                   SRS-M1-019
+  GET /admin/wms/sites/{id}/scada-pages; GET /admin/wms/scada-pages/{id}; POST .../publish (Proposed)                              SRS-M2-020
+  GET/POST /admin/wms/plcs/{id}/logins; POST .../logins/{lid}/reset|disable|enable (Proposed)                                      SRS-M2-021
+  POST /admin/wms/meter-vendors/{id}/keys; POST .../keys/{kid}/rotate|revoke (Proposed)                                            SRS-M2-021
+  POST /admin/wms/plcs/{id}/test-push (Proposed)                                                                                   SRS-M2-021
+  POST /admin/wms/plcs/{id}/tag-sheet; POST .../tag-sheet/{uploadId}/activate (Proposed)                                           SRS-M2-002
+  POST /admin/wms/ulbs/{id}/meter-install-imports; POST /admin/wms/meter-install-imports/{id}/apply; GET .../rejected (Proposed)   SRS-M3-020
+  PUT /admin/tenancy/tenants/{id}/sa-write-access (withdrawn in v1.3; replaced by ownership mode and write grants)                 SRS-M1-016
+  POST /ingest/v1/plc/login (Proposed, IF-01)                                                                                      SRS-M2-001
+  POST /ingest/v1/plc/push (Proposed, IF-01)                                                                                       SRS-M2-001
+  GET/POST /admin/wms/tags (Proposed)                                                                                              SRS-M2-002
+  POST /admin/wms/tags/imports (Proposed)                                                                                          SRS-M2-002
+  GET /admin/wms/tag-corrections (Proposed)                                                                                        SRS-M2-002
+  POST /admin/wms/tag-corrections/{id}/decide (Proposed)                                                                           SRS-M2-002
+  POST /ingest/v1/plc/push (response: accepted, duplicate, rejected[] with reasons)                                                SRS-M2-004
+  GET /admin/wms/sites/{id}/live (Proposed)                                                                                        SRS-M2-005
+  WebSocket /admin/wms/live (Proposed)                                                                                             SRS-M2-005
+  GET /admin/wms/tags/trend?ids=&from=&to=&agg= (Proposed)                                                                         SRS-M2-006
+  POST /admin/wms/tags/{id}/overrides (Proposed)                                                                                   SRS-M2-007
+  POST /admin/wms/sites (Proposed)                                                                                                 SRS-M2-011
+  POST /admin/wms/sensor-types (Proposed)                                                                                          SRS-M2-011
+  GET /admin/wms/ingestion-log (Proposed)                                                                                          SRS-M2-012
+  GET /admin/wms/ingestion-log/{batchId} (Proposed)                                                                                SRS-M2-012
+  GET /docs/ingest/v1/openapi.json (Proposed, login required)                                                                      SRS-M2-014
+  GET/POST /admin/wms/plcs (Proposed)                                                                                              SRS-M2-016
+  POST /admin/wms/tag-mappings/imports (Proposed)                                                                                  SRS-M2-017
+  GET/PUT /admin/wms/tag-mappings (Proposed)                                                                                       SRS-M2-017
+  GET/POST /admin/wms/pid-diagrams (Proposed)                                                                                      SRS-M2-018
+  POST /admin/wms/pid-diagrams/{id}/publish (Proposed)                                                                             SRS-M2-018
+  POST /admin/wms/pid-diagrams/{id}/copy (Proposed)                                                                                SRS-M2-018
+  POST /ingest/v1/meters/{vendor}/readings (Proposed, IF-02)                                                                       SRS-M3-001
+  POST /ingest/v1/meters/{vendor}/gateway-status (Proposed, IF-02)                                                                 SRS-M3-001
+  GET /admin/wms/meters/health (Proposed)                                                                                          SRS-M3-006
+  GET /admin/wms/gateways (Proposed)                                                                                               SRS-M3-006
+  GET /consumer/v1/connections/{id}/usage (Proposed)                                                                               SRS-M3-011
+  GET/POST /admin/wms/tariffs (Proposed)                                                                                           SRS-M3-014
+  PUT /admin/wms/tariffs/{id} (Proposed)                                                                                           SRS-M3-014
+  POST /admin/wms/billing-cycles (Proposed)                                                                                        SRS-M3-015
+  POST /admin/wms/billing-cycles/{id}/close|compute|issue (Proposed)                                                               SRS-M3-015
+  GET /admin/wms/bills (Proposed)                                                                                                  SRS-M3-015
+  POST /admin/wms/bills/{id}/payments (Proposed)                                                                                   SRS-M3-017
+  POST /admin/wms/payments/{id}/corrections (Proposed)                                                                             SRS-M3-017
+  POST /admin/wms/tariffs/{id}/rebill-preview (Proposed)                                                                           SRS-M3-018
+  POST /admin/wms/rebills/{id}/approve (Proposed)                                                                                  SRS-M3-018
+  GET /admin/wms/maps/layers (Proposed)                                                                                            SRS-M4-001
+  GET /admin/wms/models/{id}/geojson (Proposed)                                                                                    SRS-M4-001
+  POST /admin/wms/models/uploads (Proposed)                                                                                        SRS-M4-002
+  POST /admin/wms/models/{id}/lock|unlock (Proposed)                                                                               SRS-M4-002
+  DELETE /admin/wms/models/{id} (Proposed)                                                                                         SRS-M4-002
+  POST /admin/wms/gis/uploads (Proposed)                                                                                           SRS-M4-003
+  GET/POST /admin/saved-views (exists)                                                                                             SRS-M4-008
+  GET /admin/wms/network/trace?from= (Proposed)                                                                                    SRS-M4-014
+  GET /admin/wms/models/compare?a=&b= (Proposed)                                                                                   SRS-M4-015
+  POST /admin/wms/gis/point-updates (Proposed)                                                                                     SRS-M4-022
+  GET /admin/wms/gis/exports (Proposed)                                                                                            SRS-M4-023
+  POST /admin/wms/simulations (Proposed)                                                                                           SRS-M4-024
+  GET /admin/wms/simulations/{id}/results (Proposed)                                                                               SRS-M4-024
+  POST /admin/wms/calibrations (Proposed)                                                                                          SRS-M4-031
+  POST /admin/wms/calibrations/{id}/approve (Proposed)                                                                             SRS-M4-031
+  GET /admin/wms/balances?dma=&date= (Proposed)                                                                                    SRS-M5-001
+  GET /admin/wms/balances/{id}/versions (Proposed)                                                                                 SRS-M5-001
+  GET/POST /admin/wms/alarm-rules (Proposed)                                                                                       SRS-M6-001
+  POST /admin/wms/alarms/{id}/acknowledge (Proposed)                                                                               SRS-M6-003
+  POST /admin/wms/alarms/{id}/close (Proposed)                                                                                     SRS-M6-003
+  GET/POST /admin/wms/assets (Proposed)                                                                                            SRS-M7-001
+  POST /consumer/v1/complaints (Proposed)                                                                                          SRS-M7-003
+  GET /consumer/v1/complaints (Proposed)                                                                                           SRS-M7-003
+  POST /admin/wms/complaints (Proposed)                                                                                            SRS-M7-004
+  POST /admin/wms/work-orders (Proposed)                                                                                           SRS-M7-005
+  POST /field/v1/work-orders/{id}/events (Proposed)                                                                                SRS-M7-006
+  POST /field/v1/work-orders/{id}/evidence (Proposed)                                                                              SRS-M7-006
+  GET /admin/wms/dashboards/executive (Proposed)                                                                                   SRS-M8-001
+  POST /admin/wms/reports/runs (Proposed)                                                                                          SRS-M8-005
+  GET /consumer/v1/bills (Proposed)                                                                                                SRS-M8-014
+  GET /consumer/v1/bills/{id}/pdf (Proposed)                                                                                       SRS-M8-014
+  GET /admin/wms/meters (exists)                                                                                                   SRS-TP-001
+  POST /admin/wms/meters/{id}/reassign (Proposed)                                                                                  SRS-TP-002
+  GET/PUT /admin/wms/access-policies (Proposed)                                                                                    SRS-TP-003, SRS-CA-005
+  GET /admin/wms/reading-exceptions (Proposed)                                                                                     SRS-TP-006
+  POST /admin/wms/reading-exceptions/{id}/decide (Proposed)                                                                        SRS-TP-006
+  GET /open/v1/consumption, /open/v1/alarms, /open/v1/assets (Proposed, IF-10)                                                     SRS-TP-007
+  GET /ogc/wms, /ogc/wfs (Proposed, IF-11)                                                                                         SRS-TP-009
+  POST /field/v1/faults (Proposed)                                                                                                 SRS-TP-025
+  POST /consumer/v1/service-requests (Proposed)                                                                                    SRS-TP-027
+  /public/v1/* (Proposed)                                                                                                          SRS-TP-029
+  GET /admin/wms/search?q= (Proposed)                                                                                              SRS-TP-032
+  POST /admin/wms/meters/imports (Proposed)                                                                                        SRS-TP-046
+  POST /admin/wms/ulbs/{id}/full-export (Proposed)                                                                                 SRS-TP-047
+  POST /admin/saved-views (exists)                                                                                                 SRS-TP-052
+  GET /shared/{token} (exists, document vault)                                                                                     SRS-TP-052
+  GET/PUT /admin/wms/ui-texts (Proposed)                                                                                           SRS-CA-001
+  GET/PUT /admin/wms/notification-templates (Proposed)                                                                             SRS-CA-002
+  POST /admin/wms/notification-templates/{id}/test (Proposed)                                                                      SRS-CA-002
+  GET/PUT /admin/wms/lookups/{list} (Proposed)                                                                                     SRS-CA-003
+  GET /admin/me/tenant (exists)                                                                                                    SRS-CA-004
+  GET /admin/wms/scope-tree (Proposed)                                                                                             SRS-CA-004
+  GET/PUT /admin/wms/role-matrix (Proposed)                                                                                        SRS-CA-006
+  /admin/roles/{id}/field-permissions (exists)                                                                                     SRS-CA-006
+  GET/PUT /admin/wms/feature-flags (Proposed)                                                                                      SRS-CA-007
+  GET/PUT /admin/wms/rules (Proposed)                                                                                              SRS-CA-008
+  POST /admin/wms/rules/{id}/test-run (Proposed)                                                                                   SRS-CA-008
+  POST /admin/wms/ingestion-sources (Proposed)                                                                                     SRS-CA-009
+  POST /admin/wms/ingestion-sources/{id}/credentials (Proposed)                                                                    SRS-CA-009
+  POST /admin/wms/ingestion-sources/{id}/credentials/{cid}/rotate|revoke (Proposed)                                                SRS-CA-009
+  GET/PUT /admin/wms/vendors/{id}/adapter (Proposed)                                                                               SRS-CA-010
+  POST /admin/wms/vendors/{id}/adapter/test (Proposed)                                                                             SRS-CA-010
+  POST /admin/wms/vendors/{id}/api-keys (Proposed)                                                                                 SRS-CA-010
+  GET /admin/wms/config/export (Proposed)                                                                                          SRS-CA-011
+  POST /admin/wms/config/import (Proposed)                                                                                         SRS-CA-011
+  POST /admin/wms/site-wizard (Proposed)                                                                                           SRS-CA-012
+  POST /admin/wms/sites/{id}/submit (Proposed)                                                                                     SRS-CA-012
+  PUT /admin/wms/assets/{id}/tank-geometry (Proposed)                                                                              SRS-CA-013
+  GET/PUT /admin/wms/settings (Proposed)                                                                                           SRS-CA-014
+  -------------------------------------------------------------------------------------------------------------------------------------------------------------
+Table 39 – External interface register
+  --------------------------------------------------------------------------------------------------
+  ID      Interface                                          Direction                    Section
+  ------- -------------------------------------------------- ---------------------------- ----------
+  IF-01   PLC/SCADA Data Ingestion API                       Inbound HTTPS                6.4
+  IF-02   Meter vendor webhooks (readings, gateway status)   Inbound HTTPS                6.5
+  IF-03   Meter vendor gap-fill pull                         Outbound HTTPS to head-end   6.5
+  IF-04   GIS and model package import                       Upload                       6.6
+  IF-05   GIS/model/data export                              Download                     6.6
+  IF-06   Novu notification hub                              Internal                     6.7
+  IF-07   Email provider                                     Outbound                     6.7
+  IF-08   SMS provider (DLT)                                 Outbound                     6.7
+  IF-09   Push (FCM/APNs)                                    Outbound                     6.7
+  IF-10   Open read API                                      Outbound to clients          6.8
+  IF-11   OGC WMS/WFS                                        Outbound to clients          6.8
+  IF-12   Full data export per ULB                           Download                     6.6
+  --------------------------------------------------------------------------------------------------
+6.4 IF-01 PLC/SCADA Data Ingestion API

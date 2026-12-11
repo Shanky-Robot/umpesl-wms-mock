@@ -1,0 +1,12 @@
+import { safeStorage } from '@mock/storage'
+export interface ApiError { code: string; message: string; requestId: string; details: unknown; status: number }
+const TKEY = 'wms-mock-token'
+export const token = { get: () => safeStorage.get(TKEY), set: (t: string | null) => (t ? safeStorage.set(TKEY, t) : safeStorage.del(TKEY)) }
+export async function api<T = any>(path: string, opts: { method?: string; body?: unknown; auth?: string | null } = {}): Promise<T & { __status?: number }> {
+  const t = opts.auth !== undefined ? opts.auth : token.get()
+  const res = await fetch(path, { method: opts.method || (opts.body ? 'POST' : 'GET'), headers: { 'content-type': 'application/json', ...(t ? { authorization: 'Bearer ' + t } : {}) }, body: opts.body ? JSON.stringify(opts.body) : undefined })
+  let data: any = null; try { data = await res.json() } catch { data = null }
+  if (!res.ok) throw { ...(data || { code: 'INTERNAL_ERROR', message: 'Unexpected error', requestId: '-', details: null }), status: res.status } as ApiError
+  if (data && typeof data === 'object') data.__status = res.status
+  return data
+}
