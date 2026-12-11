@@ -22,8 +22,9 @@ const EXPANSION: [string, string, string][] = [
   ['MNP', 'Mainpuri', 'DOA'], ['KNJ', 'Kannauj', 'DOA'],
 ]
 // Jhansi DMA names (localities) – fictitious mapping of real locality names.
-const JHS_DMA_NAMES = ['Sipri Bazar', 'Civil Lines', 'Lahargird', 'Nai Basti', 'Sadar Bazar', 'Prem Nagar', 'Babina Road', 'Pichhore',
-  'Gwalior Road', 'Medical College', 'Nandanpura', 'Rani Mahal', 'Talpura', 'Barua Sagar Road', 'Kanpur Road']
+// Order matches the v1.2 screens: DMA-02 Civil Lines, DMA-03 Sipri Bazar, DMA-07 Nandanpura.
+const JHS_DMA_NAMES = ['Lahargird', 'Civil Lines', 'Sipri Bazar', 'Nai Basti', 'Sadar Bazar', 'Prem Nagar', 'Nandanpura', 'Pichhore',
+  'Gwalior Road', 'Medical College', 'Babina Road', 'Rani Mahal', 'Talpura', 'Barua Sagar Road', 'Kanpur Road']
 
 export function buildOrg(): OrgNode[] {
   const out: OrgNode[] = [PROJECT]

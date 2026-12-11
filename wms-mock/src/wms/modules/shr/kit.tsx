@@ -48,3 +48,15 @@ export function useApi<T = any>(path: string | null, deps: unknown[] = []) {
 }
 export function Loading() { return <div aria-busy="true">{[60, 100, 85].map((w, i) => <span key={i} className="skl" style={{ width: w + '%' }} />)}</div> }
 export function ErrorBanner({ e }: { e: any }) { return <div className="ban err" role="alert">{e?.message || 'Couldn’t load this page.'} <small>Request ID {e?.requestId}</small></div> }
+
+// ---- step 6 helpers
+import { useNavigate as useNav } from 'react-router-dom'
+import { useSession as useSess } from '../../auth/session'
+import { getDB as db_ } from '@mock/db'
+/** Query fragment for the ULB chosen in the scope bar (handlers fall back to the user's own ULB). */
+export function useUlbQ() { const { scope } = useSess(); return scope.ulb ? `ulb=${scope.ulb}` : '' }
+/** Expansion action: clickable EXP badge; goes on only when Phase 1 Expansion is on for the ULB. */
+export function ExpButton({ label, to }: { label: string; to: string }) {
+  const nav = useNav(); const { scope } = useSess(); const on = !!db_().flags.expansion[scope.ulb || 'ulb_jhs']
+  return <Button size="small" variant="secondary" onClick={() => on ? nav(to) : toast.info('Phase 1 Expansion is off for this ULB', { description: 'Turn it on in Demo controls › Feature flags.' })}>{label} <span className="exptag">EXP</span></Button>
+}

@@ -65,3 +65,26 @@ body.pid-open > div:not(#root) { z-index: 70; }
 .h { font-size: 13.5px; font-weight: 500; margin: 6px 0 4px; }
 .lnk { color: var(--fg-interactive); cursor: pointer; } .lnk:hover { text-decoration: underline; }
 .mono { font-family: var(--font-mono, ui-monospace, monospace); font-size: 12px; }
+
+/* ---- step 6: charts (series colours validated light + dark) ---- */
+:root { --ch-1: #2563eb; --ch-2: #0d9488; --ch-ref: #52525b; --ch-lim: #be123c; }
+.dark { --ch-1: #3b82f6; --ch-2: #0d9488; --ch-ref: #a1a1aa; --ch-lim: #fb7185; }
+.wch { margin: 0; min-width: 0; width: 100%; display: block; padding: 0; } .wch svg { display: block; max-width: 100%; } .ch-h { display: flex; gap: 12px; align-items: center; font-size: 13px; font-weight: 500; margin-bottom: 6px; } .ch-h > span:first-child { flex: 1; }
+.ch-lg { display: flex; gap: 12px; font-weight: 400; color: var(--fg-subtle); font-size: 12px; } .ch-lg span { display: inline-flex; align-items: center; gap: 4px; }
+.chsw { display: inline-block; width: 12px; height: 2px; background: var(--ch-1); margin-right: 4px; vertical-align: middle; } .chsw.c2 { background: var(--ch-2); } .chsw.d { background: repeating-linear-gradient(90deg, var(--ch-2) 0 4px, transparent 4px 7px); }
+.chsw.tgt { background: repeating-linear-gradient(90deg, var(--ch-ref) 0 4px, transparent 4px 7px); }
+.ch-grid { stroke: var(--border-base); stroke-width: 1; } .ch-ax { fill: var(--fg-muted); font-size: 10.5px; } .ch-rl { fill: var(--fg-subtle); font-size: 10.5px; }
+.ch-ref { stroke: var(--ch-ref); stroke-dasharray: 4 3; stroke-width: 1.2; } .ch-ref.limit { stroke: var(--ch-lim); }
+.ch-line { fill: none; stroke: var(--ch-1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; } .ch-line.c2 { stroke: var(--ch-2); } .ch-line.d { stroke-dasharray: 5 4; }
+.ch-area { fill: var(--ch-1); opacity: .08; } .ch-x { stroke: var(--fg-muted); stroke-width: 1; } .ch-dot { fill: var(--ch-1); stroke: var(--bg-base); stroke-width: 2; } .ch-dot.c2 { fill: var(--ch-2); }
+.ch-tip { position: absolute; top: 4px; transform: translateX(8px); background: var(--bg-base); border: 1px solid var(--border-base); border-radius: 6px; padding: 6px 8px; font-size: 12px; pointer-events: none; box-shadow: 0 2px 6px rgba(0,0,0,.08); white-space: nowrap; z-index: 2; }
+.bl { display: flex; flex-direction: column; gap: 2px; width: 100%; } .bl-r { width: 100%; display: grid; grid-template-columns: 150px minmax(80px, 1fr) 90px; box-sizing: border-box; gap: 8px; align-items: center; min-height: 28px; background: none; border: 0; padding: 2px 4px; border-radius: 6px; text-align: left; font: inherit; font-size: 12.5px; color: var(--fg-base); }
+.bl-r:not(:disabled) { cursor: pointer; } .bl-r:not(:disabled):hover { background: var(--bg-component-hover); }
+.bl-t { position: relative; height: 12px; display: block; } .bl-l, .bl-v { display: block; } .bl-b { display: block; position: absolute; left: 0; top: 0; bottom: 0; background: var(--ch-1); border-radius: 0 4px 4px 0; } .bl-b.over { background: repeating-linear-gradient(135deg, var(--ch-1) 0 5px, color-mix(in srgb, var(--ch-1) 70%, transparent) 5px 8px); }
+.bl-tg { display: block; position: absolute; top: -4px; bottom: -4px; border-left: 1.5px dashed var(--ch-ref); } .bl-v { text-align: right; font-variant-numeric: tabular-nums; }
+.iwa { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: 12.5px; } .iwa > div { border: 1px solid var(--border-base); border-radius: 8px; padding: 8px 10px; background: var(--bg-base); }
+.iwa b { display: block; font-weight: 500; font-size: 14px; margin-top: 2px; } .iwa .nrw { background: var(--tag-orange-bg); } .iwa small { color: var(--fg-subtle); }
+.tl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; } .tl li { display: grid; grid-template-columns: 92px 1fr; gap: 8px; } .tl time { color: var(--fg-subtle); font-variant-numeric: tabular-nums; }
+.g2 { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; } .g2e { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.pri { display: inline-flex; gap: 4px; align-items: center; } .pri::before { content: ''; width: 8px; height: 8px; border-radius: 2px; background: var(--fg-muted); } .pri.p1::before { background: var(--ch-lim); transform: rotate(45deg); } .pri.p2::before { background: #d97706; border-radius: 50%; }

@@ -11,6 +11,9 @@ import { Projects, Onboarding } from './tenancy/Onboarding'
 import { PidBuilder } from './stlm/PidBuilder'
 import { Meters, MeterHealth } from './ami/Meters'
 import { Exceptions, Tariffs, BillRun, Bills } from './ami/Billing'
+import { NrwOverview, DmaBalance, SubDmaBalance, Mnf } from './wbn/Balance'
+import { LossEvents, LossEventDetail, TankTimeToEmpty } from './wbn/Loss'
+import { AlarmConsole, AlarmDetail, RuleList, RuleEditor, EscalationMatrix, CalibrationDue, DeliveryLog } from './aln/Alarms'
 import { lazy } from 'react'
 // MapLibre + network data load on first visit to a GIS screen (keeps the first load small).
 const GisMap = lazy(() => import('./ghm/GisMap').then(m => ({ default: m.GisMap })))
@@ -28,6 +31,9 @@ export const REACT_SCREENS: Record<string, ComponentType<{ screen: Screen }>> = 
   'WEB-M3-12': Tariffs, 'WEB-M3-13': BillRun, 'WEB-M3-14': Bills, 'WEB-M3-16': Bills,
   // GIS and model (step 5)
   'WEB-M4-01': GisMap, 'WEB-M4-04': GisMap, 'WEB-M4-09': GisMap, 'WEB-M4-10': GisMap, 'WEB-M4-12': GisMap, 'WEB-M4-16': GisMap,
+  // Water balance and alarms (step 6)
+  'WEB-M5-01': NrwOverview, 'WEB-M5-02': DmaBalance, 'WEB-M5-03': SubDmaBalance, 'WEB-M5-04': Mnf, 'WEB-M5-05': LossEvents, 'WEB-M5-06': LossEventDetail, 'WEB-M5-08': TankTimeToEmpty,
+  'WEB-M6-01': AlarmConsole, 'WEB-M6-02': AlarmDetail, 'WEB-M6-03': RuleList, 'WEB-M6-04': RuleEditor, 'WEB-M6-05': EscalationMatrix, 'WEB-M6-06': CalibrationDue, 'WEB-M6-07': DeliveryLog,
   // M2 P&ID builder states on @xyflow/react (M2-084 Plant pages stays on the ported M2 engine)
   ...Object.fromEntries(['M2-076', 'M2-077', 'M2-078', 'M2-079', 'M2-080', 'M2-081', 'M2-082', 'M2-083', 'M2-085'].map(id => [id, PidBuilder])),
 }

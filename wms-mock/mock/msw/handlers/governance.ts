@@ -9,6 +9,8 @@ const visible = (u: StaffUser, scopeId: string) => { const ids = scopeIds(u); re
 /** Create a maker-checker request; handlers of governed writes return 202 + approval_request id. */
 /** Side effects applied when a request is approved, keyed by request kind (registered by module handlers). */
 export const ON_APPROVE: Record<string, (a: ApprovalRequest) => void> = {}
+/** Side effects when a request is rejected (e.g. release a pending rule). */
+export const ON_REJECT: Record<string, (a: ApprovalRequest) => void> = {}
 export function makerChecker(u: StaffUser, kind: string, title: string, entity: string, entity_id: string, scope_id: string, diff: ApprovalRequest['diff'], payload?: any) {
   const db = getDB()
   const id = 'APR-2026-' + String(413 + db.approvals.filter(a => a.id.startsWith('APR-2026-')).length).padStart(4, '0')
@@ -45,6 +47,7 @@ export const governanceHandlers = [
     a.status = params.action === 'approve' ? 'approved' : params.action === 'reject' ? 'rejected' : a.status
     a.decided_at = new Date(now()).toISOString(); a.checker_id = u.id; a.comment = comment
     if (a.status === 'approved') ON_APPROVE[a.kind]?.(a)
+    if (a.status === 'rejected') ON_REJECT[a.kind]?.(a)
     audit(u, params.action as string, 'approval_request', `${a.id} ${a.title}${comment ? ' · ' + comment : ''}`); persist()
     return HttpResponse.json({ approval_request: a })
   }),

@@ -8,4 +8,6 @@ They expect Playwright at `/opt/node22/lib/node_modules/playwright` and Chrome a
 - `step2.cjs` – onboarding go-live gate, maker-checker (UA → PA, no self-approval), masking, role and ULB isolation.
 - `step3.cjs` – P&ID builder: drag, connect, bind, undo, save, publish, role block; mock clock; Proposed flag.
 - `step4.cjs` – manual reading → approval, exceptions, tariff approval → publish, bill run, payments.
-- `file.cjs` – the single-file build opened from file://.
+- `file.cjs` – the single-file build opened from file:// (sign-in, GIS map, alarm console, NRW overview).
+- `step5.cjs` – GIS map: layers, trace, isolation, modelled pressure, peak scenario.
+- `step6.cjs` – water balance, MNF, loss events, tanks, alarms (AR-06, close rule), rule maker-checker, escalation, calibration, Viewer NRW hiding, Bareilly isolation.

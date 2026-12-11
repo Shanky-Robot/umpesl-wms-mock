@@ -7,4 +7,5 @@ console.log('after login', p.url());
 await p.goto(base+'/gis');await p.waitForTimeout(4000);
 const map=await p.evaluate(()=>{const c=document.querySelector('.maplibregl-canvas');return c?{w:c.width,h:c.height}:null});
 console.log(map?'PASS map canvas on file:// '+JSON.stringify(map):'FAIL no map canvas on file://');
+for(const [r,t] of [['/alarms','Alarm console'],['/water-balance','NRW overview']]){await p.goto(base+r);await p.waitForTimeout(2000);const ok=(await p.locator('body').innerText()).includes(t);console.log((ok?'PASS ':'FAIL ')+r+' on file://')}
 console.log(errs.length?'FAIL console errors:\n'+errs.slice(0,5).join('\n'):'PASS no console errors');await b.close();})();

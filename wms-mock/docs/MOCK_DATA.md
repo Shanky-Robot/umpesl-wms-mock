@@ -12,6 +12,11 @@ Deterministic: the same data on every fresh start (fixed faker seed 20261209, en
 - **Approvals** (maker-checker): pending, approved, stale samples; `diff[]` of field before/after.
 - **Notifications**, **audit** (written by every mock write), **flags** (SMS, offline, Expansion per ULB, forced states, clock offset, idle timeout, lock-out counters).
 
+## Step 6 contents (water balance and alarms)
+- `mock/seed/ops.ts`: weekly IWA balance per DMA (01–07 Dec 2026) with daily rows, versions (DMA-03 06-12 is v2 after late data), completeness (indicative below 90 %), SIV unavailable (DMA-11 05-12), balance check failed (DMA-14 03-12), no inlet meter (Etawah DMA-05); sub-DMA metering per S56 (Jhansi 2A/2B/3A/3B/3C only); MNF hourly and 30-night series; 10 tanks with geometry; 31 Jhansi loss events; 86 Jhansi alarm rules (plus other ULBs); 45 alarms (41 today in Jhansi, 3 in Bareilly); escalation matrix; 14 sensors with calibration dates.
+- Mutable state lives in `DB.records.ops` (alarm acks and closes, rule versions, loss events, matrix, calibrations, NRW target, MNF window). Escalation level and the delivery log are derived from the mock clock, so moving the clock in Demo controls escalates open alarms.
+- Seed version `s3`: Jhansi DMA names now follow v1.2 (DMA-03 Sipri Bazar, DMA-07 Nandanpura).
+
 ## Coming per increment
 SCADA tags and 7-day 1-minute series (generated in code), meters (~10,400 Ripple) and hourly reads, consumers (4,812), bills, tariffs, water balance per DMA/day with versions, MNF, alarms and rules, complaints with SLA clocks, assets, work orders (EXP), reports and exports. Field names follow `Data_Dictionary.md` (DB baseline 1.3), e.g. `meter.dev_eui`, `meter_assignment.opening_read`, `water_balance_day.is_current`.
 
