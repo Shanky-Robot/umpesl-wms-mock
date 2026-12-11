@@ -5,4 +5,5 @@ import { demoHandlers } from './demo'
 import { uamHandlers } from './uam'
 import { tenancyHandlers } from './tenancy'
 import { scadaHandlers } from './scada'
-export const handlers = [...authHandlers, ...meHandlers, ...governanceHandlers, ...demoHandlers, ...uamHandlers, ...tenancyHandlers, ...scadaHandlers]
+import { amiHandlers } from './ami'
+export const handlers = [...authHandlers, ...meHandlers, ...governanceHandlers, ...demoHandlers, ...uamHandlers, ...tenancyHandlers, ...scadaHandlers, ...amiHandlers]

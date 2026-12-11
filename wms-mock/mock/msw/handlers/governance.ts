@@ -7,10 +7,12 @@ import type { StaffUser } from '../../seed/users'
 const visible = (u: StaffUser, scopeId: string) => { const ids = scopeIds(u); return ids.has(scopeId) || u.scope.includes('prj_ump') }
 
 /** Create a maker-checker request; handlers of governed writes return 202 + approval_request id. */
-export function makerChecker(u: StaffUser, kind: string, title: string, entity: string, entity_id: string, scope_id: string, diff: ApprovalRequest['diff']) {
+/** Side effects applied when a request is approved, keyed by request kind (registered by module handlers). */
+export const ON_APPROVE: Record<string, (a: ApprovalRequest) => void> = {}
+export function makerChecker(u: StaffUser, kind: string, title: string, entity: string, entity_id: string, scope_id: string, diff: ApprovalRequest['diff'], payload?: any) {
   const db = getDB()
   const id = 'APR-2026-' + String(413 + db.approvals.filter(a => a.id.startsWith('APR-2026-')).length).padStart(4, '0')
-  const req: ApprovalRequest = { id, kind, title, entity, entity_id, maker_id: u.id, maker_name: u.name, status: 'pending', created_at: new Date(now()).toISOString(), expires_at: new Date(now() + 72 * 3600000).toISOString(), type_label: kind[0].toUpperCase() + kind.slice(1).replace(/_/g, ' '), scope_id, diff }
+  const req: ApprovalRequest = { id, kind, title, entity, entity_id, maker_id: u.id, maker_name: u.name, status: 'pending', created_at: new Date(now()).toISOString(), expires_at: new Date(now() + 72 * 3600000).toISOString(), type_label: kind[0].toUpperCase() + kind.slice(1).replace(/_/g, ' '), scope_id, diff, payload }
   db.approvals.unshift(req)
   db.notifications.unshift({ id: 'NTF-' + Date.now(), at: req.created_at, title: 'Approval needed', body: `${title} · by ${u.name}`, kind: 'approval', read: false, link: '/approvals', scope_id })
   audit(u, 'submit_for_approval', entity, `${id} ${title}`); persist()
@@ -42,6 +44,7 @@ export const governanceHandlers = [
     if (params.action === 'reject' && !comment.trim()) return sendError('VALIDATION', 'A reason is needed to reject.')
     a.status = params.action === 'approve' ? 'approved' : params.action === 'reject' ? 'rejected' : a.status
     a.decided_at = new Date(now()).toISOString(); a.checker_id = u.id; a.comment = comment
+    if (a.status === 'approved') ON_APPROVE[a.kind]?.(a)
     audit(u, params.action as string, 'approval_request', `${a.id} ${a.title}${comment ? ' · ' + comment : ''}`); persist()
     return HttpResponse.json({ approval_request: a })
   }),

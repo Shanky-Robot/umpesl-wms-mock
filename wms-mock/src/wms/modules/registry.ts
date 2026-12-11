@@ -9,6 +9,8 @@ import { Roles } from './uam/Roles'
 import { Profile } from './uam/Profile'
 import { Projects, Onboarding } from './tenancy/Onboarding'
 import { PidBuilder } from './stlm/PidBuilder'
+import { Meters, MeterHealth } from './ami/Meters'
+import { Exceptions, Tariffs, BillRun, Bills } from './ami/Billing'
 export const REACT_SCREENS: Record<string, ComponentType<{ screen: Screen }>> = {
   'WEB-M1-17': Approvals,
   'WEB-M1-08': Users, 'WEB-M1-09': Users, 'WEB-M1-10': Users,
@@ -18,6 +20,9 @@ export const REACT_SCREENS: Record<string, ComponentType<{ screen: Screen }>> = 
   'WEB-M1-11': Profile,
   'WEB-M1-06': Projects,
   'WEB-M1-26': Onboarding, 'WEB-M1-27': Onboarding, 'WEB-M1-28': Onboarding, 'WEB-M1-29': Onboarding, 'WEB-M1-30': Onboarding, 'WEB-M1-31': Onboarding, 'WEB-M1-32': Onboarding,
+  // AMI + billing (step 4)
+  'WEB-M3-01': Meters, 'WEB-M3-02': Meters, 'WEB-M3-09': Meters, 'WEB-M3-07': MeterHealth, 'WEB-M3-08': Exceptions,
+  'WEB-M3-12': Tariffs, 'WEB-M3-13': BillRun, 'WEB-M3-14': Bills, 'WEB-M3-16': Bills,
   // M2 P&ID builder states on @xyflow/react (M2-084 Plant pages stays on the ported M2 engine)
   ...Object.fromEntries(['M2-076', 'M2-077', 'M2-078', 'M2-079', 'M2-080', 'M2-081', 'M2-082', 'M2-083', 'M2-085'].map(id => [id, PidBuilder])),
 }

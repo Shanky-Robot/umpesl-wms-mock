@@ -142,5 +142,7 @@ let scoped = postcss([{
 }]).process(css, { from: undefined }).css;
 // Zero-specificity form reset so @medusajs/ui utility classes (e.g. primary button text colour) win.
 scoped = scoped.replace(".v12 button,.v12 input,.v12 select,.v12 textarea{font:inherit;color:inherit}", ":where(.v12) :where(button,input,select,textarea){font:inherit;color:inherit}")
+// Kit classes also apply inside Radix dialogs (Drawer, Prompt, FocusModal), which portal outside the .v12 root.
+scoped = scoped.split('.v12 ').join(':is(.v12,[role=dialog],[role=alertdialog]) ')
 fs.writeFileSync(path.join(root, "src/wms/spec/generated/kit.css"), scoped);
 console.log('screens', screens.length, 'content', Object.keys(content).length, 'chapters', chapters.length, 'css', scoped.length);

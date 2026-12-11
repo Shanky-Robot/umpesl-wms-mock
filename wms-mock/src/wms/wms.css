@@ -58,3 +58,10 @@
 .proposed-pill { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 60; max-width: 760px; box-shadow: var(--shadow-elevation-flyout, 0 4px 12px rgba(0,0,0,.12)); }
 /* Dialogs opened from inside the full-screen builder must sit above it (Radix portals render at the end of body). */
 body.pid-open > div:not(#root) { z-index: 70; }
+/* form field + section heading used by data-driven pages (kit has no generic .fld/.h) */
+.fld { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.fld > span:first-child { font-size: 12.5px; font-weight: 500; }
+.fld > small { font-size: 11px; }
+.h { font-size: 13.5px; font-weight: 500; margin: 6px 0 4px; }
+.lnk { color: var(--fg-interactive); cursor: pointer; } .lnk:hover { text-decoration: underline; }
+.mono { font-family: var(--font-mono, ui-monospace, monospace); font-size: 12px; }

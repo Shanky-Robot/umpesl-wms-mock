@@ -9,7 +9,7 @@ const KEY = 'wms-mock-db-' + SEED_VERSION
 
 export interface ApprovalRequest {
   id: string; kind: string; title: string; entity: string; entity_id: string; maker_id: string; maker_name: string
-  status: 'pending' | 'approved' | 'rejected' | 'stale'; created_at: string; expires_at?: string; type_label?: string; decided_at?: string; checker_id?: string
+  status: 'pending' | 'approved' | 'rejected' | 'stale'; created_at: string; expires_at?: string; type_label?: string; decided_at?: string; checker_id?: string; payload?: any
   comment?: string; scope_id: string; diff: { field: string; before: string; after: string }[]
 }
 export interface AuditEntry { id: string; at: string; actor: string; role: string; action: string; entity: string; detail: string; ip: string; request_id: string }
