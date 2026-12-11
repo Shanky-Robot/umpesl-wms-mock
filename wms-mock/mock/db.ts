@@ -4,11 +4,12 @@ import { buildDemoUsers, buildStaff, StaffUser, ROLES, CONSUMER_LOGINS } from '.
 import { safeStorage } from './storage'
 
 export const SEED_CLOCK = Date.UTC(2026, 11, 9, 13, 0, 0) // 09-12-2026 18:30 IST: the "now" of the v1.2 mock data
-const KEY = 'wms-mock-db-v1'
+export const SEED_VERSION = 's2'
+const KEY = 'wms-mock-db-' + SEED_VERSION
 
 export interface ApprovalRequest {
   id: string; kind: string; title: string; entity: string; entity_id: string; maker_id: string; maker_name: string
-  status: 'pending' | 'approved' | 'rejected' | 'stale'; created_at: string; decided_at?: string; checker_id?: string
+  status: 'pending' | 'approved' | 'rejected' | 'stale'; created_at: string; expires_at?: string; type_label?: string; decided_at?: string; checker_id?: string
   comment?: string; scope_id: string; diff: { field: string; before: string; after: string }[]
 }
 export interface AuditEntry { id: string; at: string; actor: string; role: string; action: string; entity: string; detail: string; ip: string; request_id: string }
@@ -31,6 +32,10 @@ function seed(): DB {
   return {
     version: 1, org, users, roles: ROLES, consumers_login: CONSUMER_LOGINS,
     approvals: [
+      { id: 'APR-UMP-0231', kind: 'custom_role', type_label: 'Custom role', title: 'Night shift operator v1', entity: 'role', entity_id: 'ROLE-NSO-1', maker_id: 'usr_ext_anil', maker_name: 'Anil Kumar', status: 'pending', created_at: '2026-11-30T13:50:00.000Z', expires_at: '2026-12-07T13:50:00.000Z', scope_id: 'prj_ump', diff: [{ field: 'base_role', before: '—', after: 'Control Room Operator' }, { field: 'alarms.acknowledge', before: '—', after: 'Allowed 22:00–06:00' }] },
+      { id: 'APR-UMP-0230', kind: 'user_creation', type_label: 'User creation', title: 'Invite amit.v@umpesl.in', entity: 'user', entity_id: 'INV-0412', maker_id: 'usr_ext_neha', maker_name: 'Neha Jain', status: 'pending', created_at: '2026-11-30T11:35:00.000Z', expires_at: '2026-12-03T11:35:00.000Z', scope_id: 'ulb_jhs', diff: [{ field: 'role', before: '—', after: 'Field Engineer' }, { field: 'scope', before: '—', after: 'Jhansi / DMA-03' }] },
+      { id: 'APR-UMP-0229', kind: 'alarm_limit', type_label: 'Alarm-limit change', title: 'Alarm limit CPP-07', entity: 'alarm_rule', entity_id: 'AR-JHS-CPP07', maker_id: 'usr_ua_jhs', maker_name: 'Sanjay Tiwari', status: 'pending', created_at: '2026-11-30T11:10:00.000Z', expires_at: '2026-12-02T11:10:00.000Z', scope_id: 'ulb_jhs', diff: [{ field: 'low_limit', before: '21 m', after: '18 m' }] },
+      { id: 'APR-UMP-0228', kind: 'ownership_mode', type_label: 'Ownership mode', title: 'Ownership mode → UMPESL-run', entity: 'tenant', entity_id: 'prj_ump', maker_id: 'usr_sa', maker_name: 'Ravi Sharma (SA)', status: 'pending', created_at: '2026-11-29T05:32:00.000Z', expires_at: '2026-12-06T05:32:00.000Z', scope_id: 'prj_ump', diff: [{ field: 'ownership_mode', before: 'Client-owned', after: 'UMPESL-run' }] },
       { id: 'APR-2026-0412', kind: 'alarm_rule', title: 'Alarm rule: DMA-03 pressure low (P1) threshold 3.0 → 2.5 m', entity: 'alarm_rule', entity_id: 'AR-JHS-014', maker_id: 'usr_ua_jhs', maker_name: 'Sanjay Tiwari', status: 'pending', created_at: t(2, 10), scope_id: 'ulb_jhs', diff: [{ field: 'threshold_low', before: '3.0 m', after: '2.5 m' }, { field: 'delay_s', before: '120', after: '180' }] },
       { id: 'APR-2026-0409', kind: 'tariff', title: 'Tariff: Domestic slab 2 rate ₹ 6.50 → ₹ 7.00 /kL (Jhansi)', entity: 'tariff', entity_id: 'TRF-JHS-DOM', maker_id: 'usr_ua_jhs', maker_name: 'Sanjay Tiwari', status: 'pending', created_at: t(5), scope_id: 'ulb_jhs', diff: [{ field: 'slab_2_rate', before: '₹ 6.50', after: '₹ 7.00' }] },
       { id: 'APR-2026-0407', kind: 'user_role', title: 'Role change: Rakesh Yadav FE → CR (Jhansi)', entity: 'user', entity_id: 'usr_fe_jhs', maker_id: 'usr_pa', maker_name: 'Neha Agarwal', status: 'pending', created_at: t(20), scope_id: 'ulb_jhs', diff: [{ field: 'role', before: 'Field Engineer', after: 'Control Room Operator' }] },
@@ -38,7 +43,7 @@ function seed(): DB {
       { id: 'APR-2026-0391', kind: 'consumer_master', title: 'Consumer master upload: 412 rows (Bareilly)', entity: 'upload', entity_id: 'UPL-BRL-022', maker_id: 'usr_ua_brl', maker_name: 'Mohd Irfan', status: 'pending', created_at: t(6), scope_id: 'ulb_brl', diff: [{ field: 'rows', before: '0', after: '412' }] },
       { id: 'APR-2026-0384', kind: 'bill_run', title: 'Bill run Nov 2026 issue (Jhansi, 4,812 bills)', entity: 'bill_cycle', entity_id: 'CYC-JHS-2026-11', maker_id: 'usr_ua_jhs', maker_name: 'Sanjay Tiwari', status: 'approved', created_at: t(200), decided_at: t(190), checker_id: 'usr_pa', comment: 'Checked held list.', scope_id: 'ulb_jhs', diff: [] },
     ],
-    audit: [], notifications: [
+    audit: seedAudit(t), notifications: [
       { id: 'NTF-1', at: t(0, 48), title: 'P1 · DMA-03 pressure low', body: 'PIT 301 1.8 m < 3.0 m at DMA-03 inlet', kind: 'alarm', read: false, link: '/alarms', scope_id: 'dma_jhs_03' },
       { id: 'NTF-2', at: t(2, 10), title: 'Approval needed', body: 'Alarm rule change by Sanjay Tiwari', kind: 'approval', read: false, link: '/approvals', scope_id: 'ulb_jhs' },
       { id: 'NTF-3', at: t(3), title: 'Complaint over SLA', body: 'CMP-JHS-10482 No water · DMA-05 · 26 h', kind: 'complaint', read: false, link: '/complaints', scope_id: 'ulb_jhs' },
@@ -48,6 +53,18 @@ function seed(): DB {
     flags: { sms_enabled: false, clock_offset_min: 0, offline: false, force: {}, expansion: { ulb_jhs: true, ulb_lkp: true, ulb_brl: false, ulb_fkb: false, ulb_etw: false }, idle_timeout_s: 600, failed_logins: { 'locked@demo.umpesl.in': { count: 5, locked_until: Date.now() + 15 * 60_000 } } },
     records: {},
   }
+}
+
+function seedAudit(t: (h: number, m?: number) => string): AuditEntry[] {
+  const base: [string, string, string, string, string, string][] = [
+    ['Ravi Sharma', 'SA', 'Alarm limit changed under grant G-0012', 'alarm_rule', 'CPP-07 · Zone 2', 'ulb_jhs'], ['Seema Rao', 'CR', 'Sign-in succeeded (web)', 'session', '—', 'ulb_jhs'],
+    ['Pooja Singh', 'VW', 'Person locked', 'user', '5 failed sign-ins', 'ulb_brl'], ['Ravi Sharma', 'SA', 'Scope assignments changed', 'user', 'Seema Rao', 'ulb_jhs'],
+    ['Sanjay Tiwari', 'UA', 'Tariff change submitted for approval', 'tariff', 'TRF-JHS-DOM', 'ulb_jhs'], ['Amit Verma', 'CR', 'Alarm acknowledged', 'alarm', 'ALM-JHS-2299', 'ulb_jhs'],
+    ['Neha Agarwal', 'PA', 'Bill run approved', 'bill_cycle', 'CYC-JHS-2026-11', 'ulb_jhs'], ['Rakesh Yadav', 'FE', 'Manual reading entered', 'meter_reading', 'RPL-JHS-0045121', 'ulb_jhs'],
+    ['Mohd Irfan', 'UA', 'Consumer master uploaded', 'upload', 'UPL-BRL-022 · 412 rows', 'ulb_brl'], ['Pooja Mishra', 'DE', 'Hydraulic model uploaded', 'model', 'JHS-HM v3', 'ulb_jhs'],
+    ['Vikram Rao (Cidroy)', 'SUP', 'Support session started', 'support_grant', 'SUP-1042', 'ulb_jhs'], ['Sanjay Tiwari', 'UA', 'Viewed personal data', 'consumer', 'JHS/03/004512', 'ulb_jhs'],
+  ]
+  return Array.from({ length: 1204 }, (_, i) => { const b = base[i % base.length]; return { id: 'AUD-' + (200000 - i), at: t(i * 0.6 + 0.1), actor: b[0], role: b[1], action: b[2], entity: b[3], detail: b[4] + ' · ' + b[5].slice(4).toUpperCase(), ip: '10.12.4.' + (20 + (i % 200)), request_id: 'req_' + (7000000 + i * 37).toString(36) } })
 }
 
 let db: DB | null = null

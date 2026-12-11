@@ -17,7 +17,7 @@
 .v12 *{box-sizing:border-box}
 .v12,.v12{margin:0;height:100%}
 .v12{font-family:var(--font-sans);font-size:13px;line-height:1.5;color:var(--fg-base);background:var(--bg-app);-webkit-font-smoothing:antialiased}
-.v12 button,.v12 input,.v12 select,.v12 textarea{font:inherit;color:inherit}
+:where(.v12) :where(button,input,select,textarea){font:inherit;color:inherit}
 .v12 .ico{display:inline-flex;width:15px;height:15px;flex:none;color:currentColor}.v12 .ico svg{width:15px;height:15px}
 .v12 .mono{font-family:var(--font-mono);font-size:12px}
 .v12 .muted{color:var(--fg-muted)}.v12 .subtle{color:var(--fg-subtle)}

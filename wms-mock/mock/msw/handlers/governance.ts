@@ -10,7 +10,7 @@ const visible = (u: StaffUser, scopeId: string) => { const ids = scopeIds(u); re
 export function makerChecker(u: StaffUser, kind: string, title: string, entity: string, entity_id: string, scope_id: string, diff: ApprovalRequest['diff']) {
   const db = getDB()
   const id = 'APR-2026-' + String(413 + db.approvals.filter(a => a.id.startsWith('APR-2026-')).length).padStart(4, '0')
-  const req: ApprovalRequest = { id, kind, title, entity, entity_id, maker_id: u.id, maker_name: u.name, status: 'pending', created_at: new Date(now()).toISOString(), scope_id, diff }
+  const req: ApprovalRequest = { id, kind, title, entity, entity_id, maker_id: u.id, maker_name: u.name, status: 'pending', created_at: new Date(now()).toISOString(), expires_at: new Date(now() + 72 * 3600000).toISOString(), type_label: kind[0].toUpperCase() + kind.slice(1).replace(/_/g, ' '), scope_id, diff }
   db.approvals.unshift(req)
   db.notifications.unshift({ id: 'NTF-' + Date.now(), at: req.created_at, title: 'Approval needed', body: `${title} · by ${u.name}`, kind: 'approval', read: false, link: '/approvals', scope_id })
   audit(u, 'submit_for_approval', entity, `${id} ${title}`); persist()

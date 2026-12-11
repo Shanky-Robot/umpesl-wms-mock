@@ -124,7 +124,7 @@ fs.writeFileSync(path.join(root, 'src/wms/spec/generated/proto.js.txt'), scripts
 
 // ---------------------------------------------------------------- kit CSS, scoped under .v12
 const css = styles.join('\n');
-const scoped = postcss([{
+let scoped = postcss([{
   postcssPlugin: 'scope-v12',
   Rule(rule) {
     if (rule.parent && rule.parent.type === 'atrule' && /keyframes/i.test(rule.parent.name)) return;
@@ -140,5 +140,7 @@ const scoped = postcss([{
     if (!rule.selectors.length) rule.remove();
   },
 }]).process(css, { from: undefined }).css;
-fs.writeFileSync(path.join(root, 'src/wms/spec/generated/kit.css'), scoped);
+// Zero-specificity form reset so @medusajs/ui utility classes (e.g. primary button text colour) win.
+scoped = scoped.replace(".v12 button,.v12 input,.v12 select,.v12 textarea{font:inherit;color:inherit}", ":where(.v12) :where(button,input,select,textarea){font:inherit;color:inherit}")
+fs.writeFileSync(path.join(root, "src/wms/spec/generated/kit.css"), scoped);
 console.log('screens', screens.length, 'content', Object.keys(content).length, 'chapters', chapters.length, 'css', scoped.length);

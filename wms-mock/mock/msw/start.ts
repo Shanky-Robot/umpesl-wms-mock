@@ -30,7 +30,7 @@ export async function startMocks() {
       const { setupWorker } = await import('msw/browser')
       const worker = setupWorker(...handlers)
       const base = (import.meta.env.VITE_BASENAME || '') + '/'
-      await worker.start({ onUnhandledRequest: 'bypass', quiet: true, serviceWorker: { url: base + 'mockServiceWorker.js', options: { scope: base } } })
+      await worker.start({ onUnhandledFrame: 'bypass', quiet: true, serviceWorker: { url: base + 'mockServiceWorker.js', options: { scope: base } } })
       mode = 'worker'; return mode
     } catch { /* fall back */ }
   }
