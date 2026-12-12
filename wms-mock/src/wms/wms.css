@@ -198,3 +198,4 @@ body.pid-open > div:not(#root) { z-index: 70; }
 .v12 .sh-ft { margin-top: auto; border-top: 1px solid #e4e4e7; padding-top: 6px; color: #71717a; font-size: 11px; }
 .v12 .bill .sh-t thead { display: none; }
 @media print { .v12 .sheet { box-shadow: none; margin: 0; width: auto; min-height: 0; } }
+.v12 .demo-show { display: flex; flex-direction: column; gap: 10px; padding-left: 18px; } .v12 .demo-show li .btn { margin: 2px 4px 2px 0; }

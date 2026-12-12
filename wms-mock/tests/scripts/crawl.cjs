@@ -1,6 +1,6 @@
-const { chromium } = require('/opt/node22/lib/node_modules/playwright');
+const { chromium } = (() => { try { return require('@playwright/test') } catch { return require('/opt/node22/lib/node_modules/playwright') } })();
 const screens=require('/home/user/work/cortex-base/wms-mock/mock/screens.json').screens;
-(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome'});const p=await b.newPage({viewport:{width:1280,height:800}});
+(async()=>{const b=await chromium.launch((process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}));const p=await b.newPage({viewport:{width:1280,height:800}});
 let errs=[];p.on('pageerror',e=>errs.push('PAGEERR '+e.message));p.on('console',m=>{if(m.type()==='error')errs.push('CONSOLE '+m.text())});
 const base='http://localhost:5199';
 await p.goto(base+'/login');await p.waitForTimeout(800);await p.fill('#em',process.argv[2]||'sa@demo.umpesl.in');await p.fill('#pw','Demo@1234');await p.click('button[type=submit]');await p.waitForTimeout(800);

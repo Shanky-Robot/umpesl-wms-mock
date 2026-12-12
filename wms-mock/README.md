@@ -4,10 +4,23 @@ Front-end-only, clickable mock of the UMPESL Smart Water Management System, Phas
 
 ```bash
 pnpm install
-pnpm dev        # http://localhost:5199
-pnpm build      # static site in dist/ (opens from any static host or file://)
+pnpm dev          # http://localhost:5199
+pnpm build:mock   # dist/ (static site for any host) + dist-file/index.html (one file, opens from file:// and in sandboxed iframes)
+pnpm typecheck
 ```
-From the cortex-base root: `pnpm dev:mock` / `pnpm build:mock`.
+From the cortex-base root: `pnpm dev:mock` / `pnpm build:mock`. After the first load everything runs offline: the mock API runs in the browser (MSW service worker, or an in-page fetch patch on file:// and in sandboxed iframes), map data and hydraulic results are precomputed JSON.
+
+## Channels
+| Path | What |
+|---|---|
+| `/` | Staff console (sign in at `/login`) |
+| `/m/operator` | Operator app for FE / CR / UA / MG (phone frame; offline queue and sync) |
+| `/m/consumer` | Consumer app, Hindi and English, mobile + OTP |
+| `/portal` | Citizen portal (Phase 1 Expansion; opens per ULB when Expansion is on) |
+| `/print/*` | Report previews RPT-01..07 and the bilingual bill (Print / Save as PDF) |
+
+## Build state
+149 of 271 screens run as data-driven React pages on the mock API (`src/wms/modules/registry.ts`); the others render their v1.2 content inside the shell with a generic interaction layer, and every screen is reachable from `/__screens`. Phase marking: MVP screens are plain, Expansion actions carry a clickable **EXP** badge, Phase 2 items are disabled with "Not in Phase 1", DWG import is "Proposed". State is kept in memory + localStorage with a deterministic seed; **Reset demo data** is in `/__demo`.
 
 ## Demo users
 Password `Demo@1234` · two-factor `123456` · consumer OTP `123456` (also listed on the sign-in page).
@@ -30,8 +43,14 @@ Demo-only states: `locked@…`, `invite.expired@…`, `suspended@…`, `sup.expi
 
 ## Reviewer aids
 - `/__screens` – all 271 screens with ID, module, channel, phase, roles, requirements, route and build state.
-- `/__flows` – main flows as step lists with a flow runner; guided tours for 5 flows.
+- `/__flows` – 14 main flows as step lists with a flow runner; guided tours (driver.js) for 9 of them.
 - `/__demo` – force states (stale tag, PLC offline, pressure-low, burst, gateway down, late meter data), page states, offline, SMS flag, Expansion per ULB, clock offset, theme, language, reset, permissions viewer.
 - User menu › **Switch role** and **Show screen IDs**.
 
-Docs: `docs/STACK_NOTES.md`, `docs/OPEN_POINTS.md`, `docs/MOCK_DATA.md`, `docs/LICENSES.md`, `docs/DEMO_SCRIPT.md` (step 9).
+## Tests
+```bash
+CHROME_PATH=/usr/bin/google-chrome pnpm test:e2e    # or run `npx playwright install chromium` once and leave CHROME_PATH out
+```
+`tests/e2e/acceptance.spec.ts` covers the brief's acceptance points (271 screens, no console errors, Bareilly → Jhansi 403, Viewer without NRW, no SCADA control buttons, offline sync, Hindi consumer app, demo controls, tours, sandboxed iframe; the last one needs `pnpm build:mock` first). `tests/e2e/scripts.spec.ts` runs the deeper check scripts in `tests/scripts/` (crawl of all 271 screens plus one script per build step; see `tests/scripts/README.md`). The full run takes about 15 minutes.
+
+Docs: `docs/DEMO_SCRIPT.md` (15-minute demo), `docs/OPEN_POINTS.md` (inconsistencies and mock assumptions), `docs/STACK_NOTES.md`, `docs/MOCK_DATA.md`, `docs/LICENSES.md`.

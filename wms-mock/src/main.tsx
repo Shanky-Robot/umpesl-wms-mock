@@ -1,3 +1,4 @@
+import './storage-shim'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter, HashRouter, MemoryRouter } from 'react-router-dom'
@@ -10,7 +11,13 @@ import { startMocks } from '@mock/msw/start'
 // Router: history API in normal tabs; hash URLs when opened from file://; memory when history is blocked (sandboxed iframe).
 function pickRouter() {
   if (location.protocol === 'file:') return HashRouter
-  try { history.replaceState(history.state, '', location.href); return BrowserRouter } catch { return MemoryRouter }
+  try {
+    // A hosted single-file build is often opened as /index.html (or with a #/route link): start at the app route instead.
+    const base = import.meta.env.VITE_BASENAME || ''
+    let url = location.href
+    if (/\/index\.html$/.test(location.pathname)) url = base + '/' + (location.hash.startsWith('#/') ? location.hash.slice(2) : '') + location.search
+    history.replaceState(history.state, '', url); return BrowserRouter
+  } catch { return MemoryRouter }
 }
 window.addEventListener('unhandledrejection', e => { if (e.reason && typeof e.reason === 'object' && 'code' in e.reason) e.preventDefault() })
 startMocks().finally(() => {

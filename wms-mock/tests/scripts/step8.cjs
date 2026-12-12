@@ -1,5 +1,5 @@
 // Step 8 checks: operator app APP-OP-01..20 (later: consumer app, portal, print sheets).
-const { chromium } = require('/opt/node22/lib/node_modules/playwright');
+const { chromium } = (() => { try { return require('@playwright/test') } catch { return require('/opt/node22/lib/node_modules/playwright') } })();
 const base = process.argv[2] || 'http://localhost:5199'; const out = []; const ok = (c, m) => out.push((c ? 'PASS ' : 'FAIL ') + m);
 let CTX; async function login(b, email) { const ctx = CTX || (CTX = await b.newContext({ viewport: { width: 1280, height: 800 } })); const p = await ctx.newPage(); p.errs = [];
   p.on('pageerror', e => p.errs.push('PAGEERR ' + e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) p.errs.push('CONSOLE ' + m.text()) });
@@ -11,7 +11,7 @@ const pages = []
 const text = p => p.locator('[data-screen-id]').first().innerText().catch(() => '')
 const appText = p => p.locator('.phn').first().innerText().catch(() => '')
 ;(async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' })
+  const b = await chromium.launch((process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}))
   const p0 = await login(b, 'sa@demo.umpesl.in'); await call(p0, '/__mock/reset', 'POST'); await p0.close()
   // ---------------- operator app as FE
   const fe = await login(b, 'fe.jhansi@demo.umpesl.in'); pages.push(fe)

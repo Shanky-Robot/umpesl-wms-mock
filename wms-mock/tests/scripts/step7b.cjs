@@ -1,5 +1,5 @@
 // Step 7 checks (part B): ULB/executive/billing/water-quality dashboards, reports, exports, open API, system health, energy, portal content.
-const { chromium } = require('/opt/node22/lib/node_modules/playwright');
+const { chromium } = (() => { try { return require('@playwright/test') } catch { return require('/opt/node22/lib/node_modules/playwright') } })();
 const base = process.argv[2] || 'http://localhost:5199'; const out = []; const ok = (c, m) => out.push((c ? 'PASS ' : 'FAIL ') + m);
 let CTX; async function login(b, email) { const ctx = CTX || (CTX = await b.newContext({ viewport: { width: 1280, height: 800 } })); const p = await ctx.newPage(); p.errs = [];
   p.on('pageerror', e => p.errs.push('PAGEERR ' + e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) p.errs.push('CONSOLE ' + m.text()) });
@@ -11,7 +11,7 @@ const text = p => p.locator('[data-screen-id]').first().innerText().catch(() => 
 const hscroll = p => p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)
 const pages = []
 ;(async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' })
+  const b = await chromium.launch((process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}))
   const p0 = await login(b, 'sa@demo.umpesl.in'); await call(p0, '/__mock/reset', 'POST'); await p0.close()
   const sa = await login(b, 'sa@demo.umpesl.in'); pages.push(sa)
   const R = ['/dashboard', '/dashboard/web-m8-06', '/dashboard/executive', '/billing/web-m8-12', '/settings/system-health', '/reports', '/reports/web-m8-04', '/exports', '/settings/open-api', '/reports/web-m8-11', '/settings/portal-content', '/energy', '/energy/web-en-03', '/energy/web-en-04', '/energy/web-en-05']

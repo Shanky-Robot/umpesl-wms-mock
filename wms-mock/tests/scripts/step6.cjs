@@ -1,5 +1,5 @@
 // Step 6 checks: water balance / NRW, MNF, loss events, tanks, alarms, rules (maker-checker), escalation, calibration, delivery log.
-const { chromium } = require('/opt/node22/lib/node_modules/playwright');
+const { chromium } = (() => { try { return require('@playwright/test') } catch { return require('/opt/node22/lib/node_modules/playwright') } })();
 const base = process.argv[2] || 'http://localhost:5199'; const out = []; const ok = (c, m) => out.push((c ? 'PASS ' : 'FAIL ') + m);
 let CTX; async function login(b, email) { const ctx = CTX || (CTX = await b.newContext({ viewport: { width: 1280, height: 800 } })); const p = await ctx.newPage(); p.errs = [];
   p.on('pageerror', e => p.errs.push('PAGEERR ' + e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) p.errs.push('CONSOLE ' + m.text()) });
@@ -11,7 +11,7 @@ const text = p => p.locator('[data-screen-id]').first().innerText().catch(() => 
 const hscroll = p => p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)
 const errs = []
 ;(async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' })
+  const b = await chromium.launch((process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}))
   const p0 = await login(b, 'sa@demo.umpesl.in'); await call(p0, '/__mock/reset', 'POST'); await p0.close()
   const sa = await login(b, 'sa@demo.umpesl.in')
   for (const r of ['/water-balance', '/water-balance/web-m5-02', '/water-balance/web-m5-03', '/water-balance/mnf', '/water-balance/loss-events', '/water-balance/loss-events/web-m5-06', '/scada/web-m5-08', '/alarms', '/alarms/web-m6-02', '/alarms/web-m6-03', '/alarms/web-m6-04', '/settings/escalation', '/alarms/web-m6-06', '/settings/notification-log']) {

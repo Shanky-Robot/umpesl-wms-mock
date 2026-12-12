@@ -5,5 +5,6 @@
     "resolveJsonModule": true, "allowJs": true, "checkJs": false, "isolatedModules": true, "noEmit": true, "esModuleInterop": true,
     "baseUrl": ".", "paths": { "@/*": ["src/*"], "@mock/*": ["mock/*"] }, "types": ["vite/client"]
   },
-  "include": ["src", "mock", "tests"]
+  "include": ["src", "mock", "tests"],
+  "exclude": ["tests/e2e"]
 }

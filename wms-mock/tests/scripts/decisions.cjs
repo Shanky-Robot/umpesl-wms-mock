@@ -1,5 +1,5 @@
 // Step 6 checks: water balance / NRW, MNF, loss events, tanks, alarms, rules (maker-checker), escalation, calibration, delivery log.
-const { chromium } = require('/opt/node22/lib/node_modules/playwright');
+const { chromium } = (() => { try { return require('@playwright/test') } catch { return require('/opt/node22/lib/node_modules/playwright') } })();
 const base = process.argv[2] || 'http://localhost:5199'; const out = []; const ok = (c, m) => out.push((c ? 'PASS ' : 'FAIL ') + m);
 let CTX; async function login(b, email) { const ctx = CTX || (CTX = await b.newContext({ viewport: { width: 1280, height: 800 } })); const p = await ctx.newPage(); p.errs = [];
   p.on('pageerror', e => p.errs.push('PAGEERR ' + e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) p.errs.push('CONSOLE ' + m.text()) });
@@ -9,7 +9,7 @@ const call = (p, path, method = 'GET', body) => p.evaluate(async ([path, method,
 const go = async (p, r, w = 1500) => { await p.goto(base + r); await p.waitForTimeout(w) }
 // Decisions of 12-12-2026: approval expiry (OP-14), PA publishes (OP-17), Platform Admin vs Project Admin (OP-39).
 ;(async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const errs = []
+  const b = await chromium.launch((process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {})); const errs = []
   const p0 = await login(b, 'sa@demo.umpesl.in'); await call(p0, '/__mock/reset', 'POST'); await p0.close()
   // default 72 h on a new request
   const ua = await login(b, 'ua.jhansi@demo.umpesl.in')
