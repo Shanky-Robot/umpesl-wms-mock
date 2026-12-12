@@ -6,3 +6,4 @@ playwright-report
 dist-file
 test-results/
 playwright-report/
+tests/tmp/
