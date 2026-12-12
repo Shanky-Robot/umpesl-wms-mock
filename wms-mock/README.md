@@ -48,6 +48,9 @@ Demo-only states: `locked@…`, `invite.expired@…`, `suspended@…`, `sup.expi
 - Level labels per project (Settings › Hierarchy levels), logos per level with inheritance (Settings › Project › Logos), local-body data-live flag and go-live checklist, data retention page.
 - Dashboards (Executive, ULB, operator-app home): edit mode, card catalogue, custom data card, saved layouts, role default through approval, share link (Proposed).
 - Notes button in the top bar: screen ID, phase, menu place, roles, access grid, requirements and the source disagreements for that screen.
+- Sub-DMA is a level of its own (PRD W-01, W-09): scope bar Project ▸ Circle ▸ ULB ▸ DMA ▸ Sub-DMA, list filters and columns, hierarchy editor with sub-DMA codes, inlet meters and GIS boundaries; optional per project.
+- M2 SCADA hand-off v1.1: S2 screen IDs and access rows in the Notes panel; access by screen in `mock/access.ts`.
+- Personal data: roles other than SA/PA/UA see full consumer details only when granted on the user (OP-52).
 - `/__checks`: the §9 acceptance checks from the last run of `tests/scripts/ba.cjs` (8 of 8 pass) and every disagreement.
 
 ## Reviewer aids

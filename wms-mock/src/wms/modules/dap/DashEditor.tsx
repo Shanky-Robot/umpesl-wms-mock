@@ -15,7 +15,7 @@ import { Sparkline } from './Spark'
 
 export type Size = 'S' | 'M' | 'L' | 'F'
 export interface Card { id: string; type: string; size: Size; title?: string; cfg?: Record<string, any> }
-export interface CardDef { type: string; group: string; title: string; size: Size; exp?: boolean; nrw?: boolean; level?: 'dma'; render: (c: Card, ctx: Ctx) => React.ReactNode; help?: string }
+export interface CardDef { type: string; group: string; title: string; size: Size; exp?: boolean; nrw?: boolean; level?: 'dma' | 'sub'; render: (c: Card, ctx: Ctx) => React.ReactNode; help?: string }
 export interface Ctx { data: any; nav: (to: string) => void; role: string; L: (k: any, pl?: boolean) => string; showDate: boolean }
 const SPAN: Record<Size, number> = { S: 3, M: 4, L: 6, F: 12 }
 const SIZE_LABEL: Record<Size, string> = { S: 'Small', M: 'Medium', L: 'Large', F: 'Full width' }
@@ -23,12 +23,12 @@ const uid = () => 'c' + Math.random().toString(36).slice(2, 8)
 const LKEY = (dash: string, user: string, project: string) => `wms-dash:${project}:${user}:${dash}`
 export const resetAllLayouts = () => { for (const k of safeStorage.keys().filter(k => k.startsWith('wms-dash:'))) safeStorage.del(k) }
 
-export function DashEditor({ dash, defs, defaults, data, title, sub, actions, narrow }: { dash: string; defs: CardDef[]; defaults: (role: string, has: (k: 'dma') => boolean) => Card[]; data: any; title: React.ReactNode; sub?: React.ReactNode; actions?: React.ReactNode; narrow?: boolean }) {
+export function DashEditor({ dash, defs, defaults, data, title, sub, actions, narrow }: { dash: string; defs: CardDef[]; defaults: (role: string, has: (k: 'dma' | 'sub') => boolean) => Card[]; data: any; title: React.ReactNode; sub?: React.ReactNode; actions?: React.ReactNode; narrow?: boolean }) {
   const { user, project } = useSession(); const nav = useNavigate(); const lv = useLevels(); const [sp, setSp] = useSearchParams()
   const role = user?.role || 'VW'
   const [server, setServer] = useState<{ default: Card[] | null; can_set_default: boolean } | null>(null)
   useEffect(() => { api<any>(`/admin/wms/dashboard-layouts/${dash}`).then(setServer).catch(() => setServer({ default: null, can_set_default: false })) }, [dash, project, user?.id])
-  const allowed = (d: CardDef | undefined) => !!d && !(d.nrw && role === 'VW') && !(d.level === 'dma' && !lv.on('dma'))
+  const allowed = (d: CardDef | undefined) => !!d && !(d.nrw && role === 'VW') && !(d.level === 'dma' && !lv.on('dma')) && !(d.level === 'sub' && !(lv.on('dma') && lv.on('sub')))
   const roleDefault = useMemo(() => (server?.default || defaults(role, k => lv.on(k))).filter(c => c.type === 'custom' ? !(c.cfg?.source === 'balance' && role === 'VW') : allowed(defs.find(d => d.type === c.type))), [server, role, project])
   const shared = sp.get('layout')
   const [cards, setCards] = useState<Card[] | null>(null); const [edit, setEdit] = useState(false); const [dirty, setDirty] = useState(false)
@@ -135,7 +135,7 @@ function Gauge({ v, max, cls, unit }: { v: number; max: number; cls: string; uni
   return <svg viewBox="0 0 100 58" width="100%" height="70" role="img" aria-label={`${fmtNum(v, 1)} ${unit} of ${fmtNum(max, 0)}`}><path d="M10 50 A40 40 0 0 1 90 50" stroke="var(--border-base)" strokeWidth="8" fill="none" /><path d={`M10 50 A40 40 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}`} stroke="currentColor" className={cls} strokeWidth="8" fill="none" /><text x="50" y="48" textAnchor="middle" fontSize="12" fill="currentColor">{fmtNum(v, 1)} {unit}</text></svg>
 }
 function CustomBuilder({ card, onClose, onSave }: { card: Card; onClose: () => void; onSave: (c: Card) => void }) {
-  const [cfg, setCfg] = useState<any>({ ...card.cfg }); const [meta, setMeta] = useState<any>(null); const { user } = useSession(); const { L } = useLevels()
+  const [cfg, setCfg] = useState<any>({ ...card.cfg }); const [meta, setMeta] = useState<any>(null); const { user } = useSession(); const { L, on: lvOn } = useLevels()
   useEffect(() => { api<any>('/admin/wms/dashboard/sources').then(setMeta).catch(() => {}) }, [])
   const ulbs = useScopeUlbs(); const src = meta?.sources.find((s: any) => s.key === cfg.source)
   const set = (k: string, v: any) => setCfg({ ...cfg, [k]: v })
@@ -147,7 +147,7 @@ function CustomBuilder({ card, onClose, onSave }: { card: Card; onClose: () => v
       {cfg.source === 'scada' && <label className="fld">Tag<select className="inp" value={cfg.tag} onChange={e => set('tag', e.target.value)}>{meta?.tags.map((t: any) => <option key={t.id} value={t.id}>{t.label}</option>)}</select></label>}
       <label className="fld">Measure<select className="inp" value={cfg.measure} onChange={e => set('measure', e.target.value)}>{(src?.measures || ['latest']).map((m: string) => <option key={m}>{m}</option>)}</select></label>
       <label className="fld">Period<select className="inp" value={cfg.period} onChange={e => set('period', e.target.value)}><option value="today">Today</option><option value="7d">7 days</option><option value="30d">30 days</option><option value="custom">Custom (last 14 days)</option></select></label>
-      <label className="fld">Scope<select className="inp" value={cfg.scope} onChange={e => set('scope', e.target.value)}><option value="mine">My home {L('ulb')}</option>{ulbs.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>
+      <label className="fld">Scope<select className="inp" value={cfg.scope} onChange={e => set('scope', e.target.value)}><option value="mine">My home {L('ulb')}</option>{ulbs.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}{lvOn('dma') && ulbs.slice(0, 1).flatMap(u => getDB().org.filter(n => n.kind === 'dma' && n.parent_id === u.id).slice(0, 6).flatMap(d => [<option key={d.id} value={d.id}>{u.name} · {d.code}</option>, ...(lvOn('sub') ? getDB().org.filter(x => x.parent_id === d.id).map(x => <option key={x.id} value={x.id}>{u.name} · {d.code} · {L('sub')} {x.code.replace('SDMA-', '')}</option>) : [])]))}</select></label>
       <label className="fld">Visual<select className="inp" value={cfg.visual} onChange={e => set('visual', e.target.value)}>{['number', 'line', 'bar', 'gauge', 'table'].map(v => <option key={v}>{v}</option>)}</select></label>
       <fieldset style={{ border: '1px solid var(--border-base)', borderRadius: 8, padding: 8 }}><legend className="txt s">Colour bands (optional)</legend>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><label className="fld">Warn at<input className="inp" type="number" value={cfg.warn ?? ''} onChange={e => set('warn', e.target.value === '' ? undefined : +e.target.value)} style={{ width: 90 }} /></label>

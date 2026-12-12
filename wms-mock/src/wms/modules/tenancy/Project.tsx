@@ -70,8 +70,6 @@ export function HierarchyLevels({ screen }: { screen: Screen }) {
   const set = (i: number, k: string, v: any) => setLv(lv.map((x, j) => j === i ? { ...x, [k]: v } : x))
   const save = async () => { setErr(''); try { await api(`/admin/tenancy/tenants/${pid}/levels`, { method: 'PUT', body: { levels: lv } }); toast.success('Level labels saved', { description: 'They show on every screen now; audited (M1-18).' }); reload(); await refresh() } catch (e: any) { setErr(e.message) } }
   const label = (k: string) => (lv.find(x => x.key === k) || {}).en || k
-  const Node = ({ id, depth }: { id: string; depth: number }) => { const n = org.find(x => x.id === id)!; const ks = tree.kids(id); const kindKey = n.kind === 'sub_dma' ? 'sub' : n.kind
-    return <li><span className="bdg b-grey">{n.kind === 'project' ? 'Project' : label(kindKey)}</span> {n.name}{n.status === 'onboarding' ? ' · onboarding' : ''}{ks.length > 0 && depth < 3 && <ul>{ks.slice(0, 20).map(k => <Node key={k.id} id={k.id} depth={depth + 1} />)}{ks.length > 20 && <li className="txt s">+ {ks.length - 20} more</li>}</ul>}</li> }
   return (<Page id={screen.id} title="Hierarchy and levels" sub={`${lvh.projectName} · Project → ${lv.filter(l => l.on).map(l => l.en).join(' → ')}`}
     actions={data.can_edit && tab === 'levels' && <Button size="small" onClick={save}>Save labels</Button>}>
     <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>{(['levels', 'tree'] as const).map(t => <button key={t} className={'fpill ' + (tab === t ? 'on' : '')} aria-pressed={tab === t} onClick={() => setTab(t)}>{t === 'levels' ? 'Levels and labels' : 'Tree'}</button>)}</div>
@@ -83,9 +81,67 @@ export function HierarchyLevels({ screen }: { screen: Screen }) {
         {(['en', 'en_pl', 'hi', 'hi_pl'] as const).map(k => <td key={k}><input className="inp" lang={k.startsWith('hi') ? 'hi' : 'en'} aria-label={`${l.key} ${k}`} disabled={!data.can_edit || !l.on} value={l[k]} onChange={e => set(i, k, e.target.value)} style={{ width: 130 }} /></td>)}
         <td>{(data.counts as any)[l.key]}</td></tr>)}</tbody></table>
       <p className="txt s" style={{ marginTop: 8 }}>Labels change only what users see (header selectors, breadcrumbs, filters, tables, reports, exports, notifications, consumer app); the data model and APIs keep the fixed level names (M1-18). An unused level is hidden from every screen, filter and report (M1-01). A level that holds records cannot be hidden.</p></>
-      : <ul className="tree">{<Node id={pid} depth={0} />}</ul>}
+      : <HierarchyTree pid={pid} levels={lv} canEdit={data.can_edit} />}
     <p className="txt s">Current view: {scope.ulb ? org.find(n => n.id === scope.ulb)?.name : 'all'}</p>
   </Page>)
+}
+
+// W-09 hierarchy editor: full tree down to Sub-DMA with codes, selected-item panel, DMA and sub-DMA codes card.
+function HierarchyTree({ pid, levels, canEdit }: { pid: string; levels: any[]; canEdit: boolean }) {
+  const [, force] = useState(0); const org = getDB().org; const on = (k: string) => k === 'ulb' || !!levels.find(l => l.key === k)?.on
+  const label = (k: string) => (levels.find(x => x.key === k) || {}).en || k
+  const h = useApi<any>(`/admin/tenancy/tenants/${pid}/hierarchy`, [pid])
+  const [sel, setSel] = useState<string>(pid === 'prj_ump' ? 'dma_jhs_02' : pid)
+  const [open, setOpen] = useState<Record<string, boolean>>(() => { const o: Record<string, boolean> = { [pid]: true, dma_jhs_03: true }; let n = org.find(x => x.id === sel); while (n) { o[n.id] = true; n = org.find(x => x.id === n!.parent_id) } return o })
+  const [f, setF] = useState<any>(null); const [pat, setPat] = useState<any>(null); const [add, setAdd] = useState<{ name: string; name_hi: string } | null>(null); const [err, setErr] = useState('')
+  const node = org.find(n => n.id === sel) as any
+  useEffect(() => { if (node) setF({ name: node.name, name_hi: node.name_hi || '' }); setAdd(null); setErr('') }, [sel])
+  useEffect(() => { if (h.data) setPat(h.data.patterns) }, [h.data])
+  const keyOf = (n: any) => n.kind === 'sub_dma' ? 'sub' : n.kind
+  // Hidden levels are skipped: their children hang from the level above (16.2.35).
+  const kids = (id: string): any[] => org.filter(n => n.parent_id === id).flatMap(n => n.kind === 'project' || on(keyOf(n)) ? [n] : kids(n.id)).filter(n => on(keyOf(n)))
+  const Row = ({ n, depth }: { n: any; depth: number }) => { const ks = kids(n.id); const isOpen = !!open[n.id]
+    return <><div role="treeitem" aria-level={depth + 1} aria-expanded={ks.length ? isOpen : undefined} aria-selected={sel === n.id} className={'htree-row' + (sel === n.id ? ' on' : '')} style={{ paddingLeft: 8 + depth * 18 }} onClick={() => setSel(n.id)} data-node={n.id}>
+      <button className="htree-tg" aria-label={isOpen ? 'Collapse' : 'Expand'} onClick={e => { e.stopPropagation(); setOpen({ ...open, [n.id]: !isOpen }) }} style={{ visibility: ks.length ? 'visible' : 'hidden' }}>{isOpen ? '▾' : '▸'}</button>
+      <span style={{ flex: 1 }}>{n.name}{n.status === 'onboarding' ? <span className="txt s"> · onboarding</span> : null}</span><code className="txt s">{n.code}</code></div>
+      {isOpen && ks.map(k => <Row key={k.id} n={k} depth={depth + 1} />)}</> }
+  const root = org.find(n => n.id === pid)
+  const lvlName = node ? (node.kind === 'project' ? 'Project' : label(keyOf(node))) : ''
+  const dmaOfSel = node?.kind === 'dma' ? node.id : node?.kind === 'sub_dma' ? node.parent_id : null
+  const ulbOfSel = node?.kind === 'ulb' ? node.id : dmaOfSel ? org.find(n => n.id === dmaOfSel)?.parent_id : null
+  const subRows = (h.data?.subs || []).filter((x: any) => dmaOfSel ? x.dma_id === dmaOfSel : ulbOfSel ? x.ulb_id === ulbOfSel : x.ulb_id === 'ulb_jhs')
+  const saveNode = async () => { setErr(''); try { await api(`/admin/tenancy/nodes/${sel}`, { method: 'PUT', body: f }); toast.success('Saved', { description: 'Name changed; code and history unchanged (audited).' }); force(x => x + 1) } catch (e: any) { setErr(e.message) } }
+  const addNode = async () => { setErr(''); try { const r = await api<any>(`/admin/tenancy/tenants/${pid}/nodes`, { method: 'POST', body: { parent_id: sel, ...add } }); toast.success(`${r.node.code} added`, { description: `${label(keyOf(r.node))} ${r.node.name} under ${node.name}` }); setOpen({ ...open, [sel]: true }); setAdd(null); h.reload(); setSel(r.node.id) } catch (e: any) { setErr(e.message) } }
+  const savePat = async () => { setErr(''); try { await api(`/admin/tenancy/tenants/${pid}/code-patterns`, { method: 'PUT', body: pat }); toast.success('Code patterns saved', { description: 'They apply to new items only.' }) } catch (e: any) { setErr(e.message) } }
+  const childKind = node?.kind === 'dma' && on('sub') ? 'sub' : node?.kind === 'ulb' && on('dma') ? 'dma' : null
+  return <div className="g2" style={{ alignItems: 'start', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)' }} data-testid="hierarchy-tree">
+    <div className="card" style={{ padding: 12, minWidth: 0 }}><h3 className="h">Scope hierarchy</h3><div role="tree" aria-label="Scope hierarchy" className="htree">{root && <Row n={root} depth={0} />}</div></div>
+    <div style={{ display: 'grid', gap: 12, minWidth: 0 }}>
+      {node && f && <div className="card" style={{ padding: 16 }} data-testid="hierarchy-selected"><h3 className="h">Selected · {node.name} ({lvlName})</h3>
+        <dl className="kv"><dt>Level</dt><dd>{lvlName}</dd><dt>Code</dt><dd><code>{node.code}</code></dd></dl>
+        {node.kind !== 'project' && <div className="fld"><label>Name (EN)<input className="inp" value={f.name} disabled={!canEdit} onChange={e => setF({ ...f, name: e.target.value })} /></label>
+          <label>Name (हिंदी)<input className="inp" lang="hi" value={f.name_hi} disabled={!canEdit} onChange={e => setF({ ...f, name_hi: e.target.value })} placeholder="हिंदी नाम" /></label></div>}
+        {node.kind !== 'project' && <p className="txt s">Codes cannot change once used; rename only (codes are keys in data, M4-21).</p>}
+        {err && <div className="ban err" role="alert">{err}</div>}
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+          {canEdit && node.kind !== 'project' && <Button size="small" onClick={saveNode}>Save</Button>}
+          {canEdit && childKind && !add && <Button size="small" variant="secondary" onClick={() => setAdd({ name: '', name_hi: '' })} data-testid="add-child">+ Add {label(childKind)}</Button>}</div>
+        {add && <div className="fld" style={{ marginTop: 8 }}><b>New {label(childKind!)} under {node.name}</b>
+          <label>Name (EN)<input className="inp" value={add.name} onChange={e => setAdd({ ...add, name: e.target.value })} aria-label="New item name" /></label>
+          <label>Name (हिंदी)<input className="inp" lang="hi" value={add.name_hi} onChange={e => setAdd({ ...add, name_hi: e.target.value })} /></label>
+          <p className="txt s">Code is set from the pattern: {childKind === 'sub' ? pat?.sub : pat?.dma}.</p>
+          <div style={{ display: 'flex', gap: 8 }}><Button size="small" onClick={addNode}>Add</Button><Button size="small" variant="secondary" onClick={() => setAdd(null)}>Cancel</Button></div></div>}
+      </div>}
+      {on('dma') && pat && <div className="card" style={{ padding: 16 }} data-testid="sub-dma-codes"><h3 className="h">{label('dma')}{on('sub') ? ' and ' + label('sub') : ''} codes</h3>
+        <div className="fld"><label>{label('dma')} code pattern<input className="inp" value={pat.dma} disabled={!canEdit} onChange={e => setPat({ ...pat, dma: e.target.value })} /></label>
+          {on('sub') && <label>{label('sub')} code pattern<input className="inp" value={pat.sub} disabled={!canEdit} onChange={e => setPat({ ...pat, sub: e.target.value })} /></label>}</div>
+        <dl className="kv"><dt>Code change after use</dt><dd>Not allowed; rename only (M4-21)</dd></dl>
+        {canEdit && <Button size="small" variant="secondary" onClick={savePat}>Save patterns</Button>}
+        {on('sub') && <table className="t" style={{ marginTop: 10 }}><thead><tr><th>{label('sub')}</th><th>Code</th><th>Inlet meter</th><th>Boundary from GIS</th></tr></thead><tbody>
+          {subRows.slice(0, 30).map((x: any) => <tr key={x.id}><td>{x.name}</td><td><code>{x.code}</code></td><td>{x.inlet_meter || <span className="txt s">none · NRW not measurable (M5-03)</span>}</td><td><span className={'bdg ' + (x.boundary.startsWith('v5') ? 'b-green' : 'b-grey')}>{x.boundary}</span></td></tr>)}
+          {!subRows.length && <tr><td colSpan={4} className="txt s">No {label('sub').toLowerCase()}s here yet. Select a {label('dma')} and use “+ Add {label('sub')}”.</td></tr>}</tbody></table>}
+      </div>}
+    </div></div>
 }
 
 // ------------------------------------------------------------------ ADD-02 Local bodies (data-live, go-live checklist)

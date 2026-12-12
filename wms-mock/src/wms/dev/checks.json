@@ -1,5 +1,5 @@
 {
- "run_at": "2026-12-12T10:48:30.134Z",
+ "run_at": "2026-12-12T13:06:05.300Z",
  "base": "http://localhost:5199",
  "screens": 274,
  "results": [
@@ -176,7 +176,7 @@
     {
      "what": "Add card",
      "ok": true,
-     "detail": "11 → 12"
+     "detail": "12 → 13"
     },
     {
      "what": "Reorder with the keyboard",
@@ -186,22 +186,22 @@
     {
      "what": "Remove card",
      "ok": true,
-     "detail": "12 → 11"
+     "detail": "13 → 12"
     },
     {
      "what": "Custom data card added",
      "ok": true,
-     "detail": "11 → 12"
+     "detail": "12 → 13"
     },
     {
      "what": "Saved layout persists after reload",
      "ok": true,
-     "detail": "12 → 12"
+     "detail": "13 → 13"
     },
     {
      "what": "Reset to role default",
      "ok": true,
-     "detail": "12 → 11 (default 11)"
+     "detail": "13 → 12 (default 12)"
     },
     {
      "what": "Viewer default has no NRW cards",

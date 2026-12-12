@@ -34,6 +34,7 @@ export function Users({ screen }: { screen: Screen }) {
             {sel.status === 'invited' && <Button size="small" variant="secondary" onClick={() => doAct(sel, 'resend')}>Resend invitation</Button>}
             <Button size="small" variant="secondary" onClick={() => doAct(sel, 'unlock')}>Unlock</Button>
             <Button size="small" variant="secondary" onClick={() => doAct(sel, 'reset-2fa')}>Reset two-factor</Button>
+            {!['SA', 'PA', 'UA'].includes(sel.role) && <label className="flex items-center gap-2" style={{ fontSize: 13, width: '100%' }} data-testid="personal-grant"><input type="checkbox" checked={!!sel.personal_data_grant} onChange={async e => { const on = e.target.checked; await doAct(sel, 'personal-data', { on }); setSel({ ...sel, personal_data_grant: on }) }} /> Can see full consumer names, mobiles and addresses (OP-52; audited)</label>}
             <Button size="small" variant="secondary" onClick={() => doAct(sel, 'role', { role: sel.role === 'FE' ? 'CR' : 'FE' })}>Change role ({sel.role === 'FE' ? 'to CR' : 'to FE'}) · needs approval</Button>
           </div>}
           {!canEdit && <Text size="small" className="text-ui-fg-subtle">View only for your role.</Text>}
@@ -51,7 +52,7 @@ export function InviteDrawer({ open, onClose, onDone }: { open: boolean; onClose
   const { user, scope } = useSession(); const [f, setF] = useState({ email: '', name: '', mobile: '', role: 'FE', scope: '', valid_days: 3 }); const [err, setErr] = useState<any>(null); const [busy, setBusy] = useState(false)
   const roles = user?.role === 'UA' ? ['CR', 'FE', 'VW'] : user?.role === 'SA' ? ['PA', 'MG', 'DE', 'UA', 'CR', 'FE', 'VW'] : ['MG', 'DE', 'UA', 'CR', 'FE', 'VW'] // only SA adds Project Admins (OP-39)
   const org = getDB().org; const ulb = scope.ulb || 'ulb_jhs'
-  const scopes = ['FE'].includes(f.role) ? org.filter(n => n.kind === 'dma' && n.parent_id === ulb) : ['PA', 'MG'].includes(f.role) ? org.filter(n => n.kind === 'project') : org.filter(n => n.kind === 'ulb' && n.status === 'live')
+  const scopes = ['FE'].includes(f.role) ? org.filter(n => (n.kind === 'dma' && n.parent_id === ulb) || (n.kind === 'sub_dma' && org.find(d => d.id === n.parent_id)?.parent_id === ulb)).sort((a, b) => a.id.localeCompare(b.id)) : ['PA', 'MG'].includes(f.role) ? org.filter(n => n.kind === 'project') : org.filter(n => n.kind === 'ulb' && n.status === 'live')
   const submit = async () => { setBusy(true); setErr(null); try { const r = await api('/admin/invitations', { body: { ...f, scope: [f.scope || scopes[0]?.id] } }); if (r.__status === 202) toast.info('Invitation sent for approval', { description: `${r.approval_request.id} · ULB Admin invites need a second approver.` }); else toast.success('Invitation sent', { description: r.message }); onDone(); onClose(); setF({ ...f, email: '', name: '', mobile: '' }) } catch (e: any) { setErr(e) } finally { setBusy(false) } }
   return (<Drawer open={open} onOpenChange={o => !o && onClose()}><Drawer.Content data-screen-id="WEB-M1-09">
     <Drawer.Header><Drawer.Title>Invite user</Drawer.Title></Drawer.Header>

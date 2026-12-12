@@ -15,6 +15,7 @@ import { useSession } from '../../auth/session'
 import { useUi } from '../../lib/ui-state'
 import { useLive, LiveValue } from '../stlm/live'
 import { Link } from 'react-router-dom'
+import { getDB } from '@mock/db'
 import { m2Route } from '../../spec/registry'
 import type { Screen } from '../../spec/registry'
 
@@ -28,7 +29,11 @@ const DIA_COL = ['interpolate', ['linear'], ['get', 'dia'], 100, '#60a5fa', 200,
 const P_COL = ['interpolate', ['linear'], ['get', 'p'], 0, '#dc2626', 12, '#f97316', 21, '#eab308', 30, '#22c55e', 45, '#0e7490']
 
 export function GisMap({ screen }: { screen: Screen }) {
-  const { scope } = useSession(); const ui = useUi(); const town = TOWN[scope.ulb || 'ulb_jhs'] || 'jhansi'
+  const { scope } = useSession(); const ui = useUi();
+  // M4-08 filter by DMA / Sub-DMA; follows the scope bar when the picked area exists in the delivered GIS.
+  const scopeArea = (() => { const n = getDB().org.find(x => x.id === (scope.sub || scope.dma)); if (!n) return ''; return n.kind === 'sub_dma' ? 'Sub-DMA' + n.code.replace('SDMA-', '') : n.code })()
+  const [area, setArea] = useState(scopeArea)
+  useEffect(() => setArea(scopeArea), [scopeArea]); const town = TOWN[scope.ulb || 'ulb_jhs'] || 'jhansi'
   const info = (INDEX as any[]).find(x => x.key === town)
   const [g, setG] = useState<any>(null); const [model, setModel] = useState<any>(null); const [mode, setMode] = useState<Mode>(MODE_OF[screen.id] || 'map')
   const [sel, setSel] = useState<{ layer: string; props: any } | null>(null); const [peak, setPeak] = useState(false); const [online, setOnline] = useState(false)
@@ -89,6 +94,11 @@ export function GisMap({ screen }: { screen: Screen }) {
   const whenReady = (fn: (m: MLMap) => void) => { const m = map.current; if (!m) return; if ((m as any)._ready) fn(m); else m.once('wms-ready' as any, () => fn(m)) }
   useEffect(() => whenReady(m => { for (const [k, v] of Object.entries(lay)) for (const id of k === 'dmas' ? ['dmas-fill', 'dmas-line', 'dmas-label'] : k === 'tanks' ? ['tanks', 'tanks-label'] : k === 'plants' ? ['plants', 'plants-label'] : [k]) m.setLayoutProperty(id, 'visibility', v ? 'visible' : 'none') }), [lay, g])
   useEffect(() => whenReady(m => m.setLayoutProperty('osm', 'visibility', online ? 'visible' : 'none')), [online, g])
+  useEffect(() => whenReady(m => { if (!g) return; const f = (g.dmas.features as any[]).find(x => x.properties.label === area)
+    if (!f) { m.fitBounds(g.bbox, { padding: 30 }); m.setPaintProperty('dmas-fill', 'fill-opacity', 0.05); return }
+    const pts: number[][] = JSON.stringify(f.geometry.coordinates).match(/-?\d+\.\d+,-?\d+\.\d+/g)!.map(p => p.split(',').map(Number))
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: 40 })
+    const hl = m.getSource('hl') as GeoJSONSource; hl.setData({ type: 'FeatureCollection', features: [{ ...f, geometry: { type: 'LineString', coordinates: f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : f.geometry.coordinates[0][0] }, properties: { c: '#6366f1' } }] } as any) }), [area, g])
   // colour pipes / nodes by modelled values in sim + heat modes
   useEffect(() => whenReady(m => {
     const nodesSrc = m.getSource('nodes') as GeoJSONSource; const heat = m.getSource('heat') as GeoJSONSource
@@ -137,6 +147,10 @@ export function GisMap({ screen }: { screen: Screen }) {
       <aside className="card" style={{ padding: 12, overflow: 'auto' }} aria-label="Layers">
         <b style={{ fontWeight: 500 }}>Layers</b>
         {Object.entries({ dmas: 'DMA / Sub-DMA boundaries', pipes: 'Pipes (by diameter)', valves: 'Valves', tanks: 'Tanks / OHT', plants: 'Treatment plants (WTP)', nodes: 'Junctions', consumers: 'Service points (zoom in)' }).map(([k, l]) => <label key={k} style={{ display: 'flex', gap: 6, margin: '6px 0', fontSize: 12.5 }}><input type="checkbox" checked={(lay as any)[k]} onChange={e => setLay({ ...lay, [k]: e.target.checked })} />{l}</label>)}
+        <hr style={{ margin: '8px 0', borderColor: 'var(--border-base)' }} />
+        <b style={{ fontWeight: 500 }}>Zoom to area</b>
+        <select className="inp" aria-label="Zoom to DMA or Sub-DMA" data-testid="gis-area" value={area} onChange={e => setArea(e.target.value)} style={{ width: '100%', margin: '6px 0' }}>
+          <option value="">Whole network</option>{(g.dmas.features as any[]).filter(f => /^(DMA-|Sub-)/.test(f.properties.label)).map(f => <option key={f.properties.label} value={f.properties.label}>{f.properties.label.replace('Sub-DMA', 'Sub-DMA ')}</option>)}</select>
         <hr style={{ margin: '8px 0', borderColor: 'var(--border-base)' }} />
         <b style={{ fontWeight: 500 }}>Basemap</b>
         <label style={{ display: 'flex', gap: 6, margin: '6px 0', fontSize: 12.5 }}><input type="radio" checked={!online} onChange={() => setOnline(false)} />Plain (offline)</label>

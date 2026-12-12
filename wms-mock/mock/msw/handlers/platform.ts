@@ -5,6 +5,9 @@ import { getDB, persist, audit, now } from '../../db'
 import { sendError, currentUser, userProject } from '../util'
 import { projects, projectById, projectOfNode, saReadOnly, saGrantActive, levelsOf, type Level } from '../../projects'
 import { logos } from '../../logos'
+import { METERED_SUB } from '../../seed/ops'
+/** Sub-DMA polygons in the delivered Jhansi GIS (L03, S21). */
+const JHS_GIS_SUBS = new Set(['01A', '01B', '02A', '02B', '03A', '03B', '03C'])
 import type { StaffUser } from '../../seed/users'
 
 /** Set by the guard when a Super Admin write goes through on a live project; the UI shows "Project Admin notified". */
@@ -86,6 +89,51 @@ export const platformHandlers = [
     const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
     const pid = String(params.id); if (u.role !== 'SA' && userProject(u) !== pid) return sendError('FORBIDDEN', 'You are not assigned to this Project.')
     return HttpResponse.json({ levels: levelsOf(pid), can_edit: u.role === 'SA' || u.role === 'PA', counts: counts(pid) })
+  }),
+  // W-09 hierarchy editor: sub-DMA/DMA codes, inlet meters and GIS boundaries; add and rename nodes (M1-01, M4-21, M5-03).
+  http.get('*/admin/tenancy/tenants/:id/hierarchy', ({ request, params }) => {
+    const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
+    const pid = String(params.id); if (u.role !== 'SA' && userProject(u) !== pid) return sendError('FORBIDDEN', 'You are not assigned to this Project.')
+    const p = projectById(pid) as any; const org = getDB().org.filter(n => projectOfNode(n.id) === pid || n.id === pid)
+    const subs = org.filter(n => n.kind === 'sub_dma').map(n => { const ulb = org.find(d => d.id === n.parent_id)?.parent_id || ''
+      return { id: n.id, code: n.code, name: n.name, dma_id: n.parent_id, ulb_id: ulb, inlet_meter: METERED_SUB.has(n.id) ? n.code.replace('SDMA-', 'SDMA') + '_FIT_01' : null,
+        boundary: ulb === 'ulb_jhs' ? (JHS_GIS_SUBS.has(n.code.replace('SDMA-', '')) ? 'v5 · matched' : 'boundary missing') : 'GIS awaited' } })
+    return HttpResponse.json({ patterns: p?.code_patterns || { dma: '{ULB3}-D{nn}', sub: '{DMA}-{n}{A..Z}' }, subs, can_edit: u.role === 'SA' || (u.role === 'PA' && userProject(u) === pid) })
+  }),
+  http.post('*/admin/tenancy/tenants/:id/nodes', async ({ request, params }) => {
+    const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
+    const pid = String(params.id); if (!(u.role === 'SA' || (u.role === 'PA' && userProject(u) === pid))) return sendError('FORBIDDEN', 'Super Admin and the Project Admin add hierarchy items.')
+    const b = (await request.json().catch(() => ({}))) as { parent_id?: string; name?: string; name_hi?: string }
+    const org = getDB().org; const parent = org.find(n => n.id === b.parent_id); if (!parent || projectOfNode(parent.id) !== pid) return sendError('VALIDATION', 'Pick the parent first.', { field: 'parent_id' })
+    const kind = parent.kind === 'dma' ? 'sub_dma' : parent.kind === 'ulb' ? 'dma' : null; if (!kind) return sendError('VALIDATION', 'Add DMAs under a local body and sub-DMAs under a DMA.')
+    const lv = levelsOf(pid); if (!lv.find(l => l.key === (kind === 'sub_dma' ? 'sub' : 'dma'))?.on) return sendError('CONFLICT', `The ${kind === 'sub_dma' ? 'Sub-DMA' : 'DMA'} level is not used in this project. Turn it on in Levels first.`)
+    if (!b.name?.trim()) return sendError('VALIDATION', 'Enter the English name.', { field: 'name' })
+    const sibs = org.filter(n => n.parent_id === parent.id)
+    let id: string, code: string
+    if (kind === 'sub_dma') { const L = String.fromCharCode(65 + sibs.length); id = `${parent.id}_${L.toLowerCase()}`; code = `${parent.code.replace('DMA-', 'SDMA-')}${L}` }
+    else { const nn = String(sibs.length + 1).padStart(2, '0'); id = `dma_${parent.code.toLowerCase()}_${nn}`; code = `DMA-${nn}` }
+    const node: any = { id, kind, code, name: b.name.trim(), name_hi: b.name_hi?.trim() || '', parent_id: parent.id, status: 'live' }
+    org.push(node); audit(u, 'create', kind, `${code} ${node.name} under ${parent.code}`); persist()
+    return HttpResponse.json({ node }, { status: 201 })
+  }),
+  http.put('*/admin/tenancy/nodes/:node', async ({ request, params }) => {
+    const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
+    const n = getDB().org.find(x => x.id === params.node) as any; if (!n) return sendError('NOT_FOUND', 'Not found.')
+    const pid = projectOfNode(n.id) || n.id; if (!(u.role === 'SA' || (u.role === 'PA' && userProject(u) === pid))) return sendError('FORBIDDEN', 'Super Admin and the Project Admin rename hierarchy items.')
+    const b = (await request.json().catch(() => ({}))) as { name?: string; name_hi?: string; code?: string }
+    if (b.code && b.code !== n.code) return sendError('CONFLICT', 'Codes cannot change once used; rename only (codes are keys in data, M4-21).', { field: 'code' })
+    if (!b.name?.trim()) return sendError('VALIDATION', 'Enter the English name.', { field: 'name' })
+    n.name = b.name.trim(); n.name_hi = (b.name_hi || '').trim(); audit(u, 'rename', n.kind, `${n.code} → ${n.name}`); persist()
+    return HttpResponse.json({ node: n })
+  }),
+  http.put('*/admin/tenancy/tenants/:id/code-patterns', async ({ request, params }) => {
+    const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
+    const p = projectById(String(params.id)) as any; if (!p) return sendError('NOT_FOUND', 'Project not found.')
+    if (!(u.role === 'SA' || (u.role === 'PA' && userProject(u) === p.id))) return sendError('FORBIDDEN', 'Super Admin and the Project Admin set code patterns.')
+    const b = (await request.json().catch(() => ({}))) as { dma?: string; sub?: string }
+    if (!b.dma?.includes('{nn}') || !b.sub?.includes('{A..Z}')) return sendError('VALIDATION', 'DMA pattern needs {nn}; Sub-DMA pattern needs {A..Z}.')
+    p.code_patterns = { dma: b.dma, sub: b.sub }; audit(u, 'update', 'code_pattern', `DMA ${b.dma} · Sub-DMA ${b.sub} (applies to new items only)`); persist()
+    return HttpResponse.json({ patterns: p.code_patterns })
   }),
   http.put('*/admin/tenancy/tenants/:id/levels', async ({ request, params }) => {
     const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')

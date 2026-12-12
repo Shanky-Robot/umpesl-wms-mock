@@ -55,6 +55,8 @@ import { useNavigate as useNav } from 'react-router-dom'
 import { useSession as useSess } from '../../auth/session'
 import { getDB as db_ } from '@mock/db'
 /** Query fragment for the ULB chosen in the scope bar (handlers fall back to the user's own ULB). */
+/** ULB plus the DMA and Sub-DMA picked in the scope bar (W-01). */
+export function useScopeQ() { const { scope } = useSess(); return [scope.ulb && `ulb=${scope.ulb}`, scope.dma && `dma=${scope.dma}`, scope.sub && `sub=${scope.sub}`].filter(Boolean).join('&') }
 export function useUlbQ() { const { scope } = useSess(); return scope.ulb ? `ulb=${scope.ulb}` : '' }
 /** Expansion action: clickable EXP badge; goes on only when Phase 1 Expansion is on for the ULB. */
 export function ExpButton({ label, to }: { label: string; to: string }) {

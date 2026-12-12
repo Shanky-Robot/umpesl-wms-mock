@@ -11,6 +11,7 @@ import type { Screen } from '../../spec/registry'
 const ST: Record<string, [string, string]> = { active: ['active', 'Active'], not_reporting: ['pending', 'Not reporting'], faulty: ['failed', 'Faulty'], in_store: ['draft', 'In store'], replaced: ['closed', 'Replaced'] }
 const short = (iso: string | null) => iso ? fmtDateTime(iso).slice(0, 5) + ' ' + fmtDateTime(iso).slice(11, 16) : '—'
 const dmaLbl = (d: string | null) => d ? 'DMA-' + d.split('_')[2] : '—'
+const subLbl = (d: string | null) => d ? d.split('_')[2] + d.split('_')[3]?.toUpperCase() : '—'
 export function Meters({ screen }: { screen: Screen }) {
   const nav = useNavigate(); const { scope } = useSession(); const [st, setSt] = useState(''); const [q, setQ] = useState('')
   const dma = scope.sub || scope.dma || ''
@@ -29,7 +30,7 @@ export function Meters({ screen }: { screen: Screen }) {
       toolbarExtra={<input className="inp" aria-label="Search all meters" placeholder="Search all: DevEUI, serial, connection" style={{ width: 240 }} onKeyDown={e => e.key === 'Enter' && setQ((e.target as HTMLInputElement).value)} />}
       pills={Object.entries(ST).map(([k, [, l]]) => ({ label: l, active: st === k, onClick: () => setSt(st === k ? '' : k) }))}
       columns={[{ key: 'dev_eui', label: 'DevEUI', render: (m: any) => <span className="mono">{m.dev_eui}</span> }, { key: 'serial', label: 'Serial no.' }, { key: 'vendor', label: 'Vendor / model', text: (m: any) => m.vendor + ' · ' + m.model, render: (m: any) => `${m.vendor} · ${m.model}` }, { key: 'dn', label: 'DN' },
-        { key: 'connection', label: 'Connection', render: (m: any) => m.connection || '—' }, { key: 'consumer', label: 'Consumer' }, { key: 'dma_id', label: 'DMA', text: (m: any) => dmaLbl(m.dma_id), render: (m: any) => dmaLbl(m.dma_id) },
+        { key: 'connection', label: 'Connection', render: (m: any) => m.connection || '—' }, { key: 'consumer', label: 'Consumer' }, { key: 'dma_id', label: 'DMA', text: (m: any) => dmaLbl(m.dma_id), render: (m: any) => dmaLbl(m.dma_id) }, { key: 'sub_dma_id', label: 'Sub-DMA', text: (m: any) => subLbl(m.sub_dma_id), render: (m: any) => subLbl(m.sub_dma_id) },
         { key: 'installed', label: 'Installed', render: (m: any) => m.installed ? fmtDate(m.installed) : '—' }, { key: 'status', label: 'Status', text: (m: any) => ST[m.status][1], render: (m: any) => <Status v={ST[m.status][0]} label={ST[m.status][1]} /> },
         { key: 'last_read', label: 'Last read', render: (m: any) => short(m.last_read) }]} rows={data.data} />}
     <MeterDrawer id={sel} onClose={() => setSel(null)} onManual={() => { setMan(sel); setSel(null) }} />
@@ -45,7 +46,7 @@ function MeterDrawer({ id, onClose, onManual }: { id: string | null; onClose: ()
       {m && <><div className="flex gap-2 items-center flex-wrap"><span>{m.vendor} {m.model} · DN {m.dn} · Serial {m.serial}</span><Status v={ST[m.status][0]} label={ST[m.status][1]} />{m.status === 'not_reporting' && <span className="subtle">since {short(m.last_read)}</span>}</div>
         <div className="flex gap-1">{['Overview', 'Events (3)', 'Status history'].map(t => <button key={t} className={'fpill ' + (tab === t ? 'on' : '')} aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>)}</div>
         {tab === 'Overview' && <>
-          {c && <><h3 className="h">Current connection</h3><dl className="kv"><dt>Connection</dt><dd>{c.consumer_no}</dd><dt>Consumer</dt><dd>{c.name}</dd><dt>Address</dt><dd>{c.address}</dd><dt>DMA</dt><dd>{dmaLbl(c.dma_id)}</dd><dt>Linked since</dt><dd>{fmtDate(m.installed)} · opening read 0.000 m³</dd><dt>Category</dt><dd>{c.category}</dd></dl></>}
+          {c && <><h3 className="h">Current connection</h3><dl className="kv"><dt>Connection</dt><dd>{c.consumer_no}</dd><dt>Consumer</dt><dd>{c.name}</dd><dt>Address</dt><dd>{c.address}</dd><dt>DMA</dt><dd>{dmaLbl(c.dma_id)}</dd><dt>Sub-DMA</dt><dd>{subLbl(c.sub_dma_id)}</dd><dt>Linked since</dt><dd>{fmtDate(m.installed)} · opening read 0.000 m³</dd><dt>Category</dt><dd>{c.category}</dd></dl></>}
           <h3 className="h">Battery and signal</h3><dl className="kv"><dt>Battery</dt><dd>{m.battery_v.toFixed(2)} V (range 3.0–3.6 V){m.battery_v < 3.2 ? ' · low' : ''}</dd><dt>Predicted battery left</dt><dd>~ {Math.round((m.battery_v - 3.0) / 0.6 * 70)} months (F-46)</dd><dt>Gateway</dt><dd>{m.gateway}{m.gateway === 'GW-JHS-09' ? ' · Off' : ' · On'}</dd></dl>
           <h3 className="h">Last 14 days – daily use (m³)</h3>
           <div role="img" aria-label="Daily use, last 14 days; gaps shown as missing" style={{ display: 'flex', alignItems: 'flex-end', gap: 4, height: 110, borderBottom: '1px solid var(--border-base)' }}>

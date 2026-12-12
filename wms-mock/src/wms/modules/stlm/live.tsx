@@ -2,6 +2,8 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../lib/api'
 import { useUi } from '../../lib/ui-state'
+import { fmtDateTime } from '../../lib/format'
+import { now } from '@mock/db'
 
 export type Reading = { id: string; label: string; unit: string; site: string; value: number; dec: number; age_s: number; state: 'ok' | 'stale' | 'alarm'; lo: number; hi: number }
 export function useLive(site: string | null, on = true) {
@@ -13,7 +15,8 @@ export function useLive(site: string | null, on = true) {
   }, [site, on])
   return { data, err }
 }
-const ago = (a: number) => a < 60 ? `${Math.round(a)} s ago` : a < 3600 ? `${Math.round(a / 60)} min ago` : `${(a / 3600).toFixed(1)} h ago`
+/** Data age (hand-off v1.1 OQ2-13): seconds under 1 minute, minutes under 1 hour, then the IST date and time of the value. */
+const ago = (a: number) => a < 60 ? `${Math.round(a)} s ago` : a < 3600 ? `${Math.round(a / 60)} min ago` : 'at ' + fmtDateTime(now() - a * 1000)
 /** Demo data modes from /__demo apply on top of the simulated values. */
 export function stateOf(r: Reading | undefined, id: string, mode: string): 'ok' | 'stale' | 'alm' | 'nd' | 'bad' | 'off' {
   if (!r) return 'nd'

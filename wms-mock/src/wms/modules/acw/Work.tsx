@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Button, Drawer, toast } from '@medusajs/ui'
-import { Page, DataTable, Status, useApi, Loading, ErrorBanner, useUlbQ } from '../shr/kit'
+import { Page, DataTable, Status, useApi, Loading, ErrorBanner, useUlbQ, useScopeQ } from '../shr/kit'
 import { LineChart } from '../shr/charts'
 import { api } from '../../lib/api'
 import { fmtDate } from '../../lib/format'
@@ -14,7 +14,7 @@ const woLink = (id: string) => `/work-orders/web-m7-11?id=${id}`
 const ExpTitle = ({ t }: { t: string }) => <>{t} <span className="exptag">EXP</span></>
 /** Expansion screens: banner when Phase 1 Expansion is off for the ULB (the data stays hidden). */
 function OffBanner({ name }: { name: string }) { return <div className="ban info">{name} is Phase 1 Expansion and is off for {''}this ULB. Turn it on in Demo controls › Feature flags.</div> }
-function useWo() { const uq = useUlbQ(); return { uq, ...useApi<any>(`/admin/wms/work-orders?${uq}`, [uq]) } }
+function useWo() { const uq = useScopeQ(); return { uq, ...useApi<any>(`/admin/wms/work-orders?${uq}`, [uq]) } }
 
 export function WorkOrders({ screen }: { screen: Screen }) {
   const nav = useNavigate(); const [sp, setSp] = useSearchParams(); const { uq, data, error } = useWo(); const [st, setSt] = useState('open'); const [type, setType] = useState('')

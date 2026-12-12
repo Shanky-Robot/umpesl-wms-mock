@@ -17,7 +17,8 @@ export function ConsoleRoute() {
   if (!s || s.channel !== 'console') return <NotFound />
   const key = s.m2page ? M2_NAV[s.m2page] : s.nav
   const lvl = key ? perms?.menus[key] ?? 'V' : 'V'
-  if (lvl === '-' || (NRW_KEYS.has(key) && !perms?.nrw)) return <><Forbidden what={s.title} /><ScreenIdBadge screen={s} /></>
+  // S2-08 (hand-off v1.1): the builder needs edit rights on diagrams (SA, DE; PA by decision 12-12-2026); viewers open published diagrams only.
+  if (lvl === '-' || (s.m2page === 'builder' && lvl !== 'E') || (NRW_KEYS.has(key) && !perms?.nrw)) return <><Forbidden what={s.title} /><ScreenIdBadge screen={s} /></>
   // ULB isolation: a ULB-scoped user opening another ULB's record by URL.
   const ulbParam = new URLSearchParams(loc.search).get('ulb')
   if (ulbParam && user && !user.scope.some(x => x.includes(ulbParam) || (x.startsWith('prj_') && projectOfNode('ulb_' + ulbParam.replace(/^ulb_/, '')) === x))) return <Forbidden what={`records of ${ulbParam.toUpperCase()}`} />

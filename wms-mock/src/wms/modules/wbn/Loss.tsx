@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Button, Drawer, toast } from '@medusajs/ui'
-import { Page, DataTable, Status, Kpi, useApi, Loading, ErrorBanner, useUlbQ, ExpButton } from '../shr/kit'
+import { Page, DataTable, Status, Kpi, useApi, Loading, ErrorBanner, useUlbQ, useScopeQ, ExpButton } from '../shr/kit'
 import { LineChart } from '../shr/charts'
 import { api } from '../../lib/api'
 import { fmtDateTime, fmtNum, fmtTime, fmtDate } from '../../lib/format'
@@ -16,7 +16,7 @@ const localIst = (ms: number) => new Date(ms + 5.5 * 3600e3).toISOString().slice
 const fromLocalIst = (v: string) => new Date(Date.parse(v + ':00Z') - 5.5 * 3600e3).toISOString()
 
 export function LossEvents({ screen }: { screen: Screen }) {
-  const nav = useNavigate(); const uq = useUlbQ(); const { data, error, reload } = useApi<any>(`/admin/wms/loss-events?${uq}`, [uq]); const dmas = useApi<any>(`/admin/wms/balances?${uq}`, [uq])
+  const nav = useNavigate(); const uq = useScopeQ(); const { data, error, reload } = useApi<any>(`/admin/wms/loss-events?${uq}`, [uq]); const dmas = useApi<any>(`/admin/wms/balances?${uq}`, [uq])
   const [st, setSt] = useState('open'); const [type, setType] = useState(''); const [open, setOpen] = useState(false)
   const [f, setF] = useState<any>({ dma_id: '', type: 'Leak', detected_at: localIst(now()), source: 'Field survey', location: '', excess_m3h: '' }); const [err, setErr] = useState('')
   if (!data) return <Page id={screen.id} title="Loss events">{error ? <ErrorBanner e={error} /> : <Loading />}</Page>

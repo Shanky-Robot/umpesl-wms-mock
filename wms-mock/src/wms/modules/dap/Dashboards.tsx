@@ -1,7 +1,7 @@
 // WEB-M8-01 ULB dashboard · M8-06 water quality · M8-09 executive (EXP) · M8-12 billing (EXP) · M8-10 system health.
 import { useNavigate } from 'react-router-dom'
 import { Button, toast } from '@medusajs/ui'
-import { Page, DataTable, Status, Kpi, useApi, Loading, ErrorBanner, useUlbQ } from '../shr/kit'
+import { Page, DataTable, Status, Kpi, useApi, Loading, ErrorBanner, useUlbQ, useScopeQ } from '../shr/kit'
 import { LineChart, BarList } from '../shr/charts'
 import { fmtDateTime, fmtNum, fmtLakhCrore, fmtTime, fmtDate } from '../../lib/format'
 import type { Screen } from '../../spec/registry'
@@ -15,7 +15,7 @@ const Exp = () => <span className="exptag">EXP</span>
 const tile = (nav: (to: string) => void, to: string, node: React.ReactNode) => <button className="tile-btn" onClick={() => nav(to)}>{node}</button>
 
 export function UlbDashboard({ screen }: { screen: Screen }) {
-  const uq = useUlbQ(); const { data, error } = useApi<any>(`/admin/wms/dashboard/ulb?${uq}`, [uq]); const { L } = useLevels()
+  const uq = useScopeQ(); const { data, error } = useApi<any>(`/admin/wms/dashboard/ulb?${uq}`, [uq]); const { L } = useLevels()
   if (!data) return <Page id={screen.id} title={`${L('ulb')} dashboard`}>{error ? <ErrorBanner e={error} /> : <Loading />}</Page>
   return <div data-screen-id={screen.id} style={{ display: 'contents' }}><DashEditor dash="ulb" defs={ULB_CARDS} defaults={ulbDefaults} data={data} title={`${data.ulb_name} – ${L('ulb')} dashboard`}
     sub={<>Data up to {fmtDateTime(data.data_to)} · smart-meter data up to {fmtDateTime(data.meter.data_to)} (batch, not live)</>} actions={<Button size="small" variant="secondary" onClick={exportPdf}>Export</Button>} /></div>

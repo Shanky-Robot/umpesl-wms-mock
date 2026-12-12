@@ -30,7 +30,7 @@ const NEG_DAY: Record<string, string> = { dma_jhs_14: '2026-12-03' } // negative
 /** DMAs without an inlet flow meter (SRS-M5-003: Lakhimpur sub-DMAs unmetered; one Etawah DMA awaiting its meter). */
 const NO_INLET_DMA = new Set(['dma_etw_05'])
 /** Metered sub-DMAs (S56): Jhansi 2A, 2B, 3A, 3B, 3C only. */
-const METERED_SUB = new Set(['dma_jhs_02_a', 'dma_jhs_02_b', 'dma_jhs_03_a', 'dma_jhs_03_b', 'dma_jhs_03_c'])
+export const METERED_SUB = new Set(['dma_jhs_02_a', 'dma_jhs_02_b', 'dma_jhs_03_a', 'dma_jhs_03_b', 'dma_jhs_03_c'])
 
 export interface DayBalance { day: string; version: number; siv: number | null; billed: number; unbilled: number; estimates: number; reporting_pct: number; flag: 'ok' | 'indicative' | 'siv_unavailable' | 'no_supply' | 'check_failed' }
 export interface DmaWeek { dma_id: string; code: string; name: string; ulb_id: string; inlet: string | null; siv: number | null; billed: number; unbilled: number; apparent: number; real: number; nrw: number | null; nrw_pct: number | null

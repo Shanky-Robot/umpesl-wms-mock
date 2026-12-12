@@ -123,7 +123,7 @@ function Builder({ screen }: { screen: Screen }) {
           onKeyDown={e => { if (e.key === 'Enter' && canEdit) { snap(); const nid = 'n' + Date.now().toString(36); setNodes(ns => [...ns, { id: nid, type: 'sym', position: { x: 608, y: 208 }, data: { l: `${c} ${300 + ns.length}`, t: c } as D }]); setSel(nid) } }}>
           <img src={IMG[c]} alt="" style={{ width: 36, height: 36 }} /><span>{c}</span></div>)}</div>
         {custom.length > 0 && <><div className="subtle" style={{ fontSize: 11, margin: '10px 0 6px' }}>Custom</div><div className="pal">{custom.map(c => <div key={c} draggable onDragStart={e => e.dataTransfer.setData('application/x-pid', c)}><img src={IMG[c]} alt="" style={{ width: 36, height: 36 }} /><span>{c}</span></div>)}</div></>}
-        <div style={{ marginTop: 10 }}><Button size="small" variant="secondary" disabled={user?.role !== 'SA'} onClick={() => setOv('customel')}>Custom element</Button></div>
+        <div style={{ marginTop: 10 }}><Button size="small" variant="secondary" disabled={user?.role !== 'SA'} onClick={() => setOv('customel')}>Custom element</Button>{user?.role !== 'SA' && <div className="txt s" style={{ marginTop: 4 }} data-testid="ask-sa-type">Ask a Super Admin to add a type (CA-16, hand-off OQ2-15).</div>}</div>
       </aside>}
       <div className="pid-cv" ref={wrap} onDragOver={e => e.preventDefault()} onDrop={onDrop}>
         <div className="pid-canvas" data-c="PidCanvas (@xyflow/react)">

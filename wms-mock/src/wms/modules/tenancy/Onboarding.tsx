@@ -47,6 +47,7 @@ export function Onboarding({ screen }: { screen: Screen }) {
   }
   if (loading || !p) return <Page id={screen.id} title="Project set-up">{error ? <ErrorBanner e={error} /> : <Loading />}</Page>
   const set = (k: string, v: any) => setP({ ...p, [k]: v })
+  const topLbl: string = (p.levels.find((l: any) => l.on !== false) || {}).en || 'Zone'
   const live = p.status === 'live'
   return (<Page id={screen.id} title={`Set up ${p.name || 'Project'}`} sub={`${p.code} · Draft saves after each step · only Super Admin can take it live`}
     banner={live ? <div className="ban ok" role="status">This Project is live. The wizard is read-only.</div> : undefined}
@@ -71,12 +72,17 @@ export function Onboarding({ screen }: { screen: Screen }) {
           </>}
           {step === 2 && <><Text size="small" className="text-ui-fg-subtle">Rename each level for this client. Labels show in menus, filters and reports, in English and Hindi.</Text>
             {errs.levels && <div className="ban err" role="alert">{errs.levels}</div>}
-            <table className="t"><thead><tr><th>Level</th><th>English label</th><th>Hindi label</th></tr></thead><tbody>
-              {p.levels.map((l: any, i: number) => <tr key={l.key}><td>{['Circle', 'ULB', 'DMA', 'Sub-DMA'][i]}</td><td><input className="inp" aria-label={`English label ${i + 1}`} value={l.en} onChange={e => set('levels', p.levels.map((x: any, j: number) => j === i ? { ...x, en: e.target.value } : x))} /></td>
-                <td><input className="inp" lang="hi" aria-label={`Hindi label ${i + 1}`} value={l.hi} onChange={e => set('levels', p.levels.map((x: any, j: number) => j === i ? { ...x, hi: e.target.value } : x))} /></td></tr>)}</tbody></table></>}
-          {step === 3 && <><Text size="small" className="text-ui-fg-subtle">Top level of the hierarchy ({p.levels[2]?.en || 'Zone'}). Lower levels come from the GIS layers in step 6.</Text>
+            <table className="t" data-testid="wizard-levels"><thead><tr><th>Level</th><th>Used</th><th>English label</th><th>English plural</th><th>Hindi label</th></tr></thead><tbody>
+              {p.levels.map((l: any, i: number) => <tr key={l.key}><td>{['Zone / Circle', 'Local body (ULB)', 'DMA', 'Sub-DMA'][i]}</td>
+                <td>{l.key === 'ulb' ? 'Always' : <input type="checkbox" aria-label={`Use level ${l.en}`} checked={l.on !== false} disabled={l.key === 'sub' && p.levels.find((x: any) => x.key === 'dma')?.on === false}
+                  onChange={e => set('levels', p.levels.map((x: any) => x.key === l.key ? { ...x, on: e.target.checked } : l.key === 'dma' && !e.target.checked && x.key === 'sub' ? { ...x, on: false } : x))} />}</td>
+                <td><input className="inp" aria-label={`English label ${i + 1}`} value={l.en} disabled={l.on === false} onChange={e => set('levels', p.levels.map((x: any, j: number) => j === i ? { ...x, en: e.target.value } : x))} /></td>
+                <td><input className="inp" aria-label={`English plural ${i + 1}`} value={l.en_pl || ''} disabled={l.on === false} onChange={e => set('levels', p.levels.map((x: any, j: number) => j === i ? { ...x, en_pl: e.target.value } : x))} /></td>
+                <td><input className="inp" lang="hi" aria-label={`Hindi label ${i + 1}`} value={l.hi} onChange={e => set('levels', p.levels.map((x: any, j: number) => j === i ? { ...x, hi: e.target.value } : x))} /></td></tr>)}</tbody></table>
+            <p className="txt s">Zone / Circle, DMA and Sub-DMA are optional (M1-01). Sub-DMA needs DMA. An unused level is hidden from every screen, filter and report; a zones-only project stores zones as local bodies (16.2.35).</p></>}
+          {step === 3 && <><Text size="small" className="text-ui-fg-subtle">Top level of the hierarchy ({topLbl}). Lower levels come from the GIS layers in step 6.</Text>
             <ul style={{ margin: 0, paddingLeft: 18 }}>{p.hierarchy.map((h: string, i: number) => <li key={i} style={{ margin: '4px 0' }}>{h} <button className="lnk" onClick={() => set('hierarchy', p.hierarchy.filter((_: any, j: number) => j !== i))}>Remove</button></li>)}{!p.hierarchy.length && <li style={{ listStyle: 'none', color: 'var(--fg-muted)' }}>Nothing added yet.</li>}</ul>
-            <div style={{ display: 'flex', gap: 8 }}><Button size="small" variant="secondary" onClick={() => set('hierarchy', [...p.hierarchy, `${p.levels[2]?.en || 'Zone'} ${p.hierarchy.length + 1}`])}>Add {p.levels[2]?.en?.toLowerCase() || 'zone'}</Button>
+            <div style={{ display: 'flex', gap: 8 }}><Button size="small" variant="secondary" onClick={() => set('hierarchy', [...p.hierarchy, `${topLbl} ${p.hierarchy.length + 1}`])}>Add {topLbl.toLowerCase()}</Button>
               <Button size="small" variant="secondary" onClick={() => { set('hierarchy', [...p.hierarchy, 'Zone 4', 'Zone 5']); toast.info('Imported 2 rows from hierarchy sheet', { description: 'Mock: sample sheet with 2 new zones.' }) }}>Import from sheet</Button></div></>}
           {step === 4 && <><Text size="small" className="text-ui-fg-subtle">Logos print on reports, bills and the portal. PNG or SVG, up to 1 MB.</Text>
             {(['left', 'right'] as const).map(k => <div key={k} className="card" style={{ padding: 12, display: 'flex', alignItems: 'center', gap: 12 }}>

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Button, Drawer, toast } from '@medusajs/ui'
-import { Page, DataTable, Status, Kpi, useApi, Loading, ErrorBanner, useUlbQ, ExpButton } from '../shr/kit'
+import { Page, DataTable, Status, Kpi, useApi, Loading, ErrorBanner, useUlbQ, useScopeQ, ExpButton } from '../shr/kit'
 import { LineChart } from '../shr/charts'
 import { api } from '../../lib/api'
 import { fmtDate, fmtDateTime, fmtTime } from '../../lib/format'
@@ -15,7 +15,7 @@ export const Pri = ({ p }: { p: string }) => <span className={'pri ' + p.toLower
 const t24 = (iso: string) => { const d = fmtDate(iso); return d === fmtDate(now()) ? fmtTime(iso) : d.slice(0, 5) + ' ' + fmtTime(iso) }
 
 export function AlarmConsole({ screen }: { screen: Screen }) {
-  const nav = useNavigate(); const uq = useUlbQ(); const { data, error, reload } = useApi<any>(`/admin/wms/alarms?${uq}`, [uq])
+  const nav = useNavigate(); const uq = useScopeQ(); const { data, error, reload } = useApi<any>(`/admin/wms/alarms?${uq}`, [uq])
   const [st, setSt] = useState('active'); const [pri, setPri] = useState(''); const [sel, setSel] = useState<Set<string>>(new Set())
   useEffect(() => { const t = setInterval(reload, 15000); return () => clearInterval(t) }, [reload])
   if (!data) return <Page id={screen.id} title="Alarm console">{error ? <ErrorBanner e={error} /> : <Loading />}</Page>

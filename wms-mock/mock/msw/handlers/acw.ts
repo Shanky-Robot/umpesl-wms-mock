@@ -3,7 +3,7 @@
 import { http, HttpResponse, delay } from 'msw'
 import { expFeaturesOn } from '../../projects'
 import { getDB, persist, audit, now } from '../../db'
-import { sendError, currentUser, canSeePersonal, maskName, maskMobile, maskAddress, paginate } from '../util'
+import { sendError, currentUser, canSeePersonal, maskName, maskMobile, maskAddress, paginate, subFor, scopeMatch } from '../util'
 import { makerChecker, ON_APPROVE, ON_REJECT } from './governance'
 import { ulbOf, ulbFor, seesNode, org } from './ops'
 import type { StaffUser } from '../../seed/users'
@@ -27,9 +27,12 @@ function consumerView(u: StaffUser, cid: string | null) {
 }
 /** SA, PA, UA full; CR triages (assign + update) every complaint in its ULB; FE edits only complaints assigned to them (mock assumption, OP-40). */
 const canEditCmp = (u: StaffUser, c: Complaint) => FULL.includes(u.role) || u.role === 'CR' || (u.role === 'FE' && c.assignee_id === u.id)
+/** Sub-DMA of a complaint: from the record, else the consumer's connection, else the location (mock). */
+function cmpSub(c: Complaint): string | null { const x = (c as any).sub_dma_id; if (x) return x; const con = c.consumer_id ? consumers().find(k => k.id === c.consumer_id) : null; return (con?.dma_id === c.dma_id ? con?.sub_dma_id : null) || subFor(c.dma_id, c.id) }
 function cmpRow(u: StaffUser, c: Complaint) {
   const s = slaOf(c, now()); const con = consumerView(u, c.consumer_id)
-  return { ...c, dma_code: dmaCode(c.dma_id), consumer: con, sla: s, can_edit: canEditCmp(u, c) && !['closed'].includes(c.status) }
+  const sub = cmpSub(c)
+  return { ...c, dma_code: dmaCode(c.dma_id), sub_dma_id: sub, sub_code: sub ? getDB().org.find(n => n.id === sub)?.code.replace('SDMA-', '') : null, consumer: con, sla: s, can_edit: canEditCmp(u, c) && !['closed'].includes(c.status) }
 }
 function slaFor(ulb: string, cat: string): SlaRow { return (acw().sla[ulb] || DEFAULT_SLA).find(r => r.category === cat) || DEFAULT_SLA[0] }
 function nextId(prefix: string, list: { id: string }[]) { const n = Math.max(0, ...list.filter(x => x.id.startsWith(prefix)).map(x => Number(x.id.slice(prefix.length)) || 0)) + 1; return prefix + String(n).padStart(4, '0') }
@@ -65,11 +68,11 @@ export const acwHandlers = [
   http.get('*/admin/wms/complaints', ({ request }) => {
     const { u, err } = guard(request); if (err) return err
     const q = new URL(request.url).searchParams; const ulb = ulbFor(u!, q); const t = now(); const day0 = t - ((t + 5.5 * 3600e3) % 86400e3)
-    const all = acw().complaints.filter(c => c.ulb_id === ulb && seesNode(u!, c.dma_id, ulb)).sort((a, b) => Date.parse(b.raised_at) - Date.parse(a.raised_at))
+    const all = acw().complaints.filter(c => c.ulb_id === ulb && seesNode(u!, c.dma_id, ulb) && scopeMatch(q, { dma_id: c.dma_id, sub_dma_id: cmpSub(c) })).sort((a, b) => Date.parse(b.raised_at) - Date.parse(a.raised_at))
     const rows = all.map(c => cmpRow(u!, c)); const open = rows.filter(r => !['resolved', 'closed'].includes(r.status))
     const res30 = all.filter(c => c.resolved_at && t - Date.parse(c.resolved_at) < 30 * 86400e3)
     const avg = res30.length ? res30.reduce((a, c) => a + (Date.parse(c.resolved_at!) - Date.parse(c.raised_at)), 0) / res30.length / 3600e3 : null
-    return HttpResponse.json({ ulb_id: ulb, ulb_name: nodeName(ulb), data: rows, dmas: [...new Set(all.map(c => c.dma_id))].sort().map(id => ({ id, code: dmaCode(id) })),
+    return HttpResponse.json({ ulb_id: ulb, ulb_name: nodeName(ulb), data: rows, dmas: [...new Set(all.map(c => c.dma_id))].sort().map(id => ({ id, code: dmaCode(id) })), subs: [...new Set(all.map(c => cmpSub(c)).filter(Boolean) as string[])].sort().map(id => { const n = getDB().org.find(x => x.id === id)!; return { id, dma_id: n.parent_id, code: n.code.replace('SDMA-', '') } }),
       kpi: { open: open.length, open_today: open.filter(r => Date.parse(r.raised_at) >= day0).length, over_sla: open.filter(r => r.sla.over).length, resolved_today: all.filter(c => c.resolved_at && Date.parse(c.resolved_at) >= day0).length, avg_resolution_h: avg === null ? null : +avg.toFixed(1) },
       can_create: [...FULL, 'CR'].includes(u!.role), masked: !canSeePersonal(u), expansion: expOn(ulb), portal_channel_exp: true })
   }),
@@ -289,8 +292,8 @@ export const acwHandlers = [
   // ================================================================ work orders (Phase 1 Expansion)
   http.get('*/admin/wms/work-orders', ({ request }) => {
     const { u, err } = guard(request); if (err) return err
-    const ulb = ulbFor(u!, new URL(request.url).searchParams)
-    let rows = acw().work.filter(w => w.ulb_id === ulb); if (u!.role === 'FE') rows = rows.filter(w => w.assignee === u!.name)
+    const q = new URL(request.url).searchParams; const ulb = ulbFor(u!, q)
+    let rows = acw().work.filter(w => w.ulb_id === ulb && scopeMatch(q, { dma_id: (w as any).dma_id, sub_dma_id: (w as any).sub_dma_id })); if (u!.role === 'FE') rows = rows.filter(w => w.assignee === u!.name)
     return HttpResponse.json({ ulb_name: nodeName(ulb), expansion: expOn(ulb), data: expOn(ulb) ? rows : [], can_create: [...FULL, 'CR'].includes(u!.role), can_verify: [...FULL, 'CR'].includes(u!.role),
       types: WO_TYPES, spares: SPARES, pm: PM_PLAN, predict: PREDICT, fes: [...new Set(acw().work.map(w => w.assignee))] })
   }),

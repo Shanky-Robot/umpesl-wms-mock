@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { useActiveNav } from './Shell'
 import { useUi, ui } from '../lib/ui-state'
 import { ACCESS, M2_NAV } from '@mock/access'
-import { NOTES } from '../spec/notes'
+import { NOTES, HANDOFF } from '../spec/notes'
 import { byId, nextId } from '../spec/registry'
 import { REACT_SCREENS } from '../modules/registry'
 
@@ -25,6 +25,7 @@ export function NotesPanel() {
       <dt>Purpose</dt><dd>{screen.purpose}</dd>
       <dt>Roles</dt><dd>{screen.roles}</dd>
       <dt>Requirements</dt><dd>{screen.reqs || '—'}</dd>
+      {HANDOFF[screen.id] && <><dt>M2 hand-off v1.1</dt><dd data-testid="handoff-id"><b>{HANDOFF[screen.id].id}</b> {HANDOFF[screen.id].title}<br /><span className="txt s">Access: {HANDOFF[screen.id].access}</span></dd></>}
       <dt>Next</dt><dd>{nx ? <Link to={byId.get(nx)!.route}>{screen.next}</Link> : screen.next || '—'}</dd>
       <dt>Source</dt><dd>{screen.source}{REACT_SCREENS[screen.id] ? ' · rebuilt as a data-driven page' : screen.m2page ? ' · M2 engine' : ' · v1.2 content'}</dd>
     </dl>

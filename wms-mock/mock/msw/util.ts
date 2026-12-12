@@ -59,7 +59,23 @@ export function ancestorsOf(id: string): string[] {
 export function inScope(u: StaffUser, nodeId: string) { return scopeIds(u).has(nodeId) }
 
 // ---------------------------------------------------------------- personal data masking (SA, PA, UA see clear text)
-export const canSeePersonal = (u: StaffUser | null) => !!u && ['SA', 'PA', 'UA'].includes(u.role)
+/** SA, PA, UA always; any other role only with a personal-data grant on the user (OP-52, decided 12-12-2026). */
+export const canSeePersonal = (u: StaffUser | null) => !!u && (['SA', 'PA', 'UA'].includes(u.role) || !!(u as any).personal_data_grant)
 export function maskName(n: string) { return n.split(' ').map(w => w ? w[0] + '****' : w).join(' ') }
 export function maskMobile(m: string) { const d = m.replace(/\D/g, ''); return d.length >= 4 ? d.slice(0, 2) + 'xxxxxx' + d.slice(-2) : 'xxxxxx' }
 export function maskAddress(a: string) { return a.replace(/[A-Za-z0-9]/g, (c, i) => (i < 3 ? c : '•')) }
+
+// ---------------------------------------------------------------- DMA / Sub-DMA scope (W-01, CA-04)
+/** Sub-DMA of a record that carries only its DMA: stable pick among the DMA's sub-DMAs (mock; real records store sub_dma_id). */
+export function subFor(dmaId: string | null | undefined, key: string): string | null {
+  if (!dmaId) return null; const subs = getDB().org.filter(n => n.kind === 'sub_dma' && n.parent_id === dmaId); if (!subs.length) return null
+  let h = 0; for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0; return subs[h % subs.length].id
+}
+/** Filter by the scope bar's DMA and Sub-DMA (query ?dma=&sub=). DMA-level records (no sub) stay in a Sub-DMA view when keepDmaLevel. */
+export function scopeMatch(q: URLSearchParams, r: { dma_id?: string | null; sub_dma_id?: string | null }, keepDmaLevel = false) {
+  const dma = q.get('dma'); const sub = q.get('sub')
+  if (r.dma_id === undefined) return true // ULB-level record type (no DMA field)
+  if (dma && r.dma_id !== dma) return false
+  if (sub) { if (!r.sub_dma_id) return keepDmaLevel; return r.sub_dma_id === sub }
+  return true
+}

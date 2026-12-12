@@ -36,6 +36,10 @@ export const uamHandlers = [
     if (t.id === u.id) return sendError('FORBIDDEN', 'You cannot change your own account here.')
     if (u.role !== 'SA' && ['SA', 'PA'].includes(t.role)) return sendError('FORBIDDEN', 'Only the Platform Admin (Super Admin) changes or removes Project Admins.')
     const a = String(params.action)
+    // OP-52 (Shanky 12-12-2026): a field engineer or other role sees full consumer details only when granted.
+    if (a === 'personal-data') { const on = !!((await request.clone().json().catch(() => ({}))) as any).on; if (['SA', 'PA', 'UA'].includes(t.role)) return sendError('CONFLICT', 'This role always sees full consumer details.')
+      ;(t as any).personal_data_grant = on; audit(u, on ? 'grant_personal_data' : 'revoke_personal_data', 'user', `${t.name} (${t.role}) · full names, mobiles and addresses ${on ? 'granted' : 'removed'}`); persist()
+      return HttpResponse.json({ user: t }) }
     if (a === 'suspend') t.status = 'suspended'; else if (a === 'reactivate') t.status = 'active'; else if (a === 'unlock') { delete db.flags.failed_logins[t.email]; t.status = 'active' }
     else if (a === 'resend') t.status = 'invited'; else if (a === 'reset-2fa') { /* next sign-in enrols again */ } else if (a === 'role') {
       const { role } = (await request.json()) as { role: string }

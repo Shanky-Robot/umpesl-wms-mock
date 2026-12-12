@@ -7,7 +7,7 @@ import { sendError, currentUser, canSeePersonal } from '../util'
 import { makerChecker, ON_APPROVE, ON_REJECT } from './governance'
 import { ulbFor, seesNode, org } from './ops'
 import type { StaffUser } from '../../seed/users'
-import { ops, dmaWeeks, ulbWeek, TANKS, tankNow } from '../../seed/ops'
+import { ops, dmaWeeks, ulbWeek, TANKS, tankNow, subDmaBalance } from '../../seed/ops'
 import { acw, slaOf } from '../../seed/acw'
 import { bills } from '../../seed/ami'
 import { dap, ULB_HEAD, REPORTS, WQ_SITES, WQ_CL, ENERGY_PUMPS, ENERGY_DAILY, type Export } from '../../seed/dap'
@@ -55,6 +55,9 @@ export const dapHandlers = [
       consumption_kl: hd ? Math.round(hd.mld * 1000 * 0.68) : null,
       hours7: [0, 1, 2, 3, 4, 5, 6].map(i => +((hd?.hours || 8) + Math.sin(i + ulb.length) * 0.9).toFixed(1)),
       balance: vw ? null : { siv: Math.round(wk.siv || (hd?.mld || 0) * 7000), nrw: Math.round(wk.nrw || (hd?.mld || 0) * 7000 * (hd?.nrw || 25) / 100), real: wk.real_per_day * 7 },
+      // Sub-DMA balance for the DMA picked in the scope bar (or the first DMA that has sub-DMAs): M5-03, AC-10.
+      sub_balance: vw ? null : (() => { const q = new URL(request.url).searchParams; const d = q.get('dma') || (ulb === 'ulb_jhs' ? 'dma_jhs_03' : getDB().org.find(n => n.kind === 'dma' && n.parent_id === ulb && getDB().org.some(x => x.parent_id === n.id))?.id); if (!d) return null
+        return { dma_id: d, dma_code: getDB().org.find(n => n.id === d)?.code, sub: q.get('sub'), rows: subDmaBalance(d).map((r: any) => ({ id: r.id, code: r.code, name: r.name, measurable: r.measurable, nrw_pct: r.nrw_pct ?? null, reason: r.reason || null })) } })(),
       nrw_by_dma: vw ? null : Object.values(dmaWeeks()).filter(w => w.ulb_id === ulb && w.nrw !== null && w.siv).map(w => ({ key: w.dma_id, label: w.code, value: +((w.nrw! / w.siv!) * 100).toFixed(1) })).sort((a, b) => b.value - a.value).slice(0, 6),
       tanks_low: TANKS.filter(t => t.ulb_id === ulb).filter(t => tankNow(t).below_L).length })
   }),
