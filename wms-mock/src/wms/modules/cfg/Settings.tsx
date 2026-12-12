@@ -1,0 +1,157 @@
+// WEB-CA-01 configuration home · 02 UI text · 03 notification templates · 04 lookups · 05 feature toggles · 06 rules · 07 thresholds · 08 export and history.
+import { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Button, Drawer, toast } from '@medusajs/ui'
+import { Page, DataTable, Status, useApi, Loading, ErrorBanner, useUlbQ } from '../shr/kit'
+import { api } from '../../lib/api'
+import { fmtDate, fmtTime } from '../../lib/format'
+import { download } from '../../spec/interactions'
+import type { Screen } from '../../spec/registry'
+
+const ROLE_NAME: Record<string, string> = { SA: 'Super Admin', PA: 'Project Admin', UA: 'ULB Admin', DE: 'Design Engineer', MG: 'Management' }
+const short = (iso: string) => fmtDate(iso) + ' ' + fmtTime(iso)
+
+export function ConfigHome({ screen }: { screen: Screen }) {
+  const nav = useNavigate(); const { data, error } = useApi<any>('/admin/config/home')
+  if (!data) return <Page id={screen.id} title="Settings">{error ? <ErrorBanner e={error} /> : <Loading />}</Page>
+  return <Page id={screen.id} title="Settings" sub={`UMPESL AMRUT 2.0 · your role: ${ROLE_NAME[data.role] || data.role}`}>
+    <div className="cfg-grid">{data.data.map((r: any) => <button key={r.title} className="card cfg-card" disabled={!r.open} aria-disabled={!r.open} onClick={() => nav(r.to)}>
+      <b>{r.title}</b><span className="subtle">{r.desc}</span><small>Who can change: {r.who}{r.open ? '' : ' · not available to your role'}</small></button>)}</div>
+  </Page>
+}
+
+export function Thresholds({ screen }: { screen: Screen }) {
+  const nav = useNavigate(); const uq = useUlbQ(); const { data, error, reload } = useApi<any>(`/admin/config/thresholds?${uq}`, [uq]); const [scope, setScope] = useState<'ulb' | 'project'>('ulb'); const [vals, setVals] = useState<Record<string, any>>({}); const [err, setErr] = useState('')
+  useEffect(() => { if (data) { setScope(data.can_ulb && !data.can_project ? 'ulb' : scope); setVals({}) } }, [data])
+  if (!data) return <Page id={screen.id} title="Thresholds, units and rates">{error ? <ErrorBanner e={error} /> : <Loading />}</Page>
+  const editable = !data.pending && (scope === 'project' ? data.can_project : data.can_ulb)
+  const submit = async () => { setErr(''); try { const r = await api<any>(`/admin/config/thresholds?${uq}`, { method: 'PUT', body: { scope, values: vals } }); toast.success('Submitted for approval', { description: `${r.approval_request.id} · applies from the next calculation once approved` }); reload() } catch (e: any) { setErr(e.message) } }
+  const cell = (r: any) => { const cur = scope === 'project' ? r.project : r.ulb_value; const v = vals[r.key] !== undefined ? vals[r.key] : (cur ?? '')
+    return editable ? <input className="inp" aria-label={`${r.label} ${scope === 'project' ? 'project default' : data.ulb_name}`} style={{ width: r.kind === 'text' ? 170 : 80 }} value={v} placeholder={scope === 'ulb' ? 'default' : ''} onChange={e => setVals({ ...vals, [r.key]: e.target.value })} /> : (cur ?? '—') }
+  return <Page id={screen.id} title="Thresholds, units and rates" sub={`Project defaults · ULB: ${data.ulb_name} overrides shown`} actions={editable && <Button size="small" disabled={!Object.keys(vals).length} onClick={submit}>Submit for approval</Button>}
+    banner={data.pending ? <div className="ban warn" style={{ margin: '12px 24px 0' }}>A change is waiting for approval: <button className="lnk" onClick={() => nav('/approvals')}>{data.pending}</button>. Current values stay in force until then.</div> : undefined}>
+    {(data.can_project && data.can_ulb) && <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>{(['ulb', 'project'] as const).map(s => <button key={s} className={'fpill ' + (scope === s ? 'on' : '')} aria-pressed={scope === s} onClick={() => { setScope(s); setVals({}) }}>Edit: {s === 'ulb' ? `${data.ulb_name} overrides` : 'Project defaults'}</button>)}</div>}
+    <table className="t"><thead><tr><th>Setting</th><th>Project default</th><th>{data.ulb_name}</th><th>In force</th><th>Unit</th></tr></thead>
+      <tbody>{data.rows.map((r: any) => <tr key={r.key}><td>{r.label}<div className="subtle" style={{ fontSize: 11.5 }}>{r.source}</div></td><td>{scope === 'project' ? cell(r) : (r.project ?? '—')}</td><td>{scope === 'ulb' ? cell(r) : (r.ulb_value ?? '—')}</td><td>{r.effective ?? '—'}</td><td>{r.unit}</td></tr>)}</tbody></table>
+    {err && <div className="ban err" role="alert" style={{ marginTop: 8 }}>{err}</div>}
+    <div className="subtle" style={{ fontSize: 12, marginTop: 8 }}>Changes go through maker-checker (SHR-08) and apply from the next calculation. NRW target feeds water balance; loss cost rate feeds loss value; energy tariff feeds energy cost. Leave a ULB cell empty to use the project default.</div>
+  </Page>
+}
+
+export function UiText({ screen }: { screen: Screen }) {
+  const { data, error, reload } = useApi<any>('/admin/config/ui-text'); const [ed, setEd] = useState<Record<string, any>>({}); const [ch, setCh] = useState(''); const [missing, setMissing] = useState(false); const [err, setErr] = useState('')
+  if (!data) return <Page id={screen.id} title="UI text and labels">{error ? <ErrorBanner e={error} /> : <Loading />}</Page>
+  const save = async () => { setErr(''); try { const rows = data.data.map((r: any) => ({ ...r, ...(ed[r.key] || {}) })); const r = await api<any>('/admin/config/ui-text', { method: 'PUT', body: { data: rows } }); toast.success(`${r.saved} string(s) saved`, { description: 'Live on the next screen load; no code release.' }); setEd({}); reload() } catch (e: any) { setErr(e.message) } }
+  const rows = data.data.filter((r: any) => (!ch || r.channel.includes(ch)) && (!missing || !r.hi))
+  return <Page id={screen.id} title="UI text and labels" sub={`Project: UMPESL AMRUT 2.0 · ${data.data.length} of ${data.total_claimed.toLocaleString('en-IN')} strings seeded · Hindi ${data.hindi_pct} % filled`}
+    actions={data.can_edit && <><Button size="small" variant="secondary" onClick={() => toast.info('Import XLSX', { description: 'Columns: key, English, Hindi. Demo build: no file is read.' })}>Import XLSX</Button><Button size="small" variant="secondary" onClick={() => download('ui-text.csv', 'key,en,hi\n' + data.data.map((r: any) => `${r.key},"${r.en}","${r.hi || ''}"`).join('\n'))}>Export</Button><Button size="small" disabled={!Object.keys(ed).length} onClick={save}>Save</Button></>}>
+    <DataTable search="Search key or text" rows={rows} rowKey={(r: any) => r.key} pills={[{ label: 'Missing Hindi', active: missing, onClick: () => setMissing(!missing) }]}
+      toolbarExtra={<select className="inp" aria-label="Channel" value={ch} onChange={e => setCh(e.target.value)}><option value="">Channel: all</option>{['Consumer app', 'Portal', 'Operator app', 'All'].map(c => <option key={c}>{c}</option>)}</select>}
+      columns={[{ key: 'key', label: 'Key', render: (r: any) => <span className="mono">{r.key}</span> }, { key: 'en', label: 'English' },
+        { key: 'hi', label: 'हिन्दी (Hindi)', text: (r: any) => r.hi || '', render: (r: any) => data.can_edit ? <input className="inp" lang="hi" aria-label={`Hindi for ${r.key}`} value={ed[r.key]?.hi ?? r.hi ?? ''} placeholder="— missing —" onChange={e => setEd({ ...ed, [r.key]: { ...(ed[r.key] || {}), hi: e.target.value } })} /> : (r.hi || '— missing —') },
+        { key: 'channel', label: 'Channel' }, { key: 'updated', label: 'Updated', render: (r: any) => r.updated ? fmtDate(r.updated) : '—' }]} />
+    {err && <div className="ban err" role="alert">{err}</div>}
+  </Page>
+}
+
+export function Templates({ screen }: { screen: Screen }) {
+  const { data, error, reload } = useApi<any>('/admin/config/templates'); const [sel, setSel] = useState<string | null>(null); const [f, setF] = useState<any>({}); const [err, setErr] = useState('')
+  if (!data) return <Page id={screen.id} title="Notification templates">{error ? <ErrorBanner e={error} /> : <Loading />}</Page>
+  const t = data.data.find((x: any) => x.event === sel)
+  const open = (x: any) => { setSel(x.event); setF({ en: x.en, hi: x.hi, dlt: x.dlt || '' }); setErr('') }
+  const save = async () => { setErr(''); try { await api(`/admin/config/templates/${t.event}`, { method: 'PUT', body: f }); toast.success('Template saved'); setSel(null); reload() } catch (e: any) { setErr(e.message) } }
+  const sample = (s: string) => s.replace('{code}', 'CMP-JHS-0821').replace('{link}', 'umpesl.in/r/8k2').replace('{consumer_name}', 'R. Sharma').replace('{bill_no}', 'B-2611-04512').replace('{amount}', '412').replace('{due}', '20-12-2026').replace('{area}', 'SDMA-03A').replace('{time}', '20:00').replace('{reason}', 'repair').replace('{priority}', 'P1').replace('{site}', 'DMA-03 inlet').replace('{rule}', 'Pressure low').replace('{value}', '1.8 m')
+  return <Page id={screen.id} title="Notification templates" sub="Project templates · ULB overrides">
+    <DataTable rows={data.data} rowKey={(r: any) => r.event + r.channel} onRow={open} columns={[{ key: 'event', label: 'Event', render: (r: any) => <span className="mono">{r.event}</span> }, { key: 'channel', label: 'Channel' }, { key: 'langs', label: 'Language' }, { key: 'dlt', label: 'DLT ID', render: (r: any) => r.dlt ? r.dlt.slice(0, 7) + '…' : '—' },
+      { key: 'state', label: 'State', render: (r: any) => <Status v={r.state === 'Active' ? 'active' : 'pending'} label={r.state} /> }]} />
+    {!data.sms_enabled && <div className="subtle" style={{ fontSize: 12 }}>SMS provider is off (Demo controls): SMS templates are kept but nothing is sent.</div>}
+    <Drawer open={!!t} onOpenChange={o => !o && setSel(null)}><Drawer.Content>{t && <><Drawer.Header><Drawer.Title>{t.event} · {t.channel}</Drawer.Title></Drawer.Header>
+      <Drawer.Body className="flex flex-col gap-3 overflow-y-auto">
+        {t.channel === 'SMS' && <label className="fld"><span>DLT template ID (19 digits)</span><input className="inp" disabled={!data.can_edit} value={f.dlt} onChange={e => setF({ ...f, dlt: e.target.value })} /><small className="subtle">Sender ID {t.sender}</small></label>}
+        <label className="fld"><span>English {t.channel === 'SMS' ? `· ${String(f.en).length}/160` : ''}</span><textarea className="inp" rows={3} disabled={!data.can_edit} value={f.en} onChange={e => setF({ ...f, en: e.target.value })} /></label>
+        {t.langs.includes('HI') && <label className="fld"><span>हिन्दी</span><textarea className="inp" lang="hi" rows={3} disabled={!data.can_edit} value={f.hi} onChange={e => setF({ ...f, hi: e.target.value })} /></label>}
+        <small className="subtle">Variables: {t.vars.map((v: string) => `{${v}}`).join(' ')}. {t.channel === 'SMS' ? 'SMS text must match the registered DLT template exactly.' : ''}</small>
+        <div className="card" style={{ padding: 12 }} aria-label="Preview"><b>Preview</b><p>{sample(f.en || '')}</p>{f.hi && <p lang="hi">{sample(f.hi)}</p>}</div>
+        {err && <div className="ban err" role="alert">{err}</div>}</Drawer.Body>
+      <Drawer.Footer><Drawer.Close asChild><Button size="small" variant="secondary">Close</Button></Drawer.Close>{data.can_edit && <Button size="small" onClick={save}>Save</Button>}</Drawer.Footer></>}</Drawer.Content></Drawer>
+  </Page>
+}
+
+export function Lookups({ screen }: { screen: Screen }) {
+  const { data, error, reload } = useApi<any>('/admin/config/lookups'); const [list, setList] = useState('Complaint category'); const [add, setAdd] = useState(false); const [f, setF] = useState<any>({ code: '', en: '', hi: '' }); const [err, setErr] = useState('')
+  if (!data) return <Page id={screen.id} title="Lookup lists">{error ? <ErrorBanner e={error} /> : <Loading />}</Page>
+  const names = Object.keys(data.lists)
+  const act = async (code: string, a: string) => { try { await api(`/admin/config/lookups/${encodeURIComponent(list)}/${code}/${a}`, { body: {} }); toast.success(a === 'retire' ? `${code} retired` : `${code} re-activated`); reload() } catch (e: any) { toast.error(e.message) } }
+  const create = async () => { setErr(''); try { await api(`/admin/config/lookups/${encodeURIComponent(list)}`, { body: f }); toast.success('Value added'); setAdd(false); setF({ code: '', en: '', hi: '' }); reload() } catch (e: any) { setErr(e.message) } }
+  return <Page id={screen.id} title="Lookup lists" sub={`${names.length} lists · values are retired, never deleted`} actions={data.can_edit && <Button size="small" onClick={() => setAdd(true)}>Add value</Button>}>
+    <div className="lk"><nav aria-label="Lists" className="lk-nav">{names.map(n => <button key={n} className={'fpill ' + (n === list ? 'on' : '')} aria-pressed={n === list} onClick={() => setList(n)}>{n}</button>)}</nav>
+      <div style={{ minWidth: 0 }}><DataTable rows={data.lists[list]} rowKey={(r: any) => r.code} columns={[{ key: 'code', label: 'Code', render: (r: any) => <span className="mono">{r.code}</span> }, { key: 'en', label: 'English' }, { key: 'hi', label: 'हिन्दी', render: (r: any) => <span lang="hi">{r.hi}</span> }, { key: 'order', label: 'Order' },
+        { key: 'state', label: 'State', render: (r: any) => <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}><Status v={r.state === 'active' ? 'active' : 'deactivated'} label={r.state === 'active' ? 'Active' : 'Retired'} />{data.can_edit && <Button size="small" variant="secondary" onClick={() => act(r.code, r.state === 'active' ? 'retire' : 'activate')}>{r.state === 'active' ? 'Retire' : 'Re-activate'}</Button>}</span> }]} /></div></div>
+    {!data.can_edit && <div className="ban info">View only. The Super Admin edits lookup lists.</div>}
+    <Drawer open={add} onOpenChange={setAdd}><Drawer.Content><Drawer.Header><Drawer.Title>Add value to {list}</Drawer.Title></Drawer.Header>
+      <Drawer.Body className="flex flex-col gap-3 overflow-y-auto">
+        <label className="fld"><span>Code</span><input className="inp" value={f.code} placeholder="e.g. AIR_IN_LINE" onChange={e => setF({ ...f, code: e.target.value.toUpperCase() })} /></label>
+        <label className="fld"><span>English</span><input className="inp" value={f.en} onChange={e => setF({ ...f, en: e.target.value })} /></label>
+        <label className="fld"><span>हिन्दी</span><input className="inp" lang="hi" value={f.hi} onChange={e => setF({ ...f, hi: e.target.value })} /></label>
+        {err && <div className="ban err" role="alert">{err}</div>}</Drawer.Body>
+      <Drawer.Footer><Drawer.Close asChild><Button size="small" variant="secondary">Cancel</Button></Drawer.Close><Button size="small" onClick={create}>Add</Button></Drawer.Footer></Drawer.Content></Drawer>
+  </Page>
+}
+
+export function FeatureToggles({ screen }: { screen: Screen }) {
+  const { data, error, reload } = useApi<any>('/admin/config/toggles')
+  if (!data) return <Page id={screen.id} title="Feature toggles">{error ? <ErrorBanner e={error} /> : <Loading />}</Page>
+  const set = async (key: string, value: boolean, ulb?: string) => { try { const r = await api<any>('/admin/config/toggles', { method: 'PUT', body: { key, value, ulb } }); toast.success(r.message, { description: 'Recorded in the configuration history.' }); reload() } catch (e: any) { toast.error(e.message) } }
+  const sw = (on: boolean, label: string, fn: () => void, locked?: boolean) => <label className="tg"><input type="checkbox" role="switch" aria-label={label} checked={on} disabled={!data.can_edit || locked} onChange={fn} /> {on ? 'On' : 'Off'}{locked ? ' · locked' : ''}</label>
+  return <Page id={screen.id} title="Feature toggles" sub="Feature flags and data readiness · same switches as Demo controls" banner={!data.can_edit ? <div className="ban info" style={{ margin: '12px 24px 0' }}>View only. The Super Admin changes feature flags.</div> : undefined}>
+    <table className="t wrap"><thead><tr><th>Feature</th><th>Project</th>{data.ulbs.map((u: any) => <th key={u.id}>{u.name}</th>)}</tr></thead>
+      <tbody>{data.rows.map((r: any) => <tr key={r.key}><td style={{ maxWidth: 220 }}>{r.label}<div className="subtle" style={{ fontSize: 11.5 }}>{r.note}</div></td>
+        <td>{r.scope === 'project' ? <span style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>{sw(r.value, r.label, () => set(r.key, !r.value), r.locked)}{r.emergency && r.value && data.can_edit && <Button style={{ whiteSpace: 'nowrap' }} size="small" variant="danger" onClick={() => set(r.key, false)}>Emergency off</Button>}</span> : '—'}</td>
+        {data.ulbs.map((u: any) => <td key={u.id}>{r.scope === 'ulb' ? <>{sw(!!r.values[u.id], `${r.label} ${u.name}`, () => set(r.key, !r.values[u.id], u.id))}{r.readiness?.[u.id] && !r.values[u.id] && <div className="subtle" style={{ fontSize: 11 }}>{r.readiness[u.id]}</div>}</> : ''}</td>)}
+</tr>)}</tbody></table>
+  </Page>
+}
+
+const RLS: Record<string, [string, string]> = { active: ['active', 'Active'], draft: ['draft', 'Draft'], pending: ['pending', 'Waiting for approval'] }
+export function Rules({ screen }: { screen: Screen }) {
+  const { data, error, reload } = useApi<any>('/admin/config/rules'); const [g, setG] = useState('Validation'); const [sel, setSel] = useState<string | null>(null); const [add, setAdd] = useState(false); const [f, setF] = useState<any>({ group: 'Validation', name: '', applies: 'Meter readings', condition: '', action: 'Send to exception queue' }); const [err, setErr] = useState('')
+  const counts = useMemo(() => { const c: Record<string, number> = {}; (data?.data || []).forEach((r: any) => c[r.group] = (c[r.group] || 0) + 1); return c }, [data])
+  if (!data) return <Page id={screen.id} title="Rules">{error ? <ErrorBanner e={error} /> : <Loading />}</Page>
+  const r = data.data.find((x: any) => x.id === sel)
+  const activate = async () => { try { const x = await api<any>(`/admin/config/rules/${r.id}/activate`, { body: {} }); toast.success('Submitted for approval', { description: x.approval_request.id }); reload() } catch (e: any) { toast.error(e.message) } }
+  const create = async () => { setErr(''); try { const x = await api<any>('/admin/config/rules', { body: f }); toast.success(`${x.rule.id} saved as draft`); setAdd(false); setG(f.group); setSel(x.rule.id); reload() } catch (e: any) { setErr(e.message) } }
+  return <Page id={screen.id} title="Rules" sub="Validation · recommendation · calculation" actions={data.can_edit && <Button size="small" onClick={() => setAdd(true)}>New rule</Button>}>
+    <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>{['Validation', 'Recommendation', 'Calculation'].map(x => <button key={x} className={'fpill ' + (g === x ? 'on' : '')} aria-pressed={g === x} onClick={() => setG(x)}>{x} ({counts[x] || 0})</button>)}</div>
+    <div style={{ display: 'grid', gap: 16 }}>
+      <DataTable rows={data.data.filter((x: any) => x.group === g)} onRow={(x: any) => setSel(x.id)} columns={[{ key: 'name', label: 'Rule', render: (x: any) => <>{x.name}{x.id === sel ? ' ◂' : ''}</> }, { key: 'applies', label: 'Applies to' }, { key: 'version', label: 'Version', render: (x: any) => 'v' + x.version }, { key: 'state', label: 'State', render: (x: any) => <Status v={RLS[x.state][0]} label={RLS[x.state][1]} /> }]} />
+      {r && <div className="card" style={{ padding: 16 }}><h3 className="h">{r.name} · v{r.version}</h3><dl className="kv"><dt>Condition</dt><dd className="mono">{r.condition}</dd><dt>Action</dt><dd>{r.action}</dd><dt>Effective from</dt><dd>{fmtDate(r.effective)}</dd><dt>Test on last 7 days</dt><dd>{r.flagged7d} {r.group === 'Calculation' ? 'records recalculated' : 'readings would be flagged'}</dd></dl>
+        {data.can_edit && r.state === 'draft' && <Button size="small" style={{ marginTop: 8 }} onClick={activate}>Activate (needs approval)</Button>}</div>}
+    </div>
+    <Drawer open={add} onOpenChange={setAdd}><Drawer.Content><Drawer.Header><Drawer.Title>New rule</Drawer.Title></Drawer.Header>
+      <Drawer.Body className="flex flex-col gap-3 overflow-y-auto">
+        <label className="fld"><span>Type</span><select className="inp" value={f.group} onChange={e => setF({ ...f, group: e.target.value })}>{['Validation', 'Recommendation', 'Calculation'].map(x => <option key={x}>{x}</option>)}</select></label>
+        <label className="fld"><span>Name</span><input className="inp" value={f.name} onChange={e => setF({ ...f, name: e.target.value })} /></label>
+        <label className="fld"><span>Applies to</span><select className="inp" value={f.applies} onChange={e => setF({ ...f, applies: e.target.value })}>{['Meter readings', 'DMA balance', 'Pumps', 'DMA pressure', 'Water balance'].map(x => <option key={x}>{x}</option>)}</select></label>
+        <label className="fld"><span>Condition</span><input className="inp mono" value={f.condition} placeholder="e.g. hourly_volume > 6.0 m³" onChange={e => setF({ ...f, condition: e.target.value })} /></label>
+        <label className="fld"><span>Action</span><input className="inp" value={f.action} onChange={e => setF({ ...f, action: e.target.value })} /></label>
+        {err && <div className="ban err" role="alert">{err}</div>}</Drawer.Body>
+      <Drawer.Footer><Drawer.Close asChild><Button size="small" variant="secondary">Cancel</Button></Drawer.Close><Button size="small" onClick={create}>Save draft</Button></Drawer.Footer></Drawer.Content></Drawer>
+  </Page>
+}
+
+export function ConfigHistory({ screen }: { screen: Screen }) {
+  const { data, error, reload } = useApi<any>('/admin/config/versions'); const [sel, setSel] = useState<string | null>(null)
+  useEffect(() => { if (data && !sel) setSel(data.data.find((v: any) => !v.pending)?.id || null) }, [data])
+  if (!data) return <Page id={screen.id} title="Configuration export and history">{error ? <ErrorBanner e={error} /> : <Loading />}</Page>
+  const v = data.data.find((x: any) => x.id === sel); const i = data.data.indexOf(v); const prev = data.data[i + 1]
+  const exp = async () => { const j = await api<any>('/admin/config/export'); delete j.__status; download(`wms-config-${j.version}.json`, JSON.stringify(j, null, 2), 'application/json'); toast.success(`Exported ${j.version}`, { description: 'Secrets (passwords, API keys) are never included.' }) }
+  const imp = () => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json'; inp.onchange = async () => { const f = inp.files?.[0]; if (!f) return; try { const j = JSON.parse(await f.text()); const r = await api<any>('/admin/config/import', { body: j }); r.approval_request ? toast.success('Import submitted for approval', { description: r.approval_request.id }) : toast.info(r.message); reload() } catch (e: any) { toast.error(e.message || 'Not a JSON file') } }; inp.click() }
+  return <Page id={screen.id} title="Configuration export and history" sub="UMPESL AMRUT 2.0" actions={<>{data.can_import && <Button size="small" variant="secondary" onClick={imp}>Import</Button>}<Button size="small" onClick={exp}>Export configuration</Button></>}>
+    <div style={{ display: 'grid', gap: 16 }}>
+      <DataTable rows={data.data} onRow={(x: any) => setSel(x.id)} columns={[{ key: 'id', label: 'Version', render: (x: any) => <span className="mono">{x.id}{x.id === sel ? ' ◂' : ''}</span> }, { key: 'at', label: 'Date', text: (x: any) => short(x.at), render: (x: any) => short(x.at) }, { key: 'by', label: 'By' }, { key: 'changes', label: 'Changes' }]} />
+      {v && <div className="card" style={{ padding: 16 }}><h3 className="h">Diff {prev ? `${prev.id} → ` : ''}{v.id}</h3>
+        <pre className="diff">{v.diff.map((d: any) => `${d.path}\n- ${d.before}\n+ ${d.after}`).join('\n\n')}</pre>
+        <small className="subtle">{v.pending ? 'Waiting for approval' : v.approved_by ? `Approved: ${v.approved_by}` : 'Direct change (no approval needed for this setting)'}</small></div>}
+    </div>
+  </Page>
+}

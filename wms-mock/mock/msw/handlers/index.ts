@@ -9,4 +9,5 @@ import { amiHandlers } from './ami'
 import { opsHandlers } from './ops'
 import { acwHandlers } from './acw'
 import { dapHandlers } from './dap'
-export const handlers = [...authHandlers, ...meHandlers, ...governanceHandlers, ...demoHandlers, ...uamHandlers, ...tenancyHandlers, ...scadaHandlers, ...amiHandlers, ...opsHandlers, ...acwHandlers, ...dapHandlers]
+import { cfgHandlers } from './cfg'
+export const handlers = [...authHandlers, ...meHandlers, ...governanceHandlers, ...demoHandlers, ...uamHandlers, ...tenancyHandlers, ...scadaHandlers, ...amiHandlers, ...opsHandlers, ...acwHandlers, ...dapHandlers, ...cfgHandlers]

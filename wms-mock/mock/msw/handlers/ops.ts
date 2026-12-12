@@ -6,6 +6,7 @@ import { getDB, persist, audit, now } from '../../db'
 import { sendError, currentUser, scopeIds } from '../util'
 import { makerChecker, ON_APPROVE, ON_REJECT } from './governance'
 import type { StaffUser } from '../../seed/users'
+import { costRate } from '../../seed/cfg'
 import { ops, dmaWeeks, ulbWeek, subDmaBalance, mnf, TANKS, tankNow, tankLevel24h, PERIOD, COST_RATE, COMPLETENESS_MIN, APPARENT_RATE, escalation, stateOf, limitsText, KIND_LABEL, lostVolume, typeCategory, LOSS_TYPES, nameFor,
   type Rule, type Alarm, type LossEvent } from '../../seed/ops'
 
@@ -66,7 +67,7 @@ export const opsHandlers = [
   http.get('*/admin/wms/balances', ({ request }) => {
     const u = auth(request); if (!u) return unauth()
     if (u.role === 'SUP' || u.role === 'CO') return sendError('FORBIDDEN', 'Your role has no access to water balance.')
-    const q = new URL(request.url).searchParams; const ulb = ulbFor(u, q); const st = ops(); const rate = COST_RATE[ulb] ?? null; const target = st.target[ulb] ?? 20
+    const q = new URL(request.url).searchParams; const ulb = ulbFor(u, q); const st = ops(); const rate = costRate(ulb); const target = st.target[ulb] ?? 20
     const dma = q.get('dma')
     if (dma) {
       const w = dmaWeeks()[dma]; if (!w) return sendError('NOT_FOUND', 'DMA not found.')
@@ -114,7 +115,7 @@ export const opsHandlers = [
   // ------------------------------------------------------------------ loss events
   http.get('*/admin/wms/loss-events', ({ request }) => {
     const u = auth(request); if (!u) return unauth(); if (u.role === 'VW') return sendError('FORBIDDEN', 'Loss events are hidden for the Viewer role.')
-    const q = new URL(request.url).searchParams; const ulb = ulbFor(u, q); const rate = COST_RATE[ulb] ?? null
+    const q = new URL(request.url).searchParams; const ulb = ulbFor(u, q); const rate = costRate(ulb)
     const rows = ops().loss.filter(e => e.ulb_id === ulb && seesNode(u, e.dma_id, ulb)).map(e => { const lv = lostVolume(e); return { ...e, lost: lv, cost: rate ? Math.round(lv.m3 * rate) : null, dma_code: dmaWeeks()[e.dma_id]?.code } })
     const byCat = LOSS_TYPES.map(t => ({ type: t, m3: rows.filter(r => r.type === t && r.status === 'closed').reduce((a, r) => a + r.lost.m3, 0), n: rows.filter(r => r.type === t).length }))
     return HttpResponse.json({ data: rows, rate, by_type: byCat, can_edit: can(u, ['SA', 'PA', 'UA', 'CR', 'DE']), types: LOSS_TYPES })
@@ -122,7 +123,7 @@ export const opsHandlers = [
   http.get('*/admin/wms/loss-events/:id', ({ request, params }) => {
     const u = auth(request); if (!u) return unauth(); if (u.role === 'VW') return sendError('FORBIDDEN', 'Loss events are hidden for the Viewer role.')
     const e = ops().loss.find(x => x.id === params.id); if (!e) return sendError('NOT_FOUND', 'Loss event not found.'); if (!seesNode(u, e.dma_id, e.ulb_id)) return sendError('FORBIDDEN', 'This event is outside your scope.')
-    const rate = COST_RATE[e.ulb_id] ?? null; const lv = lostVolume(e); const w = dmaWeeks()[e.dma_id]
+    const rate = costRate(e.ulb_id); const lv = lostVolume(e); const w = dmaWeeks()[e.dma_id]
     const t0 = Date.parse(e.detected_at) - 4 * 3600e3; const series = Array.from({ length: 41 }, (_, i) => { const t = t0 + i * 15 * 60e3; const on = t >= Date.parse(e.detected_at) && t < (e.isolated_at ? Date.parse(e.isolated_at) : now())
       return { t: new Date(t).toISOString(), flow: Math.round(180 + Math.sin(i / 6) * 60 + (on ? e.excess_m3h * 4 : 0)), pressure: +(8.5 - (on ? 4.1 : 0) + Math.cos(i / 5) * 0.6).toFixed(1) } })
     return HttpResponse.json({ ...e, lost: lv, cost: rate ? Math.round(lv.m3 * rate) : null, rate, dma_code: w?.code, dma_name: w?.name, series, can_edit: can(u, ['SA', 'PA', 'UA', 'CR', 'DE']), types: LOSS_TYPES })

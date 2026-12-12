@@ -20,6 +20,7 @@ import { WorkOrders, WorkOrderDetail, WorkOrderTypes, PmCalendar, Spares, Predic
 import { UlbDashboard, WaterQuality, ExecutiveDashboard, BillingDashboard, SystemHealth } from './dap/Dashboards'
 import { ReportLibrary, ReportRuns, ExportCentre, OpenApi, ReportBuilder, PortalContent } from './dap/Reports'
 import { EnergyDashboard, PumpEnergy, EnergyLoss, EquipmentComparison } from './ena/Energy'
+import { ConfigHome, Thresholds, UiText, Templates, Lookups, FeatureToggles, Rules, ConfigHistory } from './cfg/Settings'
 import { lazy } from 'react'
 // MapLibre + network data load on first visit to a GIS screen (keeps the first load small).
 const GisMap = lazy(() => import('./ghm/GisMap').then(m => ({ default: m.GisMap })))
@@ -47,6 +48,8 @@ export const REACT_SCREENS: Record<string, ComponentType<{ screen: Screen }>> = 
   'WEB-M8-01': UlbDashboard, 'WEB-M8-03': ReportLibrary, 'WEB-M8-04': ReportRuns, 'WEB-M8-05': ExportCentre, 'WEB-M8-06': WaterQuality, 'WEB-M8-07': PortalContent, 'WEB-M8-08': OpenApi,
   'WEB-M8-09': ExecutiveDashboard, 'WEB-M8-10': SystemHealth, 'WEB-M8-11': ReportBuilder, 'WEB-M8-12': BillingDashboard,
   'WEB-EN-02': EnergyDashboard, 'WEB-EN-03': PumpEnergy, 'WEB-EN-04': EnergyLoss, 'WEB-EN-05': EquipmentComparison,
+  // Configuration (step 7c)
+  'WEB-CA-01': ConfigHome, 'WEB-CA-02': UiText, 'WEB-CA-03': Templates, 'WEB-CA-04': Lookups, 'WEB-CA-05': FeatureToggles, 'WEB-CA-06': Rules, 'WEB-CA-07': Thresholds, 'WEB-CA-08': ConfigHistory,
   // M2 P&ID builder states on @xyflow/react (M2-084 Plant pages stays on the ported M2 engine)
   ...Object.fromEntries(['M2-076', 'M2-077', 'M2-078', 'M2-079', 'M2-080', 'M2-081', 'M2-082', 'M2-083', 'M2-085'].map(id => [id, PidBuilder])),
 }

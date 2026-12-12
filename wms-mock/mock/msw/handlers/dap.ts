@@ -10,6 +10,7 @@ import { acw, slaOf } from '../../seed/acw'
 import { bills } from '../../seed/ami'
 import { dap, ULB_HEAD, REPORTS, WQ_SITES, WQ_CL, ENERGY_PUMPS, ENERGY_DAILY, type Export } from '../../seed/dap'
 import { TAGS } from '../../telemetry'
+import { energyTariff } from '../../seed/cfg'
 
 const unauth = () => sendError('UNAUTHENTICATED', 'Sign in to continue.')
 const iso = () => new Date(now()).toISOString()
@@ -19,7 +20,7 @@ const body = async (r: Request) => (await r.json().catch(() => ({}))) as any
 function guard(request: Request, deny = ['SUP', 'CO']) { const u = currentUser(request); if (!u) return { err: unauth() }; if (deny.includes(u.role)) return { err: sendError('FORBIDDEN', 'Your role has no access to this page.') }; return { u } }
 const openAlarms = (ulb: string) => ops().alarms.filter(a => a.ulb_id === ulb && !a.closed_at)
 const openCmp = (ulb: string) => acw().complaints.filter(c => c.ulb_id === ulb && !['resolved', 'closed'].includes(c.status))
-const tariff = (ulb: string) => ulb === 'ulb_jhs' ? 7.10 : 7.50
+const tariff = (ulb: string) => energyTariff(ulb)
 
 ON_APPROVE.portal_content = a => { const p = dap().portal.find(x => x.id === a.entity_id); if (p) { p.status = 'published'; p.publish = iso().slice(0, 10); persist() } }
 ON_REJECT.portal_content = a => { const p = dap().portal.find(x => x.id === a.entity_id); if (p) { p.status = 'draft'; persist() } }

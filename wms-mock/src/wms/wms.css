@@ -96,3 +96,9 @@ body.pid-open > div:not(#root) { z-index: 70; }
 /* step 7b: clickable KPI tiles */
 .tile-btn { all: unset; display: block; cursor: pointer; border-radius: 12px; } .tile-btn:focus-visible { outline: 2px solid var(--fg-interactive); outline-offset: 2px; } .tile-btn > .kpi { height: 100%; } .tile-btn:hover > .kpi { border-color: var(--fg-interactive); }
 .kpis.k6 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+/* step 7c: settings */
+.cfg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; } .cfg-card { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--border-base); border-radius: 12px; cursor: pointer; background: var(--bg-base); min-height: 44px; }
+.cfg-card:hover:not([disabled]) { border-color: var(--fg-interactive); } .cfg-card:focus-visible { outline: 2px solid var(--fg-interactive); outline-offset: 2px; } .cfg-card[disabled] { opacity: .55; cursor: not-allowed; } .cfg-card small { color: var(--fg-subtle); font-size: 12px; }
+.lk { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; } .lk-nav { display: flex; flex-direction: column; gap: 4px; align-items: stretch; } .lk-nav .fpill { text-align: left; }
+.tg { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; min-height: 28px; } .diff { font-family: ui-monospace, monospace; font-size: 12.5px; background: var(--bg-subtle); padding: 12px; border-radius: 8px; white-space: pre-wrap; margin: 8px 0; }
+.t.wrap td { white-space: normal; }
