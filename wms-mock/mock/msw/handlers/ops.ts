@@ -78,7 +78,7 @@ export const opsHandlers = [
     }
     const rows = Object.values(dmaWeeks()).filter(w => w.ulb_id === ulb && seesNode(u, w.dma_id, ulb)).map(w => stripNrw(u, { dma_id: w.dma_id, code: w.code, name: w.name, siv: w.siv, billed: w.billed, nrw: w.nrw, nrw_pct: w.nrw_pct, vs_target: w.nrw_pct === null ? null : +(w.nrw_pct - target).toFixed(1), reporting_pct: w.reporting_pct, complete: w.complete, inlet: w.inlet, trend: w.trend, excluded_days: w.excluded_days }))
     const k = ulbWeek(ulb)
-    return HttpResponse.json(stripNrw(u, { period: PERIOD, ulb_id: ulb, ulb_name: org().find(n => n.id === ulb)?.name, target, rate, nrw_pct: k.pct, prev_pct: k.prev_pct, real: k.real_per_day, loss_cost_day: rate ? Math.round(k.real_per_day * rate) : null, dmas: k.dmas, complete: k.complete, trend: u.role === 'VW' ? [] : k.trend, data: rows, can_set_target: u.role === 'SA', nrw_hidden: u.role === 'VW' }))
+    return HttpResponse.json(stripNrw(u, { period: PERIOD, ulb_id: ulb, ulb_name: org().find(n => n.id === ulb)?.name, target, rate, nrw_pct: k.pct, prev_pct: k.prev_pct, real: k.real_per_day, loss_cost_day: rate ? Math.round(k.real_per_day * rate) : null, dmas: k.dmas, complete: k.complete, trend: u.role === 'VW' ? [] : k.trend, data: rows, can_set_target: can(u, ['SA', 'PA']), nrw_hidden: u.role === 'VW' }))
   }),
   http.get('*/admin/wms/balances/:id/versions', ({ request, params }) => {
     const u = auth(request); if (!u) return unauth(); const [dma, day] = String(params.id).split('@'); const w = dmaWeeks()[dma]; if (!w) return sendError('NOT_FOUND', 'Balance not found.')
@@ -86,7 +86,7 @@ export const opsHandlers = [
     return HttpResponse.json({ data: Array.from({ length: d.version }, (_, i) => ({ version: i + 1, state: i + 1 === d.version ? 'current' : 'superseded' })) })
   }),
   http.put('*/admin/wms/nrw-target', async ({ request }) => {
-    const u = auth(request); if (!u) return unauth(); if (u.role !== 'SA') return sendError('FORBIDDEN', 'Only Super Admin sets the NRW target (SRS-M5-008).')
+    const u = auth(request); if (!u) return unauth(); if (!can(u, ['SA', 'PA'])) return sendError('FORBIDDEN', 'Only Super Admin or Project Admin sets the NRW target (SRS-M5-008, OP-39).')
     const b = await request.json().catch(() => ({})) as any; const v = Number(b.target)
     if (!(v > 0 && v < 100)) return sendError('VALIDATION', 'Target must be between 0 and 100 %.')
     const old = ops().target[b.ulb]; ops().target[b.ulb] = v; audit(u, 'nrw_target_changed', 'nrw_target', `${b.ulb} ${old} % → ${v} %`); persist()
@@ -103,10 +103,10 @@ export const opsHandlers = [
     if (!seesNode(u, dma, w.ulb_id)) return sendError('FORBIDDEN', 'This DMA is outside your scope.')
     const win = ops().mnf_window[w.ulb_id] || { from: 2, to: 4 }; const r = mnf(dma, win)
     if (!r) return HttpResponse.json({ dma: { id: dma, code: w.code, name: w.name }, unavailable: 'No inlet flow meter: MNF cannot be computed for this DMA.' })
-    return HttpResponse.json({ ...r, dma: { id: dma, code: w.code, name: w.name }, can_edit_window: can(u, ['SA', 'UA', 'DE']) })
+    return HttpResponse.json({ ...r, dma: { id: dma, code: w.code, name: w.name }, can_edit_window: can(u, ['SA', 'PA', 'UA', 'DE']) })
   }),
   http.put('*/admin/wms/mnf-window', async ({ request }) => {
-    const u = auth(request); if (!u) return unauth(); if (!can(u, ['SA', 'UA', 'DE'])) return sendError('FORBIDDEN', 'Your role cannot change the night window.')
+    const u = auth(request); if (!u) return unauth(); if (!can(u, ['SA', 'PA', 'UA', 'DE'])) return sendError('FORBIDDEN', 'Your role cannot change the night window.')
     const b = await request.json().catch(() => ({})) as any; const from = Number(b.from), to = Number(b.to)
     if (!(from >= 0 && to <= 6 && to - from >= 1)) return sendError('VALIDATION', 'Night window must be at least 1 hour between 00:00 and 06:00.')
     ops().mnf_window[b.ulb] = { from, to }; audit(u, 'mnf_window_changed', 'setting', `${b.ulb} ${from}:00–${to}:00`); persist(); return HttpResponse.json({ ok: true })
@@ -117,7 +117,7 @@ export const opsHandlers = [
     const q = new URL(request.url).searchParams; const ulb = ulbFor(u, q); const rate = COST_RATE[ulb] ?? null
     const rows = ops().loss.filter(e => e.ulb_id === ulb && seesNode(u, e.dma_id, ulb)).map(e => { const lv = lostVolume(e); return { ...e, lost: lv, cost: rate ? Math.round(lv.m3 * rate) : null, dma_code: dmaWeeks()[e.dma_id]?.code } })
     const byCat = LOSS_TYPES.map(t => ({ type: t, m3: rows.filter(r => r.type === t && r.status === 'closed').reduce((a, r) => a + r.lost.m3, 0), n: rows.filter(r => r.type === t).length }))
-    return HttpResponse.json({ data: rows, rate, by_type: byCat, can_edit: can(u, ['SA', 'UA', 'CR', 'DE']), types: LOSS_TYPES })
+    return HttpResponse.json({ data: rows, rate, by_type: byCat, can_edit: can(u, ['SA', 'PA', 'UA', 'CR', 'DE']), types: LOSS_TYPES })
   }),
   http.get('*/admin/wms/loss-events/:id', ({ request, params }) => {
     const u = auth(request); if (!u) return unauth(); if (u.role === 'VW') return sendError('FORBIDDEN', 'Loss events are hidden for the Viewer role.')
@@ -125,10 +125,10 @@ export const opsHandlers = [
     const rate = COST_RATE[e.ulb_id] ?? null; const lv = lostVolume(e); const w = dmaWeeks()[e.dma_id]
     const t0 = Date.parse(e.detected_at) - 4 * 3600e3; const series = Array.from({ length: 41 }, (_, i) => { const t = t0 + i * 15 * 60e3; const on = t >= Date.parse(e.detected_at) && t < (e.isolated_at ? Date.parse(e.isolated_at) : now())
       return { t: new Date(t).toISOString(), flow: Math.round(180 + Math.sin(i / 6) * 60 + (on ? e.excess_m3h * 4 : 0)), pressure: +(8.5 - (on ? 4.1 : 0) + Math.cos(i / 5) * 0.6).toFixed(1) } })
-    return HttpResponse.json({ ...e, lost: lv, cost: rate ? Math.round(lv.m3 * rate) : null, rate, dma_code: w?.code, dma_name: w?.name, series, can_edit: can(u, ['SA', 'UA', 'CR', 'DE']), types: LOSS_TYPES })
+    return HttpResponse.json({ ...e, lost: lv, cost: rate ? Math.round(lv.m3 * rate) : null, rate, dma_code: w?.code, dma_name: w?.name, series, can_edit: can(u, ['SA', 'PA', 'UA', 'CR', 'DE']), types: LOSS_TYPES })
   }),
   http.post('*/admin/wms/loss-events', async ({ request }) => {
-    const u = auth(request); if (!u) return unauth(); if (!can(u, ['SA', 'UA', 'CR', 'DE'])) return sendError('FORBIDDEN', 'Your role cannot record loss events.')
+    const u = auth(request); if (!u) return unauth(); if (!can(u, ['SA', 'PA', 'UA', 'CR', 'DE'])) return sendError('FORBIDDEN', 'Your role cannot record loss events.')
     const b = await request.json().catch(() => ({})) as any
     if (!b.dma_id || !dmaWeeks()[b.dma_id]) return sendError('VALIDATION', 'Pick a DMA.'); if (!LOSS_TYPES.includes(b.type)) return sendError('VALIDATION', 'Pick a type.')
     if (!seesNode(u, b.dma_id, ulbOf(b.dma_id)!)) return sendError('FORBIDDEN', 'This DMA is outside your scope.')
@@ -139,7 +139,7 @@ export const opsHandlers = [
     st.loss.unshift(e); audit(u, 'loss_event_created', 'loss_event', e.id); persist(); return HttpResponse.json({ loss_event: e }, { status: 201 })
   }),
   http.patch('*/admin/wms/loss-events/:id', async ({ request, params }) => {
-    const u = auth(request); if (!u) return unauth(); if (!can(u, ['SA', 'UA', 'CR', 'DE'])) return sendError('FORBIDDEN', 'Your role cannot change loss events.')
+    const u = auth(request); if (!u) return unauth(); if (!can(u, ['SA', 'PA', 'UA', 'CR', 'DE'])) return sendError('FORBIDDEN', 'Your role cannot change loss events.')
     const e = ops().loss.find(x => x.id === params.id); if (!e) return sendError('NOT_FOUND', 'Loss event not found.'); if (e.status === 'closed') return sendError('CONFLICT', 'Closed events are read-only.')
     const b = await request.json().catch(() => ({})) as any
     if (b.type && b.type !== e.type) { if (!LOSS_TYPES.includes(b.type)) return sendError('VALIDATION', 'Unknown type.'); e.events.push({ at: new Date(now()).toISOString(), what: `Category changed ${e.type} → ${b.type}`, who: `${u.name} (${u.role})` }); e.type = b.type; e.category = typeCategory(b.type) }
@@ -148,7 +148,7 @@ export const opsHandlers = [
     audit(u, 'loss_event_updated', 'loss_event', e.id); persist(); return HttpResponse.json({ loss_event: e })
   }),
   http.post('*/admin/wms/loss-events/:id/close', async ({ request, params }) => {
-    const u = auth(request); if (!u) return unauth(); if (!can(u, ['SA', 'UA', 'CR', 'DE'])) return sendError('FORBIDDEN', 'Your role cannot close loss events.')
+    const u = auth(request); if (!u) return unauth(); if (!can(u, ['SA', 'PA', 'UA', 'CR', 'DE'])) return sendError('FORBIDDEN', 'Your role cannot close loss events.')
     const e = ops().loss.find(x => x.id === params.id); if (!e) return sendError('NOT_FOUND', 'Loss event not found.'); if (e.status === 'closed') return sendError('CONFLICT', 'Already closed.')
     const b = await request.json().catch(() => ({})) as any
     if (!b.note?.trim()) return sendError('VALIDATION', 'Add a closing note (what was repaired).')
@@ -174,19 +174,19 @@ export const opsHandlers = [
     const todayStart = Date.parse('2026-12-08T18:30:00.000Z') + Math.floor((now() - Date.parse('2026-12-08T18:30:00.000Z')) / 86400e3) * 86400e3
     const acked = all.filter(a => a.ack_at && Date.parse(a.ack_at) >= todayStart); const mtta = acked.length ? Math.round(acked.reduce((s, a) => s + (Date.parse(a.ack_at!) - Date.parse(a.raised_at)), 0) / acked.length / 60e3) : null
     return HttpResponse.json({ data: all, ulb_id: ulb, updated_at: new Date(now()).toISOString(), kpi: { p1_open: all.filter(a => a.priority === 'P1' && a.state === 'open').length, p2_open: all.filter(a => a.priority === 'P2' && a.state === 'open').length, acknowledged: all.filter(a => a.state === 'acknowledged').length, mtta_min: mtta, today: all.filter(a => Date.parse(a.raised_at) >= todayStart).length },
-      can_act: can(u, ['SA', 'UA', 'CR']), sms_enabled: getDB().flags.sms_enabled })
+      can_act: can(u, ['SA', 'PA', 'UA', 'CR']), sms_enabled: getDB().flags.sms_enabled })
   }),
   http.get('*/admin/wms/alarms/:id', ({ request, params }) => {
     const u = auth(request); if (!u) return unauth(); const a = ops().alarms.find(x => x.id === params.id); if (!a) return sendError('NOT_FOUND', 'Alarm not found.')
     if (!seesNode(u, a.dma_id, a.ulb_id)) return sendError('FORBIDDEN', 'This alarm is outside your scope.')
     const r = ops().rules.find(x => x.id === a.rule_id); const m = (ops().matrix[a.ulb_id] || []).find(x => x.priority === a.priority)
-    return HttpResponse.json({ ...alarmView(a), rule_detail: r ? { id: r.id, name: r.name, kind: KIND_LABEL[r.kind], limits: limitsText(r), params: r.params, version: r.version } : null, escalation_row: m, can_act: can(u, ['SA', 'UA', 'CR']) })
+    return HttpResponse.json({ ...alarmView(a), rule_detail: r ? { id: r.id, name: r.name, kind: KIND_LABEL[r.kind], limits: limitsText(r), params: r.params, version: r.version } : null, escalation_row: m, can_act: can(u, ['SA', 'PA', 'UA', 'CR']) })
   }),
   http.post('*/admin/wms/alarms/:id/:action', async ({ request, params }) => {
     await delay(200)
     const u = auth(request); if (!u) return unauth(); const a = ops().alarms.find(x => x.id === params.id); if (!a) return sendError('NOT_FOUND', 'Alarm not found.')
     if (!seesNode(u, a.dma_id, a.ulb_id)) return sendError('FORBIDDEN', 'This alarm is outside your scope.')
-    if (!can(u, ['SA', 'UA', 'CR'])) return sendError('FORBIDDEN', u.role === 'FE' ? 'Field Engineers view alarms but cannot acknowledge or close them (AR-06).' : 'Your role cannot acknowledge or close alarms.', { rule: 'AR-06' })
+    if (!can(u, ['SA', 'PA', 'UA', 'CR'])) return sendError('FORBIDDEN', u.role === 'FE' ? 'Field Engineers view alarms but cannot acknowledge or close them (AR-06).' : 'Your role cannot acknowledge or close alarms.', { rule: 'AR-06' })
     const b = await request.json().catch(() => ({})) as any; const who = `${u.name} (${u.role})`; const t = new Date(now()).toISOString()
     if (params.action === 'acknowledge') { if (a.closed_at) return sendError('CONFLICT', 'Alarm already closed.'); if (a.ack_at) return sendError('CONFLICT', `Already acknowledged by ${a.ack_by}.`); a.ack_at = t; a.ack_by = who; a.ack_note = b.note || undefined; audit(u, 'alarm_acknowledged', 'alarm', a.id) }
     else if (params.action === 'close') {
@@ -202,15 +202,15 @@ export const opsHandlers = [
   http.get('*/admin/wms/alarm-rules', ({ request }) => {
     const u = auth(request); if (!u) return unauth(); const q = new URL(request.url).searchParams; const ulb = ulbFor(u, q)
     const rows = ops().rules.filter(r => r.ulb_id === ulb && seesNode(u, r.dma_id, ulb)).map(r => ({ ...r, kind_label: KIND_LABEL[r.kind], limits: limitsText(r) }))
-    return HttpResponse.json({ data: rows, ulb_id: ulb, can_edit: can(u, ['SA', 'DE', 'UA']) })
+    return HttpResponse.json({ data: rows, ulb_id: ulb, can_edit: can(u, ['SA', 'PA', 'DE', 'UA']) })
   }),
   http.get('*/admin/wms/alarm-rules/:id', ({ request, params }) => {
     const u = auth(request); if (!u) return unauth(); const r = ops().rules.find(x => x.id === params.id); if (!r) return sendError('NOT_FOUND', 'Rule not found.')
     if (!seesNode(u, r.dma_id, r.ulb_id)) return sendError('FORBIDDEN', 'This rule is outside your scope.')
-    return HttpResponse.json({ ...r, kind_label: KIND_LABEL[r.kind], limits: limitsText(r), can_edit: can(u, ['SA', 'DE', 'UA']) })
+    return HttpResponse.json({ ...r, kind_label: KIND_LABEL[r.kind], limits: limitsText(r), can_edit: can(u, ['SA', 'PA', 'DE', 'UA']) })
   }),
   http.post('*/admin/wms/alarm-rules', async ({ request }) => {
-    const u = auth(request); if (!u) return unauth(); if (!can(u, ['SA', 'DE', 'UA'])) return sendError('FORBIDDEN', 'Your role cannot create alarm rules.')
+    const u = auth(request); if (!u) return unauth(); if (!can(u, ['SA', 'PA', 'DE', 'UA'])) return sendError('FORBIDDEN', 'Your role cannot create alarm rules.')
     const b = await request.json().catch(() => ({})) as any; if (!b.name?.trim() || !b.tag?.trim()) return sendError('VALIDATION', 'Name and tag are required.')
     const err = validateRule(b.kind, b.params || {}); if (err) return sendError('VALIDATION', err)
     const ulb = b.ulb_id || ulbFor(u, new URLSearchParams()); const id = `AR-${ulb.slice(4).toUpperCase()}-N${String(ops().rules.length + 1).padStart(3, '0')}`
@@ -220,10 +220,10 @@ export const opsHandlers = [
     const j = await res.clone().json(); r.pending_request = j.approval_request.id; persist(); return res
   }),
   http.put('*/admin/wms/alarm-rules/:id', async ({ request, params }) => {
-    const u = auth(request); if (!u) return unauth(); if (!can(u, ['SA', 'DE', 'UA'])) return sendError('FORBIDDEN', 'Your role cannot change alarm rules.')
+    const u = auth(request); if (!u) return unauth(); if (!can(u, ['SA', 'PA', 'DE', 'UA'])) return sendError('FORBIDDEN', 'Your role cannot change alarm rules.')
     const r = ops().rules.find(x => x.id === params.id); if (!r) return sendError('NOT_FOUND', 'Rule not found.'); if (!seesNode(u, r.dma_id, r.ulb_id)) return sendError('FORBIDDEN', 'This rule is outside your scope.')
     if (r.state === 'pending') return sendError('CONFLICT', `A change to this rule is already waiting for approval (${r.pending_request}).`)
-    const b = await request.json().catch(() => ({})) as any; const err = validateRule(r.kind, b.params || {}); if (err) return sendError('VALIDATION', err)
+    const b = await request.json().catch(() => ({})) as any; const err = validateRule(r.kind, { ...r.params, ...(b.params || {}) }); if (err) return sendError('VALIDATION', err)
     const before = { ...r, params: { ...r.params } }; const after = { ...r, params: { ...r.params, ...b.params } }
     const diff = Object.keys(after.params).filter(k => String(after.params[k]) !== String(before.params[k])).map(k => ({ field: k, before: String(before.params[k] ?? '—'), after: String(after.params[k]) }))
     if (b.priority && b.priority !== r.priority) diff.push({ field: 'priority', before: r.priority, after: b.priority }); if (b.schedule && b.schedule !== r.schedule) diff.push({ field: 'schedule', before: r.schedule, after: b.schedule })
@@ -234,11 +234,11 @@ export const opsHandlers = [
   // ------------------------------------------------------------------ escalation matrix + delivery log
   http.get('*/admin/wms/escalation-matrix', ({ request }) => {
     const u = auth(request); if (!u) return unauth(); const ulb = ulbFor(u, new URL(request.url).searchParams)
-    return HttpResponse.json({ ulb_id: ulb, data: ops().matrix[ulb], sms_enabled: getDB().flags.sms_enabled, can_edit: u.role === 'SA' || (u.role === 'UA' && scopeIds(u).has(ulb)) })
+    return HttpResponse.json({ ulb_id: ulb, data: ops().matrix[ulb], sms_enabled: getDB().flags.sms_enabled, can_edit: can(u, ['SA', 'PA']) || (u.role === 'UA' && scopeIds(u).has(ulb)) })
   }),
   http.put('*/admin/wms/escalation-matrix', async ({ request }) => {
     const u = auth(request); if (!u) return unauth(); const b = await request.json().catch(() => ({})) as any; const ulb = b.ulb_id
-    if (!(u.role === 'SA' || (u.role === 'UA' && scopeIds(u).has(ulb)))) return sendError('FORBIDDEN', 'Super Admin edits all ULBs; ULB Admin edits their own ULB only (W-29).')
+    if (!(can(u, ['SA', 'PA']) || (u.role === 'UA' && scopeIds(u).has(ulb)))) return sendError('FORBIDDEN', 'Super Admin and Project Admin edit all ULBs; ULB Admin edits their own ULB only (W-29).')
     for (const row of b.data || []) { let last = -1; for (const l of row.levels) { if (!(l.after_min >= 0) || l.after_min <= last) return sendError('VALIDATION', `${row.priority}: each level must come later than the one before.`); last = l.after_min } if (!row.channels?.length) return sendError('VALIDATION', `${row.priority}: pick at least one channel.`) }
     ops().matrix[ulb] = b.data; audit(u, 'escalation_matrix_changed', 'setting', ulb); persist(); return HttpResponse.json({ ok: true })
   }),

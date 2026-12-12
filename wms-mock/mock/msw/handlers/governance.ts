@@ -14,23 +14,55 @@ export const ON_REJECT: Record<string, (a: ApprovalRequest) => void> = {}
 export function makerChecker(u: StaffUser, kind: string, title: string, entity: string, entity_id: string, scope_id: string, diff: ApprovalRequest['diff'], payload?: any) {
   const db = getDB()
   const id = 'APR-2026-' + String(413 + db.approvals.filter(a => a.id.startsWith('APR-2026-')).length).padStart(4, '0')
-  const req: ApprovalRequest = { id, kind, title, entity, entity_id, maker_id: u.id, maker_name: u.name, status: 'pending', created_at: new Date(now()).toISOString(), expires_at: new Date(now() + 72 * 3600000).toISOString(), type_label: kind[0].toUpperCase() + kind.slice(1).replace(/_/g, ' '), scope_id, diff, payload }
+  const req: ApprovalRequest = { id, kind, title, entity, entity_id, maker_id: u.id, maker_name: u.name, status: 'pending', created_at: new Date(now()).toISOString(), expires_at: new Date(now() + (db.flags.approval_expiry_h || 72) * 3600000).toISOString(), expiry_set_by: `default ${db.flags.approval_expiry_h || 72} h`, type_label: kind[0].toUpperCase() + kind.slice(1).replace(/_/g, ' '), scope_id, diff, payload }
   db.approvals.unshift(req)
   db.notifications.unshift({ id: 'NTF-' + Date.now(), at: req.created_at, title: 'Approval needed', body: `${title} · by ${u.name}`, kind: 'approval', read: false, link: '/approvals', scope_id })
   audit(u, 'submit_for_approval', entity, `${id} ${title}`); persist()
   return HttpResponse.json({ approval_request: { id, status: 'pending' }, message: 'Saved. Waiting for approval by a second person.' }, { status: 202 })
 }
 
+/** Pending requests past their expiry become "expired" (checked whenever requests are read or acted on). */
+export function expireDue() { const t = now(); let n = 0; for (const a of getDB().approvals) if (a.status === 'pending' && a.expires_at && Date.parse(a.expires_at) <= t) { a.status = 'expired'; n++ } if (n) persist() }
+const ADMIN = ['SA', 'PA']
+
 export const governanceHandlers = [
+  http.get('*/admin/approval-settings', ({ request }) => {
+    const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
+    return HttpResponse.json({ expiry_hours: getDB().flags.approval_expiry_h || 72, can_edit: ADMIN.includes(u.role) })
+  }),
+  http.put('*/admin/approval-settings', async ({ request }) => {
+    const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
+    if (!ADMIN.includes(u.role)) return sendError('FORBIDDEN', 'Only Super Admin and Project Admin set the approval expiry.')
+    const { expiry_hours } = (await request.json().catch(() => ({}))) as { expiry_hours?: number }; const h = Number(expiry_hours)
+    if (!Number.isInteger(h) || h < 1 || h > 720) return sendError('VALIDATION', 'Default expiry must be a whole number of hours from 1 to 720 (30 days).', { field: 'expiry_hours' })
+    const db = getDB(); const old = db.flags.approval_expiry_h || 72; db.flags.approval_expiry_h = h; audit(u, 'approval_expiry_default', 'setting', `${old} h → ${h} h`); persist()
+    return HttpResponse.json({ expiry_hours: h })
+  }),
+  /** Custom expiry for one pending request: a duration from now, or a date and time. Maker, Super Admin or Project Admin. */
+  http.put('*/admin/approval-requests/:id/expiry', async ({ request, params }) => {
+    const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
+    expireDue(); const a = getDB().approvals.find(x => x.id === params.id); if (!a) return sendError('NOT_FOUND', 'Approval request not found.')
+    if (!visible(u, a.scope_id)) return sendError('FORBIDDEN', 'This request is outside your scope.')
+    if (a.maker_id !== u.id && !ADMIN.includes(u.role)) return sendError('FORBIDDEN', 'Only the maker, Super Admin or Project Admin can change the expiry.')
+    if (a.status !== 'pending') return sendError('CONFLICT', `This request is ${a.status}; its expiry cannot change.`)
+    const b = (await request.json().catch(() => ({}))) as { hours?: number; until?: string }
+    const at = b.until ? Date.parse(b.until) : now() + Number(b.hours) * 3600e3
+    if (!isFinite(at)) return sendError('VALIDATION', 'Give a duration in hours or a date and time.')
+    if (at <= now() + 5 * 60e3) return sendError('VALIDATION', 'The expiry must be in the future.')
+    if (at > now() + 30 * 86400e3) return sendError('VALIDATION', 'The expiry can be at most 30 days ahead.')
+    const before = a.expires_at; a.expires_at = new Date(at).toISOString(); a.expiry_set_by = `${u.name} (${b.until ? 'custom date' : `custom ${b.hours} h`})`
+    audit(u, 'approval_expiry_changed', 'approval_request', `${a.id} ${before} → ${a.expires_at}`); persist()
+    return HttpResponse.json({ approval_request: a })
+  }),
   http.get('*/admin/approval-requests', ({ request }) => {
     const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
-    const url = new URL(request.url); const st = url.searchParams.get('status')
+    expireDue(); const url = new URL(request.url); const st = url.searchParams.get('status')
     const rows = getDB().approvals.filter(a => visible(u, a.scope_id) && (!st || st === 'all' || a.status === st))
     return HttpResponse.json(paginate(rows, url))
   }),
   http.get('*/admin/me/pending-approvals', ({ request }) => {
     const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
-    const rows = getDB().approvals.filter(a => a.status === 'pending' && visible(u, a.scope_id) && a.maker_id !== u.id && ['SA', 'PA', 'UA'].includes(u.role))
+    expireDue(); const rows = getDB().approvals.filter(a => a.status === 'pending' && visible(u, a.scope_id) && a.maker_id !== u.id && ['SA', 'PA', 'UA'].includes(u.role))
     return HttpResponse.json({ count: rows.length, data: rows })
   }),
   http.post('*/admin/approval-requests/:id/:action', async ({ request, params }) => {
@@ -40,6 +72,7 @@ export const governanceHandlers = [
     if (!visible(u, a.scope_id)) return sendError('FORBIDDEN', 'This request is outside your scope.')
     if (!['SA', 'PA', 'UA'].includes(u.role)) return sendError('FORBIDDEN', 'Your role cannot approve changes.')
     if (a.maker_id === u.id) return sendError('FORBIDDEN', 'You cannot approve or reject your own change (maker-checker).', { rule: 'no_self_approval' })
+    expireDue(); if (a.status === 'expired') return sendError('CONFLICT', `This request expired on ${new Date(a.expires_at!).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).replace(/\//g, '-')} IST without a decision. Ask the maker to raise it again.`, { reason: 'expired' })
     if (a.status === 'stale') return sendError('CONFLICT', 'This request is stale: the record changed after it was raised. Ask the maker to raise it again.', { reason: 'stale_version' })
     if (a.status !== 'pending') return sendError('CONFLICT', `Already ${a.status}.`)
     const { comment = '' } = (await request.json().catch(() => ({}))) as { comment?: string }

@@ -4,19 +4,19 @@ import { buildDemoUsers, buildStaff, StaffUser, ROLES, CONSUMER_LOGINS } from '.
 import { safeStorage } from './storage'
 
 export const SEED_CLOCK = Date.UTC(2026, 11, 9, 13, 0, 0) // 09-12-2026 18:30 IST: the "now" of the v1.2 mock data
-export const SEED_VERSION = 's3'
+export const SEED_VERSION = 's4'
 const KEY = 'wms-mock-db-' + SEED_VERSION
 
 export interface ApprovalRequest {
   id: string; kind: string; title: string; entity: string; entity_id: string; maker_id: string; maker_name: string
-  status: 'pending' | 'approved' | 'rejected' | 'stale'; created_at: string; expires_at?: string; type_label?: string; decided_at?: string; checker_id?: string; payload?: any
+  status: 'pending' | 'approved' | 'rejected' | 'stale' | 'expired'; expiry_set_by?: string; created_at: string; expires_at?: string; type_label?: string; decided_at?: string; checker_id?: string; payload?: any
   comment?: string; scope_id: string; diff: { field: string; before: string; after: string }[]
 }
 export interface AuditEntry { id: string; at: string; actor: string; role: string; action: string; entity: string; detail: string; ip: string; request_id: string }
 export interface Notification { id: string; at: string; title: string; body: string; kind: 'alarm' | 'approval' | 'system' | 'complaint'; read: boolean; link?: string; scope_id: string }
 export interface DemoFlags {
   sms_enabled: boolean; clock_offset_min: number; offline: boolean; force: Record<string, boolean>
-  expansion: Record<string, boolean>; idle_timeout_s: number; failed_logins: Record<string, { count: number; locked_until?: number }>
+  expansion: Record<string, boolean>; idle_timeout_s: number; approval_expiry_h?: number; failed_logins: Record<string, { count: number; locked_until?: number }>
 }
 export interface DB {
   version: 1; org: OrgNode[]; users: StaffUser[]; roles: typeof ROLES; consumers_login: typeof CONSUMER_LOGINS
@@ -25,6 +25,12 @@ export interface DB {
 }
 
 function seed(): DB {
+  const db = seed0()
+  // Requests without an explicit expiry get the default 72 h (OP-14, decided 12-12-2026).
+  db.approvals.forEach(a => { if (!a.expires_at) a.expires_at = new Date(Date.parse(a.created_at) + 72 * 3600e3).toISOString() })
+  return db
+}
+function seed0(): DB {
   const org = buildOrg()
   const pilot = org.filter(n => n.kind === 'ulb' && n.status === 'live').map(n => n.id)
   const users = [...buildDemoUsers(Date.now()), ...buildStaff(pilot)]
@@ -32,10 +38,10 @@ function seed(): DB {
   return {
     version: 1, org, users, roles: ROLES, consumers_login: CONSUMER_LOGINS,
     approvals: [
-      { id: 'APR-UMP-0231', kind: 'custom_role', type_label: 'Custom role', title: 'Night shift operator v1', entity: 'role', entity_id: 'ROLE-NSO-1', maker_id: 'usr_ext_anil', maker_name: 'Anil Kumar', status: 'pending', created_at: '2026-11-30T13:50:00.000Z', expires_at: '2026-12-07T13:50:00.000Z', scope_id: 'prj_ump', diff: [{ field: 'base_role', before: '—', after: 'Control Room Operator' }, { field: 'alarms.acknowledge', before: '—', after: 'Allowed 22:00–06:00' }] },
-      { id: 'APR-UMP-0230', kind: 'user_creation', type_label: 'User creation', title: 'Invite amit.v@umpesl.in', entity: 'user', entity_id: 'INV-0412', maker_id: 'usr_ext_neha', maker_name: 'Neha Jain', status: 'pending', created_at: '2026-11-30T11:35:00.000Z', expires_at: '2026-12-03T11:35:00.000Z', scope_id: 'ulb_jhs', diff: [{ field: 'role', before: '—', after: 'Field Engineer' }, { field: 'scope', before: '—', after: 'Jhansi / DMA-03' }] },
-      { id: 'APR-UMP-0229', kind: 'alarm_limit', type_label: 'Alarm-limit change', title: 'Alarm limit CPP-07', entity: 'alarm_rule', entity_id: 'AR-JHS-CPP07', maker_id: 'usr_ua_jhs', maker_name: 'Sanjay Tiwari', status: 'pending', created_at: '2026-11-30T11:10:00.000Z', expires_at: '2026-12-02T11:10:00.000Z', scope_id: 'ulb_jhs', diff: [{ field: 'low_limit', before: '21 m', after: '18 m' }] },
-      { id: 'APR-UMP-0228', kind: 'ownership_mode', type_label: 'Ownership mode', title: 'Ownership mode → UMPESL-run', entity: 'tenant', entity_id: 'prj_ump', maker_id: 'usr_sa', maker_name: 'Ravi Sharma (SA)', status: 'pending', created_at: '2026-11-29T05:32:00.000Z', expires_at: '2026-12-06T05:32:00.000Z', scope_id: 'prj_ump', diff: [{ field: 'ownership_mode', before: 'Client-owned', after: 'UMPESL-run' }] },
+      { id: 'APR-UMP-0231', kind: 'custom_role', type_label: 'Custom role', title: 'Night shift operator v1', entity: 'role', entity_id: 'ROLE-NSO-1', maker_id: 'usr_ext_anil', maker_name: 'Anil Kumar', status: 'pending', created_at: '2026-11-30T13:50:00.000Z', expires_at: '2026-12-14T13:50:00.000Z', expiry_set_by: 'Anil Kumar (custom date)', scope_id: 'prj_ump', diff: [{ field: 'base_role', before: '—', after: 'Control Room Operator' }, { field: 'alarms.acknowledge', before: '—', after: 'Allowed 22:00–06:00' }] },
+      { id: 'APR-UMP-0230', kind: 'user_creation', type_label: 'User creation', title: 'Invite amit.v@umpesl.in', entity: 'user', entity_id: 'INV-0412', maker_id: 'usr_ext_neha', maker_name: 'Neha Jain', status: 'pending', created_at: '2026-11-30T11:35:00.000Z', expires_at: '2026-12-12T11:35:00.000Z', expiry_set_by: 'Neha Jain (custom date)', scope_id: 'ulb_jhs', diff: [{ field: 'role', before: '—', after: 'Field Engineer' }, { field: 'scope', before: '—', after: 'Jhansi / DMA-03' }] },
+      { id: 'APR-UMP-0229', kind: 'alarm_limit', type_label: 'Alarm-limit change', title: 'Alarm limit CPP-07', entity: 'alarm_rule', entity_id: 'AR-JHS-CPP07', maker_id: 'usr_ua_jhs', maker_name: 'Sanjay Tiwari', status: 'pending', created_at: '2026-11-30T11:10:00.000Z', expires_at: '2026-12-11T11:10:00.000Z', expiry_set_by: 'Sanjay Tiwari (custom date)', scope_id: 'ulb_jhs', diff: [{ field: 'low_limit', before: '21 m', after: '18 m' }] },
+      { id: 'APR-UMP-0228', kind: 'ownership_mode', type_label: 'Ownership mode', title: 'Ownership mode → UMPESL-run', entity: 'tenant', entity_id: 'prj_ump', maker_id: 'usr_sa', maker_name: 'Ravi Sharma (SA)', status: 'pending', created_at: '2026-11-29T05:32:00.000Z', expires_at: '2026-12-13T05:32:00.000Z', expiry_set_by: 'Ravi Sharma (custom date)', scope_id: 'prj_ump', diff: [{ field: 'ownership_mode', before: 'Client-owned', after: 'UMPESL-run' }] },
       { id: 'APR-2026-0412', kind: 'alarm_rule', title: 'Alarm rule: DMA-03 pressure low (P1) threshold 3.0 → 2.5 m', entity: 'alarm_rule', entity_id: 'AR-JHS-014', maker_id: 'usr_ua_jhs', maker_name: 'Sanjay Tiwari', status: 'pending', created_at: t(2, 10), scope_id: 'ulb_jhs', diff: [{ field: 'threshold_low', before: '3.0 m', after: '2.5 m' }, { field: 'delay_s', before: '120', after: '180' }] },
       { id: 'APR-2026-0409', kind: 'tariff', title: 'Tariff: Domestic slab 2 rate ₹ 6.50 → ₹ 7.00 /kL (Jhansi)', entity: 'tariff', entity_id: 'TRF-JHS-DOM', maker_id: 'usr_ua_jhs', maker_name: 'Sanjay Tiwari', status: 'pending', created_at: t(5), scope_id: 'ulb_jhs', diff: [{ field: 'slab_2_rate', before: '₹ 6.50', after: '₹ 7.00' }] },
       { id: 'APR-2026-0407', kind: 'user_role', title: 'Role change: Rakesh Yadav FE → CR (Jhansi)', entity: 'user', entity_id: 'usr_fe_jhs', maker_id: 'usr_pa', maker_name: 'Neha Agarwal', status: 'pending', created_at: t(20), scope_id: 'ulb_jhs', diff: [{ field: 'role', before: 'Field Engineer', after: 'Control Room Operator' }] },
@@ -50,7 +56,7 @@ function seed(): DB {
       { id: 'NTF-4', at: t(9), title: 'Meter data received', body: 'Ripple push 06:00 · 10,212 of 10,400 meters', kind: 'system', read: true, scope_id: 'ulb_jhs' },
       { id: 'NTF-5', at: t(4), title: 'Upload needs approval', body: 'Consumer master 412 rows · Bareilly', kind: 'approval', read: false, link: '/approvals', scope_id: 'ulb_brl' },
     ],
-    flags: { sms_enabled: false, clock_offset_min: 0, offline: false, force: {}, expansion: { ulb_jhs: true, ulb_lkp: true, ulb_brl: false, ulb_fkb: false, ulb_etw: false }, idle_timeout_s: 600, failed_logins: { 'locked@demo.umpesl.in': { count: 5, locked_until: Date.now() + 15 * 60_000 } } },
+    flags: { sms_enabled: false, clock_offset_min: 0, offline: false, force: {}, expansion: { ulb_jhs: true, ulb_lkp: true, ulb_brl: false, ulb_fkb: false, ulb_etw: false }, idle_timeout_s: 600, approval_expiry_h: 72, failed_logins: { 'locked@demo.umpesl.in': { count: 5, locked_until: Date.now() + 15 * 60_000 } } },
     records: {},
   }
 }

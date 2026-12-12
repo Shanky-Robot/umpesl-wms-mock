@@ -31,13 +31,16 @@ function seed(): Project[] {
 }
 export function projects(): Project[] { const db = getDB(); if (!db.records.projects) { db.records.projects = { list: seed() } as any; persist() } return (db.records.projects as any).list }
 const canManage = (role: string) => role === 'SA' || role === 'PA'
+/** Platform admin (SA) sees every Project; a Project Admin only the Projects they are assigned to (decided 12-12-2026, OP-39). */
+const mine = (u: { role: string; scope: string[] }, p: Project) => u.role === 'SA' || u.scope.includes(p.id)
+const paSet = (ps: Project['people']) => ps.filter(x => x.role === 'PA').map(x => x.email.toLowerCase()).sort().join(',')
 const strip = (p: Project, role: string) => role === 'SA' ? p : { ...p, budget_inr: null }
 
 export const tenancyHandlers = [
   http.get('*/admin/tenancy/tenants', ({ request }) => {
     const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
     if (!canManage(u.role)) return sendError('FORBIDDEN', 'Only Super Admin and Project Admin manage Projects.')
-    return HttpResponse.json({ data: projects().map(p => strip(p, u.role)), budget_visible: u.role === 'SA' })
+    return HttpResponse.json({ data: projects().filter(p => mine(u, p)).map(p => strip(p, u.role)), budget_visible: u.role === 'SA', platform_admin: u.role === 'SA' })
   }),
   http.post('*/admin/tenancy/tenants/drafts', async ({ request }) => {
     const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
@@ -52,6 +55,7 @@ export const tenancyHandlers = [
     const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
     if (!canManage(u.role)) return sendError('FORBIDDEN', 'Only Super Admin and Project Admin manage Projects.')
     const p = projects().find(x => x.id === params.id); if (!p) return sendError('NOT_FOUND', 'Draft not found.')
+    if (!mine(u, p)) return sendError('FORBIDDEN', 'You are not assigned to this Project.')
     return HttpResponse.json({ project: strip(p, u.role), budget_visible: u.role === 'SA' })
   }),
   http.put('*/admin/tenancy/tenants/drafts/:id/steps/:n', async ({ request, params }) => {
@@ -59,6 +63,7 @@ export const tenancyHandlers = [
     const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
     if (!canManage(u.role)) return sendError('FORBIDDEN', 'Only Super Admin and Project Admin manage Projects.')
     const p = projects().find(x => x.id === params.id); if (!p) return sendError('NOT_FOUND', 'Draft not found.')
+    if (!mine(u, p)) return sendError('FORBIDDEN', 'You are not assigned to this Project.')
     if (p.status === 'live') return sendError('CONFLICT', 'This Project is live. Change it from Settings, not the set-up wizard.')
     const b = (await request.json()) as Partial<Project>
     const n = Number(params.n)
@@ -69,6 +74,7 @@ export const tenancyHandlers = [
       if (b.start && b.end && b.end < b.start) return sendError('VALIDATION', 'End date must be after the start date.', { field: 'end' })
       if (u.role !== 'SA') delete b.budget_inr
     }
+    if (b.people && u.role !== 'SA' && paSet(b.people) !== paSet(p.people)) return sendError('FORBIDDEN', 'Only the Platform Admin (Super Admin) adds or removes Project Admins.', { field: 'people' })
     if (n === 2 && b.levels?.some(l => !l.en.trim())) return sendError('VALIDATION', 'Every level needs an English label.', { field: 'levels' })
     Object.assign(p, b); p.step = Math.max(p.step, Math.min(9, n + 1)); if (p.status === 'draft' && n >= 1) p.status = 'setup'
     audit(u, 'save_step', 'project', `${p.code} step ${n}`); persist()
@@ -78,6 +84,7 @@ export const tenancyHandlers = [
     await delay(500)
     const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
     const p = projects().find(x => x.id === params.id); if (!p) return sendError('NOT_FOUND', 'Project not found.')
+    if (!canManage(u.role) || !mine(u, p)) return sendError('FORBIDDEN', 'You are not assigned to this Project.')
     const c = p.checks.find(x => x.key === params.key); if (!c) return sendError('NOT_FOUND', 'Check not found.')
     c.state = 'passed'; c.note = c.key === 'meters' ? 'Uploaded · 38,410 meters matched' : 'Re-checked after fix · passed'
     audit(u, 'data_gate', 'project', `${p.code} ${c.label} passed`); persist()

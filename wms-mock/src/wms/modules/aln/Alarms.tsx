@@ -27,7 +27,7 @@ export function AlarmConsole({ screen }: { screen: Screen }) {
   const openN = data.data.filter((a: any) => a.state === 'open').length
   return <Page id={screen.id} title="Alarm console" sub={`${openN} open · updated ${fmtTime(data.updated_at)} IST · refreshes every 15 s`}
     actions={<><Button size="small" variant="secondary" onClick={() => nav('/alarms/web-m6-03')}>Rules</Button></>}
-    banner={data.can_act ? undefined : <div className="ban info" style={{ margin: '12px 24px 0' }}>View only: Super Admin, ULB Admin and Control Room operators acknowledge and close alarms{` (AR-06)`}.</div>}>
+    banner={data.can_act ? undefined : <div className="ban info" style={{ margin: '12px 24px 0' }}>View only: Super Admin, Project Admin, ULB Admin and Control Room operators acknowledge and close alarms{` (AR-06)`}.</div>}>
     <div className="kpis">
       <Kpi label="P1 open" value={data.kpi.p1_open} sub="critical, not acknowledged" /><Kpi label="P2 open" value={data.kpi.p2_open} />
       <Kpi label="Acknowledged" value={data.kpi.acknowledged} sub="condition still present" /><Kpi label="Mean time to acknowledge" value={data.kpi.mtta_min === null ? '—' : <>{data.kpi.mtta_min} <u>min</u></>} sub={`today · ${data.kpi.today} raised`} />
@@ -126,7 +126,7 @@ export function RuleEditor({ screen }: { screen: Screen }) {
     actions={<><Button size="small" variant="secondary" onClick={() => nav('/alarms/web-m6-03')}>Cancel</Button>{edit && <Button size="small" onClick={submit}>Submit for approval</Button>}</>}>
     {!isNew && r.state === 'pending' && <div className="ban warn" style={{ marginBottom: 12 }}>A change is waiting for approval ({r.pending_request}). <button className="lnk" onClick={() => nav('/approvals')}>Open Approval inbox</button></div>}
     {!isNew && r.state === 'stale' && <div className="ban warn" style={{ marginBottom: 12 }}>The last change request ({r.pending_request}) went stale because the rule changed after it was raised. Version {r.version} stays in force.</div>}
-    {!edit && r.state === 'active' && <div className="ban info" style={{ marginBottom: 12 }}>View only for your role. SA, DE and UA change rules (maker); a second person approves.</div>}
+    {!edit && r.state === 'active' && <div className="ban info" style={{ marginBottom: 12 }}>View only for your role. SA, PA, DE and UA change rules (maker); a second person approves.</div>}
     <div className="g2">
       <div className="card" style={{ padding: 16 }}><fieldset disabled={!edit} style={{ border: 0, padding: 0, margin: 0 }}><h3 className="h">Rule</h3><div className="frm2">
         <label className="fld"><span>Kind</span><select className="inp" value={r.kind} disabled={!isNew} onChange={e => setR({ ...r, kind: e.target.value, params: { ...DEF[e.target.value] } })}>{KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
@@ -162,7 +162,7 @@ export function EscalationMatrix({ screen }: { screen: Screen }) {
   const set = (i: number, j: number, k: string, v: any) => { const n = structuredClone(m); if (v === '') n[i].levels.splice(j) ; else n[i].levels[j] = { ...(n[i].levels[j] || { role: 'UA', after_min: 60 }), [k]: v }; setM(n) }
   const save = async () => { setErr(''); try { await api('/admin/wms/escalation-matrix', { method: 'PUT', body: { ulb_id: data.ulb_id, data: m } }); toast.success('Escalation saved', { description: 'Applies to alarms raised from now; audit logged.' }); reload() } catch (e: any) { setErr(e.message) } }
   return <Page id={screen.id} title="Escalation and notifications" sub={data.ulb_id === 'ulb_jhs' ? 'Jhansi' : data.ulb_id} actions={data.can_edit && <Button size="small" onClick={save}>Save</Button>}>
-    {!data.can_edit && <div className="ban info" style={{ marginBottom: 12 }}>View only. Super Admin edits all ULBs; ULB Admin edits their own ULB (W-29).</div>}
+    {!data.can_edit && <div className="ban info" style={{ marginBottom: 12 }}>View only. Super Admin and Project Admin edit all ULBs; ULB Admin edits their own ULB (W-29).</div>}
     <fieldset disabled={!data.can_edit} style={{ border: 0, padding: 0, margin: 0 }}><table className="t"><thead><tr><th>Priority</th><th>Level 1 (0 min)</th><th>Level 2</th><th>Level 3</th><th>Channels</th></tr></thead><tbody>
       {m.map((row, i) => <tr key={row.priority}><td><Pri p={row.priority} /></td><td>{ROLES.find(r => r[0] === row.levels[0].role)?.[1]}</td>
         {[1, 2].map(j => <td key={j}>{j <= row.levels.length ? <span style={{ display: 'flex', gap: 4, alignItems: 'center' }}><select className="inp" aria-label={`${row.priority} level ${j + 1} role`} value={row.levels[j]?.role || ''} onChange={e => set(i, j, 'role', e.target.value)}><option value="">—</option>{ROLES.slice(1).map(r => <option key={r[0]} value={r[0]}>{r[0]}</option>)}</select>

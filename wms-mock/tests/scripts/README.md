@@ -10,4 +10,5 @@ They expect Playwright at `/opt/node22/lib/node_modules/playwright` and Chrome a
 - `step4.cjs` – manual reading → approval, exceptions, tariff approval → publish, bill run, payments.
 - `file.cjs` – the single-file build opened from file:// (sign-in, GIS map, alarm console, NRW overview).
 - `step5.cjs` – GIS map: layers, trace, isolation, modelled pressure, peak scenario.
+- `decisions.cjs` – decisions of 12-12-2026: approval expiry (default, custom duration or date, expired → 409), PA publishes, Platform Admin vs Project Admin.
 - `step6.cjs` – water balance, MNF, loss events, tanks, alarms (AR-06, close rule), rule maker-checker, escalation, calibration, Viewer NRW hiding, Bareilly isolation.

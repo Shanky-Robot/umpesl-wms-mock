@@ -35,7 +35,7 @@ export function DataTable<T extends Record<string, any>>({ columns, rows, onRow,
 const COLORS: Record<string, 'green' | 'red' | 'orange' | 'blue' | 'grey' | 'purple'> = {
   active: 'green', approved: 'green', passed: 'green', live: 'green', ok: 'green', paid: 'green', resolved: 'green', closed: 'grey', cleared: 'green',
   pending: 'orange', invited: 'blue', 'waiting for others': 'blue', acknowledged: 'blue', open: 'red', rejected: 'red', failed: 'red', locked: 'red', suspended: 'red', critical: 'red',
-  stale: 'grey', expired_invite: 'grey', 'invitation expired': 'grey', deactivated: 'grey', onboarding: 'purple', draft: 'grey', unpaid: 'red', 'part-paid': 'orange', estimated: 'purple',
+  stale: 'grey', expired: 'grey', expired_invite: 'grey', 'invitation expired': 'grey', deactivated: 'grey', onboarding: 'purple', draft: 'grey', unpaid: 'red', 'part-paid': 'orange', estimated: 'purple',
 }
 /** Status never by colour alone: always a text label (TP-33). */
 export function Status({ v, label }: { v: string; label?: string }) { return <Badge size="2xsmall" color={COLORS[v.toLowerCase()] || 'grey'}>{label || v[0].toUpperCase() + v.slice(1).replace(/_/g, ' ')}</Badge> }

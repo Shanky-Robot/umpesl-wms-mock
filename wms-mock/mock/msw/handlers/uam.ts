@@ -17,6 +17,8 @@ export const uamHandlers = [
     const db = getDB()
     if (db.users.some(x => x.email.toLowerCase() === b.email.toLowerCase())) return sendError('CONFLICT', 'A user with this email already exists.', { field: 'email' })
     if (db.users.some(x => x.mobile === b.mobile.replace(/\D/g, '').slice(-10))) return sendError('CONFLICT', 'This mobile number is already used on the platform.', { field: 'mobile' })
+    if (b.role === 'PA' && u.role !== 'SA') return sendError('FORBIDDEN', 'Only the Platform Admin (Super Admin) adds Project Admins.', { field: 'role' })
+    if (b.role === 'SA') return sendError('FORBIDDEN', 'Platform Admins are not invited from a Project.', { field: 'role' })
     if (u.role === 'UA' && !['CR', 'FE', 'VW'].includes(b.role)) return sendError('FORBIDDEN', 'ULB Admin can choose only CR, FE, VW.', { field: 'role' })
     if (!b.scope?.length || !b.scope.every(s => inScope(u, s) || u.scope.includes('prj_ump'))) return sendError('VALIDATION', 'Pick a scope inside your own scope.', { field: 'scope' })
     const id = 'usr_' + Date.now().toString(36)
@@ -32,10 +34,12 @@ export const uamHandlers = [
     const db = getDB(); const t = db.users.find(x => x.id === params.id); if (!t) return sendError('NOT_FOUND', 'User not found.')
     if (!t.scope.some(s => scopeIds(u).has(s)) && !u.scope.includes('prj_ump')) return sendError('FORBIDDEN', 'This user is outside your scope.')
     if (t.id === u.id) return sendError('FORBIDDEN', 'You cannot change your own account here.')
+    if (u.role !== 'SA' && ['SA', 'PA'].includes(t.role)) return sendError('FORBIDDEN', 'Only the Platform Admin (Super Admin) changes or removes Project Admins.')
     const a = String(params.action)
     if (a === 'suspend') t.status = 'suspended'; else if (a === 'reactivate') t.status = 'active'; else if (a === 'unlock') { delete db.flags.failed_logins[t.email]; t.status = 'active' }
     else if (a === 'resend') t.status = 'invited'; else if (a === 'reset-2fa') { /* next sign-in enrols again */ } else if (a === 'role') {
       const { role } = (await request.json()) as { role: string }
+      if (role === 'PA' && u.role !== 'SA') return sendError('FORBIDDEN', 'Only the Platform Admin (Super Admin) makes someone a Project Admin.')
       return makerChecker(u, 'user_role', `Role change: ${t.name} ${t.role} → ${role}`, 'user', t.id, t.scope[0], [{ field: 'role', before: t.role, after: role }])
     } else return sendError('VALIDATION', 'Unknown action.')
     audit(u, a, 'user', `${t.name} (${t.email})`); persist()

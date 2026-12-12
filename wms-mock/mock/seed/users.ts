@@ -5,8 +5,8 @@ import { fakerEN_IN as faker } from '@faker-js/faker'
 export type RoleCode = 'SA' | 'PA' | 'MG' | 'DE' | 'UA' | 'CR' | 'FE' | 'VW' | 'SUP' | 'CO' | 'PUB'
 export interface RoleDef { code: RoleCode; name: string; levels: string[]; personal_data: boolean; two_factor: boolean; nrw: boolean; description: string }
 export const ROLES: RoleDef[] = [
-  { code: 'SA', name: 'Super Admin', levels: ['project'], personal_data: true, two_factor: true, nrw: true, description: 'Whole project; platform set-up, onboarding, all settings.' },
-  { code: 'PA', name: 'Project Admin', levels: ['project'], personal_data: true, two_factor: true, nrw: true, description: 'Project-wide administration; users, roles, approvals.' },
+  { code: 'SA', name: 'Super Admin (Platform Admin)', levels: ['project'], personal_data: true, two_factor: true, nrw: true, description: 'All Projects on the platform; creates Projects and adds or removes Project Admins.' },
+  { code: 'PA', name: 'Project Admin', levels: ['project'], personal_data: true, two_factor: true, nrw: true, description: 'Everything inside their own Project(s); cannot add or remove Project Admins or see other Projects.' },
   { code: 'MG', name: 'Management / Executive', levels: ['project', 'circle'], personal_data: false, two_factor: true, nrw: true, description: 'All ULBs, read-only dashboards and reports.' },
   { code: 'DE', name: 'Design Engineer', levels: ['ulb'], personal_data: false, two_factor: true, nrw: true, description: 'GIS, hydraulic model, diagrams and water balance.' },
   { code: 'UA', name: 'ULB Admin', levels: ['ulb'], personal_data: true, two_factor: true, nrw: true, description: 'Own ULB: users, consumers, meters, billing, settings.' },

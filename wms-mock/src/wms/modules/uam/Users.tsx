@@ -49,7 +49,7 @@ export function Users({ screen }: { screen: Screen }) {
 }
 export function InviteDrawer({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: () => void }) {
   const { user, scope } = useSession(); const [f, setF] = useState({ email: '', name: '', mobile: '', role: 'FE', scope: '', valid_days: 3 }); const [err, setErr] = useState<any>(null); const [busy, setBusy] = useState(false)
-  const roles = user?.role === 'UA' ? ['CR', 'FE', 'VW'] : ['PA', 'MG', 'DE', 'UA', 'CR', 'FE', 'VW']
+  const roles = user?.role === 'UA' ? ['CR', 'FE', 'VW'] : user?.role === 'SA' ? ['PA', 'MG', 'DE', 'UA', 'CR', 'FE', 'VW'] : ['MG', 'DE', 'UA', 'CR', 'FE', 'VW'] // only SA adds Project Admins (OP-39)
   const org = getDB().org; const ulb = scope.ulb || 'ulb_jhs'
   const scopes = ['FE'].includes(f.role) ? org.filter(n => n.kind === 'dma' && n.parent_id === ulb) : ['PA', 'MG'].includes(f.role) ? org.filter(n => n.kind === 'project') : org.filter(n => n.kind === 'ulb' && n.status === 'live')
   const submit = async () => { setBusy(true); setErr(null); try { const r = await api('/admin/invitations', { body: { ...f, scope: [f.scope || scopes[0]?.id] } }); if (r.__status === 202) toast.info('Invitation sent for approval', { description: `${r.approval_request.id} · ULB Admin invites need a second approver.` }); else toast.success('Invitation sent', { description: r.message }); onDone(); onClose(); setF({ ...f, email: '', name: '', mobile: '' }) } catch (e: any) { setErr(e) } finally { setBusy(false) } }
