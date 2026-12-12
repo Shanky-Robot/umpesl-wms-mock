@@ -21,6 +21,10 @@ import { UlbDashboard, WaterQuality, ExecutiveDashboard, BillingDashboard, Syste
 import { ReportLibrary, ReportRuns, ExportCentre, OpenApi, ReportBuilder, PortalContent } from './dap/Reports'
 import { EnergyDashboard, PumpEnergy, EnergyLoss, EquipmentComparison } from './ena/Energy'
 import { ConfigHome, Thresholds, UiText, Templates, Lookups, FeatureToggles, Rules, ConfigHistory } from './cfg/Settings'
+import { OperatorApp } from '../mobile/Operator'
+import { ConsumerApp } from '../mobile/Consumer'
+import { PortalPage } from '../portal/Portal'
+import { PrintSheet } from '../print/Print'
 import { lazy } from 'react'
 // MapLibre + network data load on first visit to a GIS screen (keeps the first load small).
 const GisMap = lazy(() => import('./ghm/GisMap').then(m => ({ default: m.GisMap })))
@@ -52,4 +56,12 @@ export const REACT_SCREENS: Record<string, ComponentType<{ screen: Screen }>> = 
   'WEB-CA-01': ConfigHome, 'WEB-CA-02': UiText, 'WEB-CA-03': Templates, 'WEB-CA-04': Lookups, 'WEB-CA-05': FeatureToggles, 'WEB-CA-06': Rules, 'WEB-CA-07': Thresholds, 'WEB-CA-08': ConfigHistory,
   // M2 P&ID builder states on @xyflow/react (M2-084 Plant pages stays on the ported M2 engine)
   ...Object.fromEntries(['M2-076', 'M2-077', 'M2-078', 'M2-079', 'M2-080', 'M2-081', 'M2-082', 'M2-083', 'M2-085'].map(id => [id, PidBuilder])),
+  // Operator app (step 8)
+  'APP-OP-01': OperatorApp, 'APP-OP-02': OperatorApp, 'APP-OP-03': OperatorApp, 'APP-OP-04': OperatorApp, 'APP-OP-05': OperatorApp, 'APP-OP-06': OperatorApp, 'APP-OP-07': OperatorApp, 'APP-OP-08': OperatorApp, 'APP-OP-09': OperatorApp, 'APP-OP-10': OperatorApp, 'APP-OP-11': OperatorApp, 'APP-OP-12': OperatorApp, 'APP-OP-13': OperatorApp, 'APP-OP-14': OperatorApp, 'APP-OP-15': OperatorApp, 'APP-OP-16': OperatorApp, 'APP-OP-17': OperatorApp, 'APP-OP-18': OperatorApp, 'APP-OP-19': OperatorApp, 'APP-OP-20': OperatorApp,
+  // Consumer app (step 8)
+  'APP-CN-01': ConsumerApp, 'APP-CN-02': ConsumerApp, 'APP-CN-03': ConsumerApp, 'APP-CN-04': ConsumerApp, 'APP-CN-05': ConsumerApp, 'APP-CN-06': ConsumerApp, 'APP-CN-07': ConsumerApp, 'APP-CN-08': ConsumerApp, 'APP-CN-09': ConsumerApp, 'APP-CN-10': ConsumerApp, 'APP-CN-11': ConsumerApp, 'APP-CN-12': ConsumerApp, 'APP-CN-13': ConsumerApp, 'APP-CN-14': ConsumerApp, 'APP-CN-15': ConsumerApp, 'APP-CN-16': ConsumerApp, 'APP-CN-17': ConsumerApp, 'APP-CN-18': ConsumerApp,
+  // Citizen portal (step 8, Expansion)
+  'PTL-01': PortalPage, 'PTL-02': PortalPage, 'PTL-03': PortalPage, 'PTL-04': PortalPage, 'PTL-05': PortalPage, 'PTL-06': PortalPage, 'PTL-07': PortalPage, 'PTL-08': PortalPage, 'PTL-09': PortalPage, 'PTL-10': PortalPage, 'PTL-11': PortalPage,
+  // Printed sheets (step 8)
+  'WEB-M3-15': PrintSheet, 'WEB-M8-13': PrintSheet, 'WEB-M8-14': PrintSheet, 'WEB-M8-15': PrintSheet, 'WEB-M8-16': PrintSheet, 'WEB-M8-17': PrintSheet, 'WEB-M8-18': PrintSheet, 'WEB-M8-19': PrintSheet,
 }

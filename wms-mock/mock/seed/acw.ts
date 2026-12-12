@@ -46,12 +46,15 @@ function seedComplaints(): Complaint[] {
   ]
   const cats = DEFAULT_SLA.map(s => s.category); const ch: Complaint['channel'][] = ['App', 'Call centre', 'Walk-in', 'Phone', 'App', 'Portal']
   let open = out.filter(c => !['resolved', 'closed'].includes(c.status)).length
+  const taken = new Set(out.map(c => c.id)); let nid = 818 // generated ids skip the hand-written ones (no duplicate keys)
   for (let i = 0; out.length < 140; i++) {
+    while (taken.has('CMP-JHS-' + String(nid).padStart(4, '0'))) nid--
+    const gid = 'CMP-JHS-' + String(nid--).padStart(4, '0')
     const dma = 'dma_jhs_' + String(1 + (i * 7) % 15).padStart(2, '0'); const cat = cats[i % 5 === 4 ? 4 : i % 4]; const sla = DEFAULT_SLA.find(s => s.category === cat)!
     const isOpen = open < 46 && i % 3 !== 2; const hrs = isOpen ? (i % 9 === 0 ? sla.sla_h + 3 + i % 11 : 1 + (i * 5) % Math.max(2, sla.sla_h - 2)) : 20 + i * 2.3
     const st: CmpStatus = isOpen ? (['new', 'assigned', 'in_progress'] as CmpStatus[])[i % 3] : i % 2 ? 'closed' : 'resolved'
     const c = cons.filter(x => x.dma_id === dma)[i % 20]; const raised = ago(hrs + h('m' + i) * 0.95)
-    out.push(C({ id: 'CMP-JHS-' + String(818 - i).padStart(4, '0'), dma_id: dma, category: cat, sub: sla.subs[i % sla.subs.length], connection: i % 7 === 0 ? null : c?.consumer_no || null, channel: ch[i % ch.length], raised_at: raised, status: st,
+    out.push(C({ id: gid, dma_id: dma, category: cat, sub: sla.subs[i % sla.subs.length], connection: i % 7 === 0 ? null : c?.consumer_no || null, channel: ch[i % ch.length], raised_at: raised, status: st,
       resolved_at: isOpen ? undefined : new Date(Date.parse(raised) + (sla.sla_h * (0.3 + h('r' + i) * (i % 6 === 0 ? 1.4 : 0.8))) * 3600e3).toISOString(), closed_at: st === 'closed' ? new Date(Date.parse(raised) + (sla.sla_h + 24) * 3600e3).toISOString() : undefined, description: `${cat} – ${sla.subs[i % sla.subs.length].toLowerCase()}.` }))
     if (isOpen) open++
   }

@@ -135,7 +135,7 @@ export const amiHandlers = [
   http.post('*/admin/wms/bills/:id/payments', async ({ request, params }) => {
     await delay(300)
     const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
-    if (!(BILLING.includes(u.role) || u.role === 'CR')) return sendError('FORBIDDEN', 'Your role cannot record payments.')
+    if (!(BILLING.includes(u.role) || u.role === 'CR' || u.role === 'FE')) return sendError('FORBIDDEN', 'Your role cannot record payments.')
     const id = String(params.id); const b = bills(id.split('-')[2]).find(x => x.id === id); if (!b) return sendError('NOT_FOUND', 'Bill not found.')
     const p = (await request.json()) as { amount: number; date: string; mode: string; ref: string; advance?: boolean }
     if (!(p.amount > 0)) return sendError('VALIDATION', 'Amount must be more than 0.', { field: 'amount' })

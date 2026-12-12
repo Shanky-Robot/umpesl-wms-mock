@@ -219,6 +219,19 @@ export const acwHandlers = [
       alarms: ops().alarms.filter(a => a.ulb_id === ulb && !a.closed_at).slice(0, 30).map(a => ({ id: a.id, label: `${a.id} · ${a.rule}` })),
       complaints: acw().complaints.filter(c => c.ulb_id === ulb && !['resolved', 'closed'].includes(c.status)).slice(0, 40).map(c => ({ id: c.id, label: `${c.id} · ${c.category} · ${dmaCode(c.dma_id)}` })) })
   }),
+  http.post('*/admin/wms/faults', async ({ request }) => {
+    const { u, err } = guard(request); if (err) return err
+    if (![...FULL, 'CR', 'FE'].includes(u!.role)) return sendError('FORBIDDEN', 'Your role cannot report faults.')
+    const b = await body(request); const s = acw()
+    if (b.device_id) { const dup = s.faults.find(f => (f as any).device_id === b.device_id); if (dup) return HttpResponse.json({ fault: dup, duplicate: true }) }
+    if (!b.asset || !b.type) return sendError('VALIDATION', 'Choose the asset and fault type.', { field: 'asset' })
+    if (!b.note || String(b.note).trim().length < 5) return sendError('VALIDATION', 'Describe the fault (5 characters or more).', { field: 'note' })
+    if (!(b.photos > 0)) return sendError('VALIDATION', 'Add at least one photo.', { field: 'photo' })
+    const dma = b.dma_id || u!.scope.find(x => x.startsWith('dma_')) || 'dma_jhs_03'; const ulb = ulbOf(dma) || 'ulb_jhs'
+    if (!seesNode(u!, dma, ulb)) return sendError('FORBIDDEN', 'This location is outside your scope.')
+    const f = { id: nextId('FLT-' + ulb.slice(4).toUpperCase() + '-', s.faults.map(x => ({ id: x.id }))), ulb_id: ulb, dma_id: dma, asset: b.asset, title: `${b.asset} · ${String(b.type).toLowerCase()}`, reported_by: u!.name, at: b.captured_at || iso(), status: 'new' as const, note: String(b.note).trim(), gps: b.gps || '25.4510, 78.5699 ± 5 m', photo: `${b.photos} photo(s)`, linked: [], device_id: b.device_id }
+    s.faults.unshift(f as any); audit(u!, 'fault_report', 'fault', f.id); persist(); return HttpResponse.json({ fault: f }, { status: 201 })
+  }),
   http.post('*/admin/wms/faults/:id/:action', async ({ request, params }) => {
     const { u, err } = guard(request); if (err) return err
     if (![...FULL, 'CR'].includes(u!.role)) return sendError('FORBIDDEN', 'Only the control room and ULB admins review field faults.')
@@ -283,7 +296,7 @@ export const acwHandlers = [
   http.get('*/admin/wms/work-orders/:id', ({ request, params }) => {
     const { u, err } = guard(request); if (err) return err
     const w = acw().work.find(x => x.id === params.id); if (!w) return sendError('NOT_FOUND', 'Work order not found.')
-    if (!seesNode(u!, null, w.ulb_id) || (u!.role === 'FE' && w.assignee !== u!.name)) return sendError('FORBIDDEN', 'This work order is outside your scope.')
+    if (u!.role === 'FE' ? w.assignee !== u!.name : !seesNode(u!, null, w.ulb_id)) return sendError('FORBIDDEN', 'This work order is outside your scope.')
     if (!expOn(w.ulb_id)) return sendError('FORBIDDEN', 'Work orders are Phase 1 Expansion and are off for this ULB.')
     return HttpResponse.json({ ...w, can_verify: [...FULL, 'CR'].includes(u!.role) && w.status === 'done' })
   }),
@@ -301,8 +314,24 @@ export const acwHandlers = [
   }),
   http.post('*/admin/wms/work-orders/:id/:action', async ({ request, params }) => {
     const { u, err } = guard(request); if (err) return err
-    const w = acw().work.find(x => x.id === params.id); if (!w || !seesNode(u!, null, w.ulb_id)) return sendError('NOT_FOUND', 'Work order not found.')
+    const w = acw().work.find(x => x.id === params.id); if (!w || (u!.role === 'FE' ? w.assignee !== u!.name : !seesNode(u!, null, w.ulb_id))) return sendError('NOT_FOUND', 'Work order not found.')
     if (!expOn(w.ulb_id)) return sendError('FORBIDDEN', 'Work orders are Phase 1 Expansion and are off for this ULB.')
+    if (['start', 'check', 'evidence', 'complete'].includes(String(params.action))) {
+      // Field execution (APP-OP-19/20): only the assignee.
+      if (w.assignee !== u!.name) return sendError('FORBIDDEN', 'Only the assigned field engineer works on this order.')
+      if (['done', 'verified'].includes(w.status)) return sendError('CONFLICT', 'This work order is already done.')
+      const b = await body(request); const who = `${u!.name} (${u!.role})`
+      if (params.action === 'start') { w.status = 'in_progress'; w.events.push({ at: iso(), what: 'Work started on site', who }) }
+      else if (params.action === 'check') { const c = w.checklist.find(x => x.item === b.item); if (!c) return sendError('VALIDATION', 'Unknown checklist item.'); c.done = !!b.done; if (w.status === 'assigned') w.status = 'in_progress' }
+      else if (params.action === 'evidence') { w.evidence = { ...w.evidence, ...b } }
+      else {
+        if (w.checklist.some(c => !c.done)) return sendError('CONFLICT', 'Tick every checklist step first.')
+        if (!w.evidence.before || !w.evidence.after) return sendError('VALIDATION', 'Before and after photos are required.')
+        if (!w.evidence.gps) return sendError('VALIDATION', 'GPS position is required (within 50 m of the asset).')
+        w.status = 'done'; w.evidence.time_on_site = w.evidence.time_on_site || '1 h 05 min'; w.events.push({ at: iso(), what: 'Marked done', who })
+      }
+      audit(u!, 'work_order_' + params.action, 'work_order', w.id); persist(); return HttpResponse.json({ work_order: w })
+    }
     if (![...FULL, 'CR'].includes(u!.role)) return sendError('FORBIDDEN', 'Only UA and CR verify work orders.')
     if (w.status !== 'done') return sendError('CONFLICT', 'Only work marked done can be verified or sent back.')
     const b = await body(request)
