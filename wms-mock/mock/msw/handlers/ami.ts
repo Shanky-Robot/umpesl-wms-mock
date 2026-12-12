@@ -1,5 +1,6 @@
 // AMI + billing (SRS-M3 / SRS-TP-00x). Paths follow SRS v1.3; manual readings has no SRS path (OP-21).
 import { http, HttpResponse, delay } from 'msw'
+import { getDB } from '../../db'
 import { persist, audit, now } from '../../db'
 import { sendError, currentUser, paginate, scopeIds, canSeePersonal, maskName } from '../util'
 import { makerChecker, ON_APPROVE } from './governance'
@@ -20,7 +21,14 @@ export const amiHandlers = [
     const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
     const ms = meters().filter(m => m.connection && inScope(u, m.dma_id))
     const issues = ms.filter(m => m.status === 'not_reporting' || m.status === 'faulty' || m.battery_v < 3.2).map(m => ({ dev_eui: m.dev_eui, connection: m.connection, dma_id: m.dma_id, issue: m.status === 'not_reporting' ? (m.gateway === 'GW-JHS-09' ? 'Not reporting · gateway down' : 'Not reporting') : m.status === 'faulty' ? 'Faulty' : 'Low battery', since: m.last_read, battery_v: m.battery_v, gateway: m.gateway }))
-    return HttpResponse.json({ not_reporting: ms.filter(m => m.status === 'not_reporting').length, low_battery: ms.filter(m => m.battery_v < 3.2).length, events_today: 23, gateways_down: 1, gateways: 12, data_up_to: new Date(now() - 12.5 * 3600e3).toISOString(), issues })
+    // M3-06: gateway status and late meter data. Demo controls › "Gateway GW-JHS-07 down" and "Late meter data" drive these.
+    const force = getDB().flags.force || {}; const late = !!force.late_meter
+    const gws = Array.from({ length: 12 }, (_, i) => { const id = 'GW-JHS-' + String(i + 1).padStart(2, '0'); const down = id === 'GW-JHS-09' || (id === 'GW-JHS-07' && !!force.gateway_down)
+      return { id, site: ['Civil Lines OHT', 'Sipri Bazar', 'Lahargird CWR', 'Nai Basti', 'Sadar Bazar', 'Prem Nagar', 'Nandanpura', 'Pichhore', 'Gwalior Road', 'Medical College', 'Babina Road', 'Rani Mahal'][i], state: down ? 'down' : 'ok', meters: 820 + i * 37, last_packet: new Date(now() - (down ? (id === 'GW-JHS-07' ? 47 : 26 * 60) : 3 + i) * 60e3).toISOString() } })
+    if (force.gateway_down) ms.filter(m => m.gateway === 'GW-JHS-07').slice(0, 6).forEach(m => issues.unshift({ dev_eui: m.dev_eui, connection: m.connection, dma_id: m.dma_id, issue: 'Not reporting · gateway down', since: new Date(now() - 47 * 60e3).toISOString(), battery_v: m.battery_v, gateway: 'GW-JHS-07' }))
+    const dataTo = new Date(now() - (late ? 30.5 : 12.5) * 3600e3).toISOString()
+    return HttpResponse.json({ not_reporting: ms.filter(m => m.status === 'not_reporting').length + (force.gateway_down ? 6 : 0), low_battery: ms.filter(m => m.battery_v < 3.2).length, events_today: 23, gateways_down: gws.filter(g => g.state === 'down').length, gateways: 12, gateway_list: gws,
+      data_up_to: dataTo, late, expected_batch: '06:00 IST daily (vendor push)', issues })
   }),
   http.get('*/admin/wms/meters', ({ request }) => {
     const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
@@ -58,7 +66,9 @@ export const amiHandlers = [
     const st = ami(); const rows = exceptions().filter(e => inScope(u, e.dma_id)).map(e => ({ ...e, decision: st.decisions[e.id] || null }))
     const state = new URL(request.url).searchParams.get('state') || 'open'
     const f = rows.filter(e => state === 'all' || (state === 'open' ? !e.decision : !!e.decision))
-    return HttpResponse.json({ data: f, open: rows.filter(e => !e.decision).length })
+    // TP-06 / TP-24: manual readings are kept separate from received values; meters with no reading in the cycle are flagged.
+    const missing = meters().filter(m => m.connection && inScope(u, m.dma_id) && m.status === 'not_reporting').slice(0, 25).map(m => ({ dev_eui: m.dev_eui, connection: m.connection, dma_id: m.dma_id, last_read: m.last_read, flag: 'Readings missing' }))
+    return HttpResponse.json({ data: f, open: rows.filter(e => !e.decision).length, missing, manual: rows.filter(e => e.rule === 'Manual reading').length })
   }),
   http.post('*/admin/wms/reading-exceptions/:id/decide', async ({ request, params }) => {
     const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')

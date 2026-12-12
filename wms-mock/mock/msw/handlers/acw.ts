@@ -1,6 +1,7 @@
 // Complaints, service requests, outage notices, SLA settings, field faults, assets, work orders (SRS-M7).
 // Mock paths under /admin/wms/* (SRS v1.3 lists the entities but not every path; OP-36 covers the naming).
 import { http, HttpResponse, delay } from 'msw'
+import { expFeaturesOn } from '../../projects'
 import { getDB, persist, audit, now } from '../../db'
 import { sendError, currentUser, canSeePersonal, maskName, maskMobile, maskAddress, paginate } from '../util'
 import { makerChecker, ON_APPROVE, ON_REJECT } from './governance'
@@ -17,7 +18,7 @@ const FULL = ['SA', 'PA', 'UA']
 const NO_ACCESS = ['SUP', 'CO']
 const dmaCode = (id: string | null) => id ? (org().find(n => n.id === id)?.code || id) : '—'
 const nodeName = (id: string) => org().find(n => n.id === id)?.name || id
-const expOn = (ulb: string) => !!getDB().flags.expansion[ulb]
+const expOn = (ulb: string) => expFeaturesOn(ulb)
 
 function consumerView(u: StaffUser, cid: string | null) {
   if (!cid) return null; const c = consumers().find(x => x.id === cid); if (!c) return null

@@ -1,6 +1,9 @@
 // Operator app (APP-OP-01..20): field engineer / control-room phone app, rendered in a phone frame at /m/operator/NN.
 // Read-only for plant equipment (SEC-01). Writes made while "offline" go to a local queue and replay on sync (APP-OP-14).
 import React, { useEffect, useMemo, useState } from 'react'
+import { DashEditor } from '../modules/dap/DashEditor'
+import { ULB_CARDS, opDefaults } from '../modules/dap/cards'
+import { PlatformLogo } from '../brand/Logo'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from '@medusajs/ui'
 import type { Screen } from '../spec/registry'
@@ -56,6 +59,7 @@ function Phone({ n, title, back, children, tabs = true }: { n: string; title: Re
   return (<div className="solo-wrap"><div className="phn op-app" data-screen-id={'APP-OP-' + n}>
     <div className="phn-st" aria-label="Phone status"><span>{fmtTime(now())}</span><span>{off ? 'No network' : '4G ▮▮▮'} · 82%</span></div>
     {off && <div className="phn-off" role="status">Offline · {q.length} item{q.length === 1 ? '' : 's'} waiting · showing data saved earlier. <Link to={R('14')}>Sync</Link></div>}
+    {!back && <div className="phn-brand"><PlatformLogo h={22} /><span className="bdg b-orange">Demo build</span></div>}
     <div className="phn-hd">{back ? <Link to={back} className="op-back" aria-label="Back">‹</Link> : null}<b style={{ flex: 1 }}>{title}</b><Link to={R('16')} className="op-back" aria-label="Notifications"><Ico d={ICON.bell} /></Link></div>
     <div className="phn-bd op-bd">{children}</div>
     {tabs && <nav className="phn-tb" aria-label="App sections">{TABS.map(([to, label, d, on]) => <Link key={to} to={R(to)} className={on.includes(n) ? 'on' : ''} aria-current={on.includes(n) ? 'page' : undefined}><Ico d={d} />{label}</Link>)}</nav>}
@@ -136,8 +140,15 @@ function Home({ n }: { n: string }) {
       </div>
       <Link className="btn btn-primary" to={R('09')}>Report a fault</Link>
       <div className="op-row"><Link className="btn btn-secondary" to={R('12')}>Meter reading</Link><Link className="btn btn-secondary" to={R('13')}>Record payment</Link></div>
+      <OpCards />
     </>}
   </Phone>
+}
+/** "My cards" on the operator home: the same editable dashboard in one column (Proposed). */
+function OpCards() {
+  const { data } = useApi<any>('/admin/wms/dashboard/ulb')
+  if (!data) return null
+  return <div className="op-cards"><DashEditor dash="op-home" defs={ULB_CARDS} defaults={opDefaults} data={data} title="My cards" narrow /></div>
 }
 
 // ------------------------------------------------------------------ 03/04 alarms

@@ -1,5 +1,6 @@
 // Operator app helpers (APP-OP-02/05/08): home summary, site list, sensor problems. Mock paths under /admin/wms/app/* (OP-49).
 import { http, HttpResponse } from 'msw'
+import { expFeaturesOn } from '../../projects'
 import { getDB, now } from '../../db'
 import { sendError, currentUser, scopeIds } from '../util'
 import { ulbOf } from './ops'
@@ -17,7 +18,7 @@ export const SITES = [
 ]
 const APP_ROLES = ['FE', 'CR', 'UA', 'MG', 'SA', 'PA']
 function guard(request: Request) { const u = currentUser(request); if (!u) return { err: sendError('UNAUTHENTICATED', 'Sign in to continue.') }; if (!APP_ROLES.includes(u.role)) return { err: sendError('FORBIDDEN', 'The operator app is for FE, CR, UA and MG (SRS 2.5).') }; return { u } }
-const sees = (u: any, dma: string | null) => u.scope.includes('prj_ump') || (dma ? scopeIds(u).has(dma) || u.scope.includes(ulbOf(dma)) : u.scope.some((x: string) => x.startsWith('ulb_')))
+const sees = (u: any, dma: string | null) => (u.scope.includes('prj_ump') && (!dma || scopeIds(u).has(dma))) || (dma ? scopeIds(u).has(dma) || u.scope.includes(ulbOf(dma)) : u.scope.some((x: string) => x.startsWith('ulb_')))
 
 function siteStatus(s: typeof SITES[number]) {
   const live = snapshot(s.id); const t = s.tank ? TANKS.find(x => x.id === s.tank) : null; const tn = t ? tankNow(t) : null
@@ -39,7 +40,7 @@ export const appHandlers = [
     const scopeLabel = u!.scope_label
     return HttpResponse.json({ name: u!.name.split(' ')[0], role: u!.role, scope_label: scopeLabel, data_to: new Date(now()).toISOString(), alarms: { open: al.length, p1: al.filter(a => a.priority === 'P1').length, top: al[0] ? { id: al[0].id, rule: `${al[0].site} · ${al[0].rule}`, value: al[0].value, priority: al[0].priority, raised_at: al[0].raised_at } : null },
       complaints: { open: mine.length, near: mine.filter(c => c.sla.left_h < 3).length, top: mine[0] ? { id: mine[0].id, category: mine[0].category, left_h: mine[0].sla.left_h } : null },
-      stale, reading_due: due ? { id: due.id, serial: due.serial, connection: due.connection } : null, offline: getDB().flags.offline, expansion: !!getDB().flags.expansion[ulbOf(u!.scope[0]) || 'ulb_jhs'] })
+      stale, reading_due: due ? { id: due.id, serial: due.serial, connection: due.connection } : null, offline: getDB().flags.offline, expansion: expFeaturesOn(u!.scope[0]) })
   }),
   http.get('*/admin/wms/app/sites', ({ request }) => {
     const { u, err } = guard(request); if (err) return err

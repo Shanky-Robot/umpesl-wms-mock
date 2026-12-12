@@ -14,10 +14,10 @@ const SCREEN_STEP: Record<string, number> = { 'WEB-M1-26': 1, 'WEB-M1-27': 2, 'W
 const route = (n: number, id: string) => pathOf(byId.get(STEP_SCREEN[n - 1])!) + `?project=${id}&step=${n}`
 
 export function Projects({ screen }: { screen: Screen }) {
-  const nav = useNavigate(); const { user } = useSession()
+  const nav = useNavigate(); const { user, project, switchProject } = useSession()
   const { data, error, loading } = useApi<any>('/admin/tenancy/tenants')
   const create = async () => { try { const r = await api<any>('/admin/tenancy/tenants/drafts', { method: 'POST', body: {} }); toast.success('Draft created', { description: r.project.code }); nav(route(1, r.project.id)) } catch (e: any) { toast.error(e.message) } }
-  return (<Page id={screen.id} title="Projects" sub="Each Project is a separate tenant: its own hierarchy, users, data and branding"
+  return (<Page id={screen.id} title={user?.role === 'SA' ? 'All projects (platform)' : 'Projects'} sub="Each Project is a separate tenant: its own hierarchy, users, data and branding"
     actions={user?.role === 'SA' && <Button size="small" onClick={create}>New Project</Button>}>
     {loading && <Loading />}{error && <ErrorBanner e={error} />}
     {data && <DataTable exportName="projects" search="Search Project or code" onRow={(p: any) => p.status !== 'live' ? nav(route(p.status === 'draft' ? p.step : Math.min(p.step, 9), p.id)) : nav(pathOf(byId.get('WEB-M1-33')!) + '?project=' + p.id)}
@@ -26,13 +26,14 @@ export function Projects({ screen }: { screen: Screen }) {
         { key: 'ownership', label: 'Ownership', render: (p: any) => p.ownership === 'umpesl' ? 'UMPESL-run' : 'Client-owned' },
         { key: 'ulbs_live', label: 'ULBs live', render: (p: any) => p.ulbs_live || '—' },
         ...(data.budget_visible ? [{ key: 'budget_inr', label: 'Budget', render: (p: any) => p.budget_inr ? fmtINR(p.budget_inr) : '—' }] : []),
-        { key: 'act', label: '', render: (p: any) => p.status === 'live' ? <span className="lnk">Open</span> : <span className="lnk">Resume</span> }]} rows={data.data} />}
+        { key: 'act', label: '', render: (p: any) => p.status === 'live' ? (user?.role === 'SA' && p.id !== project ? <Button size="small" variant="secondary" onClick={async e => { e.stopPropagation(); await switchProject(p.id); toast.success(`Switched to ${p.name}`); nav('/dashboard') }}>Switch to</Button> : <span className="lnk">{p.id === project ? 'Current · access' : 'Open'}</span>) : <span className="lnk">Resume</span> }]} rows={data.data} />}
+    {user?.role === 'SA' && <p className="txt s" style={{ marginTop: 8 }}>Platform view (Super Admin): every project on the platform with its status (Setup or Live, M1-19) and ownership mode (M1-16). Only Super Admin starts a project (M1-17).</p>}
   </Page>)
 }
 
 export function Onboarding({ screen }: { screen: Screen }) {
   const [sp] = useSearchParams(); const nav = useNavigate(); const { user } = useSession()
-  const pid = sp.get('project') || 'prj_pur'
+  const pid = sp.get('project') || 'prj_lko'
   const step = Number(sp.get('step')) || SCREEN_STEP[screen.id] || 1
   const { data, error, loading, reload } = useApi<any>(`/admin/tenancy/tenants/drafts/${pid}`, [pid])
   const [p, setP] = useState<any>(null); const [errs, setErrs] = useState<Record<string, string>>({}); const [busy, setBusy] = useState(false)

@@ -1,6 +1,7 @@
 // Citizen portal (PTL-01..11, Phase 1 Expansion): public pages per ULB in Hindi and English, OTP sign-in shared with the
 // consumer app. Shows approved water-quality values only. Opens per ULB only when Expansion is on for that ULB.
 import React, { useEffect, useState } from 'react'
+import { ScopeLogo, PlatformLogo } from '../brand/Logo'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from '@medusajs/ui'
 import type { Screen } from '../spec/registry'
@@ -34,8 +35,8 @@ function Shell({ id, title, children }: { id: string; title: string; children: R
   return <div className="ptl" lang={lang} data-screen-id={id}>
     <a className="sr-only ptl-skip" href="#ptl-main">{t('Skip to content', 'मुख्य सामग्री पर जाएँ')}</a>
     <header className="ptl-hd">
-      <div className="ptl-brand"><svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="var(--tag-blue-bg)" /><path d="M20 9c5 7 8 11 8 15a8 8 0 0 1-16 0c0-4 3-8 8-15Z" fill="#3B82F6" /></svg><div><b>{t('Jal Kal', 'जल कल')} {name}</b><small>{t('Citizen water portal', 'नागरिक जल पोर्टल')} · <span className="exptag">EXP</span></small></div></div>
-      <span style={{ flex: 1 }} />
+      <div className="ptl-brand"><ScopeLogo nodeId={ulb} h={36} /><div><b>{t('Jal Kal', 'जल कल')} {name}</b><small>{t('Citizen water portal', 'नागरिक जल पोर्टल')} · <span className="exptag">EXP</span></small></div></div>
+      <span style={{ flex: 1 }} /><PlatformLogo h={32} />
       <label className="ptl-ulb">{t('City', 'शहर')} <select className="inp" value={ulb} onChange={e => set(e.target.value)}>{(ulbs.data?.data || [{ id: 'ulb_jhs', name: 'Jhansi', live: true }]).filter((x: any) => x.live).map((x: any) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
       <button className="btn btn-secondary" onClick={() => ui.set({ lang: hi ? 'en' : 'hi' })} aria-label="Change language / भाषा बदलें">{hi ? 'English' : 'हिन्दी'}</button>
       {signed ? <button className="btn btn-secondary" onClick={async () => { try { await api('/auth/logout', { method: 'POST', auth: cnToken.get() }) } catch { /* ignore */ } cnToken.set(null); toast.success(t('Signed out', 'साइन आउट हो गए')); nav(route('PTL-01')) }}>{t('Sign out', 'साइन आउट')}</button> : <Link className="btn btn-primary" to={route('PTL-07')}>{t('Sign in', 'साइन इन')}</Link>}

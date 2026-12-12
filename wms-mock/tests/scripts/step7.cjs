@@ -79,8 +79,11 @@ const errs = []; const pages = []
   const brl = await login(b, 'ua.bareilly@demo.umpesl.in'); pages.push(brl)
   r = await call(brl, '/admin/wms/complaints/CMP-JHS-0821'); ok(r.s === 403, 'Bareilly admin → 403 on a Jhansi complaint')
   r = await call(brl, '/admin/wms/complaints'); ok(r.j.data.length === 1 && r.j.data[0].id === 'CMP-BRL-0233', 'Bareilly admin sees only Bareilly complaints')
+  // EXP features are project-wide now (CA-07, BA prompt §6.3): turn them off for UMP to check the hidden state
+  await call(brl, '/__mock/project', 'POST', { id: 'prj_ump', exp: false })
   r = await call(brl, '/admin/wms/work-orders'); ok(r.j.expansion === false && r.j.data.length === 0, 'work orders hidden where Expansion is off (Bareilly)')
   await go(brl, '/work-orders'); ok(/Phase 1 Expansion and is off/.test(await text(brl)), 'Expansion-off banner on work orders')
+  await call(brl, '/__mock/project', 'POST', { id: 'prj_ump', exp: true })
   // ---------------------------------------------------------------- approve SLA as SA
   const sa = await login(b, 'sa@demo.umpesl.in'); pages.push(sa)
   r = await call(sa, `/admin/approval-requests/${apr}/approve`, 'POST', { comment: 'ok' }); r = await call(sa, '/admin/wms/complaint-slas'); ok(r.j.rows.find(x => x.category === 'Billing').sla_h === 60 && !r.j.pending, 'SA approval applies Billing SLA 72 → 60 h')

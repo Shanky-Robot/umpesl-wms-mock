@@ -10,6 +10,7 @@ import { ScreensIndex } from './wms/dev/ScreensIndex'
 import { DemoControls } from './wms/dev/DemoControls'
 import { FlowsPage, FlowBar } from './wms/dev/FlowRunner'
 import { InboxPage } from './wms/shell/InboxPage'
+import { ChecksPage } from './wms/dev/ChecksPage'
 
 function RequireStaff({ children }: { children: JSX.Element }) {
   const { user, loading } = useSession(); const loc = useLocation()
@@ -39,6 +40,7 @@ export default function App() {
       <Route path="/__screens" element={<ScreensIndex />} />
       <Route path="/__flows" element={<FlowsPage />} />
       <Route path="/__demo" element={<DemoControls />} />
+      <Route path="/__checks" element={<ChecksPage />} />
       <Route path="/inbox" element={<RequireStaff><Shell><InboxPage /></Shell></RequireStaff>} />
       <Route path="*" element={<RequireStaff><Shell><ConsoleRoute /></Shell></RequireStaff>} />
     </Routes>

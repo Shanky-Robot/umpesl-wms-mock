@@ -1,5 +1,7 @@
 // Configuration screens WEB-CA-01..08 (SRS CA-01..16). Mock paths under /admin/config/* (OP-48).
 import { http, HttpResponse } from 'msw'
+import { expFeaturesOn, ulbDataLive } from '../../projects'
+import { userProject } from '../util'
 import { getDB, persist, audit, now } from '../../db'
 import { sendError, currentUser } from '../util'
 import { makerChecker, ON_APPROVE, ON_REJECT } from './governance'
@@ -131,7 +133,8 @@ export const cfgHandlers = [
       { key: 'sms', label: 'SMS provider', scope: 'project', value: f.sms_enabled, note: f.sms_enabled ? 'SMS sent through the DLT-registered sender' : 'Off: notices go to the app only' },
       { key: 'consumer_otp', label: 'Consumer OTP sign-in', scope: 'project', value: f.sms_enabled, locked: !f.sms_enabled, note: f.sms_enabled ? 'Follows the SMS provider' : 'Locked: SMS provider not configured' },
       { key: 'alarm_export', label: 'Alarm export', scope: 'project', value: t.alarm_export, emergency: true, note: 'Emergency off switches it off everywhere at once' },
-      { key: 'expansion', label: 'Phase 1 Expansion', scope: 'ulb', values: f.expansion, note: 'Work orders, executive and billing dashboards, energy, portal content' },
+      { key: 'exp_features', label: 'EXP features (Phase 1 Expansion, milestone 6)', scope: 'project', value: expFeaturesOn(userProject(u!)), note: 'Project-wide (CA-07): citizen portal, work orders, asset management, leak heatmap, time-slider, executive dashboard, report scheduler, energy, GIS report' },
+      { key: 'data_live', label: 'ULB data-live (go-live, M1-19)', scope: 'ulb', values: Object.fromEntries(Object.keys(ULB_NAME).map(id => [id, ulbDataLive(id)])), note: 'Per ULB: alarms, notifications and KPIs run only while on. Not a feature flag; set in Projects › Local bodies too.' },
       { key: 'demand_forecast', label: 'Demand forecast', scope: 'ulb', values: t.demand_forecast, readiness: { ulb_brl: '40 of 90 days', ulb_lkp: '62 of 90 days', ulb_fkb: '12 of 90 days', ulb_etw: '0 of 90 days' }, note: 'Needs 90 days of clean flow data per ULB (data readiness)' },
     ] })
   }),
@@ -140,7 +143,8 @@ export const cfgHandlers = [
     const b = await body(request); const f = getDB().flags; const t = cfg().toggles; let what = ''
     if (b.key === 'sms') { f.sms_enabled = !!b.value; what = `SMS provider ${b.value ? 'on' : 'off'}` }
     else if (b.key === 'alarm_export') { t.alarm_export = !!b.value; what = `Alarm export ${b.value ? 'on' : 'off (emergency)'}` }
-    else if (b.key === 'expansion' && ULB_NAME[b.ulb]) { f.expansion[b.ulb] = !!b.value; what = `Phase 1 Expansion ${ULB_NAME[b.ulb]} ${b.value ? 'on' : 'off'}` }
+    else if (b.key === 'exp_features') { expFeaturesOn(userProject(u!)); (f as any).exp_features[userProject(u!)] = !!b.value; what = `EXP features ${b.value ? 'on' : 'off'} (project-wide)` }
+    else if (b.key === 'data_live' && ULB_NAME[b.ulb]) { ulbDataLive(b.ulb); (f as any).data_live[b.ulb] = !!b.value; what = `Data-live ${ULB_NAME[b.ulb]} ${b.value ? 'on' : 'off'}` }
     else if (b.key === 'demand_forecast' && ULB_NAME[b.ulb]) { if (b.value && b.ulb !== 'ulb_jhs') return sendError('CONFLICT', `${ULB_NAME[b.ulb]} does not have 90 days of clean flow data yet.`); t.demand_forecast[b.ulb] = !!b.value; what = `Demand forecast ${ULB_NAME[b.ulb]} ${b.value ? 'on' : 'off'}` }
     else if (b.key === 'consumer_otp') return sendError('CONFLICT', 'Consumer OTP follows the SMS provider switch.')
     else return sendError('VALIDATION', 'Unknown toggle.')

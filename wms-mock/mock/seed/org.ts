@@ -9,6 +9,9 @@ export interface OrgNode {
 }
 
 export const PROJECT: OrgNode = { id: 'prj_ump', kind: 'project', code: 'UMP', name: 'UMPESL AMRUT 2.0', parent_id: null, status: 'live' }
+/** Second demo project (BA prompt v1.0 §3.1): zones only, client-owned. Names are illustrative demo data (M1-01 example). */
+export const PROJECT_PUR: OrgNode = { id: 'prj_pur', kind: 'project', code: 'PUR', name: 'Purnia Water Supply', parent_id: null, status: 'live' }
+export const PURNIA_ZONES: [string, string][] = [['PZ1', 'Zone 1 Central'], ['PZ2', 'Zone 2 North'], ['PZ3', 'Zone 3 East'], ['PZ4', 'Zone 4 South'], ['PZ5', 'Zone 5 West'], ['PZ6', 'Zone 6 Station Road'], ['PZ7', 'Zone 7 Riverside']]
 
 const CIRCLES: [string, string][] = [['BUN', 'Bundelkhand'], ['ROH', 'Rohilkhand'], ['AWD', 'Awadh'], ['DOA', 'Doab']]
 const PILOT: [string, string, string, number][] = [
@@ -47,5 +50,9 @@ export function buildOrg(): OrgNode[] {
   }
   for (const [code, name, cir] of EXPANSION)
     out.push({ id: 'ulb_' + code.toLowerCase(), kind: 'ulb', code, name, parent_id: 'cir_' + cir.toLowerCase(), status: 'onboarding', phase: 'expansion' })
+  // Purnia: each zone is stored as a local body (kind ulb) shown with the project's label "Zone". No Circle, DMA or Sub-DMA.
+  out.push(PROJECT_PUR)
+  PURNIA_ZONES.forEach(([code, name], i) => out.push({ id: 'ulb_' + code.toLowerCase(), kind: 'ulb', code, name, parent_id: PROJECT_PUR.id, status: 'live', phase: 'pilot',
+    population: 38000 + i * 5300, connections: 2100 + i * 340, supply_hours: 6 + (i % 3) }))
   return out
 }

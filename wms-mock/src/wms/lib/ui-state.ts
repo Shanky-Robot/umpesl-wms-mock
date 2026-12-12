@@ -1,9 +1,9 @@
 // Small global UI state (theme, show screen IDs, language) with subscribe; persisted safely.
 import { useSyncExternalStore } from 'react'
 import { safeStorage } from '@mock/storage'
-export interface UiState { theme: 'light' | 'dark' | 'system'; showIds: boolean; lang: 'en' | 'hi'; sidebar: boolean; dataMode: 'normal' | 'mixed' | 'stale' | 'nodata' | 'plcoff' | 'bad'; pageState: 'live' | 'loading' | 'empty' | 'error' | 'noperm' }
+export interface UiState { theme: 'light' | 'dark' | 'system'; showIds: boolean; lang: 'en' | 'hi'; sidebar: boolean; dataMode: 'normal' | 'mixed' | 'stale' | 'nodata' | 'plcoff' | 'bad'; pageState: 'live' | 'loading' | 'empty' | 'error' | 'noperm'; notes: boolean }
 const KEY = 'wms-mock-ui'
-let st: UiState = { theme: 'light', showIds: false, lang: 'en', sidebar: true, dataMode: 'normal', pageState: 'live' }
+let st: UiState = { theme: 'light', showIds: false, lang: 'en', sidebar: true, dataMode: 'normal', pageState: 'live', notes: false }
 try { st = { ...st, ...JSON.parse(safeStorage.get(KEY) || '{}') } } catch { /* default */ }
 const subs = new Set<() => void>()
 const mq = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { expFeaturesOn, saReadOnly, projectById, projectFor } from '@mock/projects'
+import { now } from '@mock/db'
 import { useNavigate } from 'react-router-dom'
 import { toast, Drawer, Button, Text } from '@medusajs/ui'
 import contentJson from './generated/scr-content.json'
@@ -26,7 +28,7 @@ export function SpecScreen({ screen }: { screen: Screen }) {
     return wireSpec(ref.current, {
       screen, navigate: to => nav(to), toast: showToast, back: () => nav(-1),
       openRow: (title, rows, full) => setRow({ title, rows, full }),
-      expOn: !!getDB().flags.expansion[scope.ulb || 'ulb_jhs'], readOnly: !!perms?.read_only || lvl === 'V',
+      expOn: expFeaturesOn(scope.ulb || 'prj_ump'), readOnly: !!perms?.read_only || lvl === 'V' || (user?.role === 'SA' && saReadOnly(projectById(projectFor(user)), now())),
       governed: async label => { try { const r = await api(`/admin/wms/governed/${screen.module.toLowerCase()}/${screen.id}`, { body: { title: `${screen.title}: ${label}`, scope_id: scope.ulb || user?.scope[0] } }); showToast('Saved · waiting for approval', 'info', `${r.approval_request.id} sent to a second approver (maker-checker). You cannot approve your own change.`) } catch (e: any) { showToast(e.message || 'Failed', 'error') } },
     }, ACTIONS)
   }, [screen.id, html, perms, scope.ulb])

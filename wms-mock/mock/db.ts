@@ -4,7 +4,7 @@ import { buildDemoUsers, buildStaff, StaffUser, ROLES, CONSUMER_LOGINS } from '.
 import { safeStorage } from './storage'
 
 export const SEED_CLOCK = Date.UTC(2026, 11, 9, 13, 0, 0) // 09-12-2026 18:30 IST: the "now" of the v1.2 mock data
-export const SEED_VERSION = 's6'
+export const SEED_VERSION = 's8'
 const KEY = 'wms-mock-db-' + SEED_VERSION
 
 export interface ApprovalRequest {
@@ -12,8 +12,8 @@ export interface ApprovalRequest {
   status: 'pending' | 'approved' | 'rejected' | 'stale' | 'expired'; expiry_set_by?: string; created_at: string; expires_at?: string; type_label?: string; decided_at?: string; checker_id?: string; payload?: any
   comment?: string; scope_id: string; diff: { field: string; before: string; after: string }[]
 }
-export interface AuditEntry { id: string; at: string; actor: string; role: string; action: string; entity: string; detail: string; ip: string; request_id: string }
-export interface Notification { id: string; at: string; title: string; body: string; kind: 'alarm' | 'approval' | 'system' | 'complaint'; read: boolean; link?: string; scope_id: string }
+export interface AuditEntry { id: string; at: string; actor: string; role: string; action: string; entity: string; detail: string; ip: string; request_id: string; project_id?: string }
+export interface Notification { id: string; at: string; title: string; body: string; kind: 'alarm' | 'approval' | 'system' | 'complaint' | 'assignment' | 'sa_change'; read: boolean; link?: string; scope_id: string }
 export interface DemoFlags {
   sms_enabled: boolean; clock_offset_min: number; offline: boolean; force: Record<string, boolean>
   expansion: Record<string, boolean>; idle_timeout_s: number; approval_expiry_h?: number; failed_logins: Record<string, { count: number; locked_until?: number }>
@@ -32,7 +32,7 @@ function seed(): DB {
 }
 function seed0(): DB {
   const org = buildOrg()
-  const pilot = org.filter(n => n.kind === 'ulb' && n.status === 'live').map(n => n.id)
+  const pilot = org.filter(n => n.kind === 'ulb' && n.status === 'live' && n.parent_id?.startsWith('cir_')).map(n => n.id)
   const users = [...buildDemoUsers(Date.now()), ...buildStaff(pilot)]
   const t = (h: number, m = 0) => new Date(SEED_CLOCK - (h * 60 + m) * 60_000).toISOString()
   return {
@@ -55,12 +55,20 @@ function seed0(): DB {
       { id: 'NTF-3', at: t(3), title: 'Complaint over SLA', body: 'CMP-JHS-10482 No water · DMA-05 · 26 h', kind: 'complaint', read: false, link: '/complaints', scope_id: 'ulb_jhs' },
       { id: 'NTF-4', at: t(9), title: 'Meter data received', body: 'Ripple push 06:00 · 10,212 of 10,400 meters', kind: 'system', read: true, scope_id: 'ulb_jhs' },
       { id: 'NTF-5', at: t(4), title: 'Upload needs approval', body: 'Consumer master 412 rows · Bareilly', kind: 'approval', read: false, link: '/approvals', scope_id: 'ulb_brl' },
+      { id: 'NTF-6', at: t(1, 20), title: 'Assigned to you', body: 'CMP-JHS-0821 No water · DMA-03 · SLA 24 h', kind: 'assignment', read: false, link: '/complaints', scope_id: 'dma_jhs_03' },
+      { id: 'NTF-7', at: t(5), title: 'Work order assigned', body: 'WO-JHS-0412 Leak repair · DMA-02', kind: 'assignment', read: true, link: '/complaints', scope_id: 'dma_jhs_02' },
+      { id: 'NTF-8', at: t(26), title: 'Super Admin changed a setting', body: 'Alarm thresholds · Jhansi · by Platform Admin (UMPESL-run project)', kind: 'sa_change', read: false, link: '/audit', scope_id: 'prj_ump', for_role: 'PA' } as any,
+      { id: 'NTF-9', at: t(2), title: 'P2 · Zone 1 tank low', body: 'LIT 101 below L at Zone 1 OHT', kind: 'alarm', read: false, link: '/alarms', scope_id: 'ulb_pz1' },
     ],
     flags: { sms_enabled: false, clock_offset_min: 0, offline: false, force: {}, expansion: { ulb_jhs: true, ulb_lkp: true, ulb_brl: false, ulb_fkb: false, ulb_etw: false }, idle_timeout_s: 600, approval_expiry_h: 72, failed_logins: { 'locked@demo.umpesl.in': { count: 5, locked_until: Date.now() + 15 * 60_000 } } },
     records: {},
   }
 }
 
+const PUR_AUDIT: [string, string, string, string, string][] = [
+  ['Ritu Jha', 'PA', 'Sign-in succeeded (web)', 'session', '—'], ['Ritu Jha', 'PA', 'User invited', 'user', 'zone operator · Zone 3'], ['Ritu Jha', 'PA', 'Super Admin access request declined', 'support_grant', 'SA read-only kept'],
+  ['system', '-', 'Project went live', 'project', 'PUR'], ['Ritu Jha', 'PA', 'Level labels changed', 'project', 'ULB → Zone'], ['Ritu Jha', 'PA', 'Alarm rule changed', 'alarm_rule', 'Zone 2 OHT level low'],
+]
 function seedAudit(t: (h: number, m?: number) => string): AuditEntry[] {
   const base: [string, string, string, string, string, string][] = [
     ['Ravi Sharma', 'SA', 'Alarm limit changed under grant G-0012', 'alarm_rule', 'CPP-07 · Zone 2', 'ulb_jhs'], ['Seema Rao', 'CR', 'Sign-in succeeded (web)', 'session', '—', 'ulb_jhs'],
@@ -70,9 +78,11 @@ function seedAudit(t: (h: number, m?: number) => string): AuditEntry[] {
     ['Mohd Irfan', 'UA', 'Consumer master uploaded', 'upload', 'UPL-BRL-022 · 412 rows', 'ulb_brl'], ['Pooja Mishra', 'DE', 'Hydraulic model uploaded', 'model', 'JHS-HM v3', 'ulb_jhs'],
     ['Vikram Rao (Cidroy)', 'SUP', 'Support session started', 'support_grant', 'SUP-1042', 'ulb_jhs'], ['Sanjay Tiwari', 'UA', 'Viewed personal data', 'consumer', 'JHS/03/004512', 'ulb_jhs'],
   ]
-  return Array.from({ length: 1204 }, (_, i) => { const b = base[i % base.length]; return { id: 'AUD-' + (200000 - i), at: t(i * 0.6 + 0.1), actor: b[0], role: b[1], action: b[2], entity: b[3], detail: b[4] + ' · ' + b[5].slice(4).toUpperCase(), ip: '10.12.4.' + (20 + (i % 200)), request_id: 'req_' + (7000000 + i * 37).toString(36) } })
+  return Array.from({ length: 1204 }, (_, i) => { const b = base[i % base.length]; return { id: 'AUD-' + (200000 - i), at: t(i * 0.6 + 0.1), actor: b[0], role: b[1], action: b[2], entity: b[3], detail: b[4] + ' · ' + b[5].slice(4).toUpperCase(), ip: '10.12.4.' + (20 + (i % 200)), request_id: 'req_' + (7000000 + i * 37).toString(36), project_id: 'prj_ump' } })
+    .concat(PUR_AUDIT.map((b, i) => ({ id: 'AUD-P' + (5000 - i), at: t(i * 7 + 1), actor: b[0], role: b[1], action: b[2], entity: b[3], detail: b[4], ip: '10.40.2.' + (11 + i), request_id: 'req_p' + (90000 + i * 13).toString(36), project_id: 'prj_pur' })))
 }
 
+function projectOfScope(id?: string) { if (!id) return 'prj_ump'; const org = getDB().org; let n = org.find(x => x.id === id); while (n && n.parent_id) n = org.find(x => x.id === n!.parent_id); return n?.id || 'prj_ump' }
 let db: DB | null = null
 const listeners = new Set<() => void>()
 export function getDB(): DB {
@@ -91,6 +101,6 @@ let rid = 0
 export const requestId = () => 'req_' + (Date.now() % 1e8).toString(36) + (++rid).toString(36)
 export function audit(actor: StaffUser | undefined, action: string, entity: string, detail: string) {
   const d = getDB()
-  d.audit.unshift({ id: 'AUD-' + (100000 + d.audit.length), at: new Date(now()).toISOString(), actor: actor?.name || 'system', role: actor?.role || '-', action, entity, detail, ip: '10.12.4.' + (20 + d.audit.length % 200), request_id: requestId() })
+  d.audit.unshift({ id: 'AUD-' + (100000 + d.audit.length), at: new Date(now()).toISOString(), actor: actor?.name || 'system', role: actor?.role || '-', action, entity, detail, ip: '10.12.4.' + (20 + d.audit.length % 200), request_id: requestId(), project_id: projectOfScope(actor?.scope[0]) })
   if (d.audit.length > 2000) d.audit.length = 2000
 }

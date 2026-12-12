@@ -1,5 +1,6 @@
 // Shared building blocks for data-driven pages: v1.2 page container + @medusajs/ui components.
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { expFeaturesOn } from '@mock/projects'
 import { Heading, Text, Button, Badge, Table, toast } from '@medusajs/ui'
 import { api } from '../../lib/api'
 import { csvFromTable, download } from '../../spec/interactions'
@@ -57,6 +58,6 @@ import { getDB as db_ } from '@mock/db'
 export function useUlbQ() { const { scope } = useSess(); return scope.ulb ? `ulb=${scope.ulb}` : '' }
 /** Expansion action: clickable EXP badge; goes on only when Phase 1 Expansion is on for the ULB. */
 export function ExpButton({ label, to }: { label: string; to: string }) {
-  const nav = useNav(); const { scope } = useSess(); const on = !!db_().flags.expansion[scope.ulb || 'ulb_jhs']
-  return <Button size="small" variant="secondary" onClick={() => on ? nav(to) : toast.info('Phase 1 Expansion is off for this ULB', { description: 'Turn it on in Demo controls › Feature flags.' })}>{label} <span className="exptag">EXP</span></Button>
+  const nav = useNav(); const { scope } = useSess(); const on = expFeaturesOn(scope.ulb || 'prj_ump') && !!db_()
+  return <Button size="small" variant="secondary" onClick={() => on ? nav(to) : toast.info('EXP features are off for this project', { description: 'Phase 1 Expansion (milestone 6). Turn on “EXP features” in Demo controls.' })}>{label} <span className="exptag">EXP</span></Button>
 }

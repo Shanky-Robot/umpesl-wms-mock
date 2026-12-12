@@ -5,5 +5,6 @@ let store: Storage | null | undefined
 export const safeStorage = {
   get(k: string): string | null { if (store === undefined) store = ls(); try { return store ? store.getItem(k) : mem.get(k) ?? null } catch { return mem.get(k) ?? null } },
   set(k: string, v: string) { if (store === undefined) store = ls(); try { if (store) store.setItem(k, v); else mem.set(k, v) } catch { mem.set(k, v) } },
+  keys(): string[] { if (store === undefined) store = ls(); try { if (store) return Array.from({ length: store.length }, (_, i) => store!.key(i)!).filter(Boolean) } catch { /* memory */ } return [...mem.keys()] },
   del(k: string) { if (store === undefined) store = ls(); try { store ? store.removeItem(k) : mem.delete(k) } catch { mem.delete(k) } },
 }

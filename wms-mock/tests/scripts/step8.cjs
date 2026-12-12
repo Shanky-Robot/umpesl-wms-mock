@@ -78,7 +78,7 @@ const appText = p => p.locator('.phn').first().innerText().catch(() => '')
   await go(cn, '/print/web-m3-15?bill=BL-JHS-2611-004512'); ok(/Water Bill/.test(await cn.locator('[data-screen-id]').first().innerText().catch(() => '')), 'bill PDF preview opens for the consumer')
   // ---------------- portal
   await go(cn, '/portal'); ok(/Water services in your city/.test(await text(cn)), 'portal home renders (Jhansi, Expansion on)')
-  await cn.evaluate(() => localStorage.setItem('wms-ptl-ulb', 'ulb_brl')); await go(cn, '/portal'); ok(/not open for this city/.test(await text(cn)), 'portal closed for Bareilly (Expansion off)')
+  await cn.evaluate(() => localStorage.setItem('wms-ptl-ulb', 'ulb_fkb')); await go(cn, '/portal'); ok(/not open for this city/.test(await text(cn)), 'portal closed for Farrukhabad (ULB not data-live)')
   await cn.evaluate(() => localStorage.setItem('wms-ptl-ulb', 'ulb_jhs'))
   const PT = ['/portal/outage-board-and-announcements', '/portal/supply-timings', '/portal/public-water-quality-approved-values-vs-is-10500', '/portal/lodge-a-complaint-signed-in-by-default', '/portal/track-complaint-by-id', '/portal/mobile-otp-sign-in-preview-until-sms-live', '/portal/my-consumption', '/portal/billing-history-and-bill-pdf', '/portal/information-pages-about-how-to-apply-faqs-contac', '/portal/accessibility-statement-and-privacy-notice']
   bad = []; for (const r of PT) { await go(cn, r, 1200); const t = await text(cn); if (!t || /Couldn’t load|not open/.test(t)) bad.push(r); if (await cn.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)) bad.push(r + ' (hscroll)') }

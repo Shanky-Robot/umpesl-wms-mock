@@ -27,8 +27,9 @@ Password `Demo@1234` · two-factor `123456` · consumer OTP `123456` (also liste
 
 | Role | Log-in | Scope |
 |---|---|---|
-| SA Super Admin | sa@demo.umpesl.in | Whole project |
-| PA Project Admin | pa@demo.umpesl.in | Project UMP |
+| SA Super Admin | sa@demo.umpesl.in | All projects (platform); Project switcher |
+| PA Project Admin | pa@demo.umpesl.in | Project UMP (UMPESL-run) |
+| PA Project Admin (2nd project) | pa.purnia@demo.umpesl.in | Project Purnia (client-owned, zones only) |
 | MG Management | mg@demo.umpesl.in | All ULBs, read-only |
 | DE Design Engineer | de@demo.umpesl.in | Jhansi, Lakhimpur |
 | UA ULB Admin | ua.jhansi@demo.umpesl.in | Jhansi |
@@ -41,10 +42,18 @@ Password `Demo@1234` · two-factor `123456` · consumer OTP `123456` (also liste
 
 Demo-only states: `locked@…`, `invite.expired@…`, `suspended@…`, `sup.expired@…` (all `@demo.umpesl.in`).
 
+## BA build prompt v1.0 (12-12-2026)
+- Projects: UMP (UMPESL-run; Jhansi, Lakhimpur, Bareilly, Farrukhabad, Etawah) and Purnia (client-owned, 7 zones, no Circle/DMA/Sub-DMA); Mirzapur (setup) and Lucknow (draft) for the wizard. SA switches projects in the sidebar; PA sees a fixed name.
+- Ownership: SA writes on a client-owned live project are refused until the PA grants time-bound access; on UMPESL-run projects they go through with a "Project Admin notified" toast, notification and audit entry.
+- Level labels per project (Settings › Hierarchy levels), logos per level with inheritance (Settings › Project › Logos), local-body data-live flag and go-live checklist, data retention page.
+- Dashboards (Executive, ULB, operator-app home): edit mode, card catalogue, custom data card, saved layouts, role default through approval, share link (Proposed).
+- Notes button in the top bar: screen ID, phase, menu place, roles, access grid, requirements and the source disagreements for that screen.
+- `/__checks`: the §9 acceptance checks from the last run of `tests/scripts/ba.cjs` (8 of 8 pass) and every disagreement.
+
 ## Reviewer aids
 - `/__screens` – all 271 screens with ID, module, channel, phase, roles, requirements, route and build state.
 - `/__flows` – 14 main flows as step lists with a flow runner; guided tours (driver.js) for 9 of them.
-- `/__demo` – force states (stale tag, PLC offline, pressure-low, burst, gateway down, late meter data), page states, offline, SMS flag, Expansion per ULB, clock offset, theme, language, reset, permissions viewer.
+- `/__demo` – switch project, ownership mode, PA grants SA 24 h, EXP features on/off (project), ULB data-live per ULB, reset dashboard layouts; force states (stale tag, PLC offline, pressure-low, burst, gateway down, late meter data), page states, offline, SMS flag, clock offset, theme, language, reset, permissions viewer.
 - User menu › **Switch role** and **Show screen IDs**.
 
 ## Tests

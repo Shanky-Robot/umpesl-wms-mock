@@ -1,6 +1,7 @@
 // Consumer app (APP-CN-01..18) and public portal (PTL-01..11). Consumer paths follow SRS v1.3 "/consumer/v1/*";
 // portal read paths are mock-only under /public/v1/* (OP-50). A consumer sees only the connections on their mobile.
 import { http, HttpResponse, delay } from 'msw'
+import { expFeaturesOn, ulbDataLive } from '../../projects'
 import { getDB, persist, now } from '../../db'
 import { sendError, sessions } from '../util'
 import { acw, slaOf, feFor, DEFAULT_SLA, type Complaint, type ServiceRequest } from '../../seed/acw'
@@ -135,7 +136,8 @@ export const consumerHandlers = [
   http.get('*/public/v1/ulbs', () => HttpResponse.json({ data: getDB().org.filter(n => n.kind === 'ulb').map(n => ({ id: n.id, name: n.name, code: n.code, live: n.status === 'live', portal: !!getDB().flags.expansion[n.id] })) })),
   http.get('*/public/v1/ulbs/:id/board', ({ params }) => {
     const ulb = String(params.id); const n = getDB().org.find(x => x.id === ulb); if (!n) return sendError('NOT_FOUND', 'ULB not found.')
-    if (!getDB().flags.expansion[ulb]) return sendError('FORBIDDEN', 'The citizen portal is not open for this ULB yet (Phase 1 Expansion).')
+    if (!expFeaturesOn(ulb)) return sendError('FORBIDDEN', 'The citizen portal is a Phase 1 Expansion feature and is off for this project.')
+    if (!ulbDataLive(ulb)) return sendError('FORBIDDEN', 'This ULB has not gone live yet: its data is not public.')
     const items = dap().portal.filter(p => p.ulb_id === ulb && p.status === 'published')
     const dmas = getDB().org.filter(x => x.kind === 'dma' && x.parent_id === ulb).slice(0, 15).map(d => ({ area: `${d.code} ${d.name.replace(/^DMA-\d+\s*/, '')}`.trim(), ...supplyFor(d.id) }))
     return HttpResponse.json({ ulb: { id: ulb, name: n.name }, outages: outagesFor(ulb), announcements: items, supply: dmas, updated_at: iso(),

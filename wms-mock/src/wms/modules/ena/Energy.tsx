@@ -1,4 +1,5 @@
 // Phase 1 Expansion energy screens: WEB-EN-02 dashboard · EN-03 pump energy detail · EN-04 loss vs design · EN-05 equipment comparison.
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, toast } from '@medusajs/ui'
 import { Page, DataTable, Status, Kpi, useApi, Loading, ErrorBanner, useUlbQ } from '../shr/kit'
@@ -47,8 +48,42 @@ export function EnergyLoss({ screen }: { screen: Screen }) {
   </>)
 }
 
+// EN-09 (WEB-EN-05): compare two pieces of equipment on three graphs (flow, pressure, power) plus one overlay
+// indexed to design so both fit one axis. Simulation (affinity laws, speed change) is offered for pumps only.
+const EQUIP = [
+  { id: 'P-1 TW-04', kind: 'pump', q: 62, h: 48, kw: 30 }, { id: 'P-2 BPS-02', kind: 'pump', q: 95, h: 36, kw: 45 },
+  { id: 'HSPS-1', kind: 'pump', q: 260, h: 42, kw: 110 }, { id: 'P-2 TW-09', kind: 'pump', q: 70, h: 52, kw: 37 },
+  { id: 'FCV-3 DMA-03 inlet', kind: 'valve', q: 85, h: 24, kw: 0 }, { id: 'OHT-7 outlet', kind: 'tank', q: 120, h: 18, kw: 0 },
+]
+const HRS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0') + ':00')
+function prof(e: typeof EQUIP[number], what: 'q' | 'h' | 'kw', seed: number) {
+  const base = e[what]; return HRS.map((_, i) => { const on = e.kind !== 'pump' || (i >= 4 && i <= 10) || (i >= 16 && i <= 21); if (!on) return what === 'h' ? +(base * 0.2).toFixed(1) : 0
+    return +(base * (0.9 + 0.1 * Math.sin((i + seed) / 3)) * (what === 'kw' && e.id === 'P-2 BPS-02' ? 1.08 : 1)).toFixed(1) })
+}
 export function EquipmentComparison({ screen }: { screen: Screen }) {
-  const nav = useNavigate(); const wrap = useEnergy(screen, 'Equipment comparison')
-  return wrap(d => <div className="card" style={{ padding: 16 }}><BarList title="Efficiency by pump (%)" rows={[...d.pumps].sort((a: any, b: any) => b.eff - a.eff).map((p: any) => ({ key: p.id, label: p.id, value: p.eff, note: `design ${p.design} %`, over: p.eff < p.design - 5 }))} max={100} onClick={() => nav('/energy/web-en-03')} />
-    <div className="subtle" style={{ fontSize: 12, marginTop: 8 }}>Pumps more than 5 points below design are marked. Links to the pump card comparison tab (US2-25).</div></div>, () => 'Expansion · pumps compared on efficiency')
+  const wrap = useEnergy(screen, 'Equipment comparison')
+  const [a, setA] = useState(EQUIP[1].id); const [b, setB] = useState(EQUIP[0].id); const [view, setView] = useState<'three' | 'overlay'>('three')
+  const [sim, setSim] = useState<number | null>(null); const [measure, setMeasure] = useState<'q' | 'h' | 'kw'>('q')
+  const A = EQUIP.find(e => e.id === a)!; const B = EQUIP.find(e => e.id === b)!
+  const M = { q: ['Flow', 'm³/h'], h: ['Pressure / head', 'm'], kw: ['Power', 'kW'] } as const
+  const simOf = (vals: number[], k: 'q' | 'h' | 'kw') => sim == null ? [] : [{ name: `${A.id} simulated at ${sim} % speed`, values: vals.map(v => +(v * Math.pow(sim / 100, k === 'q' ? 1 : k === 'h' ? 2 : 3)).toFixed(1)), color: 1 as const, dashed: true }]
+  const graph = (k: 'q' | 'h' | 'kw') => { const va = prof(A, k, 1), vb = prof(B, k, 4)
+    return <LineChart key={k} title={`${M[k][0]} (${M[k][1]}), 08-12-2026`} unit={' ' + M[k][1]} labels={HRS} xTicks={6} dec={1} series={[{ name: A.id, values: va, color: 1 }, { name: B.id, values: vb, color: 2 }, ...(A.kind === 'pump' ? simOf(va, k) : [])]} /> }
+  const idx = (e: typeof EQUIP[number], seed: number) => prof(e, measure, seed).map(v => e[measure] ? +(100 * v / e[measure]).toFixed(1) : null)
+  return wrap(() => <div className="card" style={{ padding: 16 }} data-testid="equip-compare">
+    <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'end', marginBottom: 12 }}>
+      <label className="fld">Equipment A<select className="inp" value={a} onChange={e => { setA(e.target.value); setSim(null) }} data-testid="eq-a">{EQUIP.map(e => <option key={e.id} value={e.id}>{e.id} ({e.kind})</option>)}</select></label>
+      <label className="fld">Equipment B<select className="inp" value={b} onChange={e => setB(e.target.value)}>{EQUIP.map(e => <option key={e.id} value={e.id}>{e.id} ({e.kind})</option>)}</select></label>
+      <div role="group" aria-label="View" style={{ display: 'flex', gap: 4 }}>{([['three', 'Three graphs'], ['overlay', 'Overlay']] as const).map(([k, l]) => <button key={k} className={'fpill ' + (view === k ? 'on' : '')} aria-pressed={view === k} onClick={() => setView(k)} data-testid={'eq-view-' + k}>{l}</button>)}</div>
+      <Button size="small" variant="secondary" disabled={A.kind !== 'pump'} onClick={() => setSim(sim == null ? 90 : null)} data-testid="eq-sim">{sim == null ? 'Simulate A at 90 % speed' : 'Clear simulation'}</Button>
+    </div>
+    {A.kind !== 'pump' && <div className="ban info" role="note">Simulation is for pumps only. {A.id} is a {A.kind}: compare measured values.</div>}
+    {sim != null && <div className="ban warn" role="note">Simulated with the pump affinity laws (flow × speed, head × speed², power × speed³). Not a measurement.</div>}
+    {view === 'three' ? <div style={{ display: 'grid', gap: 12 }}>{graph('q')}{graph('h')}{graph('kw')}</div> : <>
+      <div role="group" aria-label="Measure" style={{ display: 'flex', gap: 4, marginBottom: 8 }}>{(['q', 'h', 'kw'] as const).map(k => <button key={k} className={'fpill ' + (measure === k ? 'on' : '')} aria-pressed={measure === k} onClick={() => setMeasure(k)}>{M[k][0]}</button>)}</div>
+      <LineChart title={`${M[measure][0]}, % of design (both on one axis)`} unit=" %" labels={HRS} xTicks={6} dec={1} refs={[{ y: 100, label: 'Design', tone: 'target' }]} series={[{ name: A.id, values: idx(A, 1), color: 1 }, { name: B.id, values: idx(B, 4), color: 2 }]} />
+      {(!A[measure] || !B[measure]) && <div className="subtle" style={{ fontSize: 12 }}>No design value for power on valves and tanks, so that line is empty.</div>}
+    </>}
+    <div className="subtle" style={{ fontSize: 12, marginTop: 8 }}>Data date 08-12-2026, hourly averages, IST. Values received from SCADA are shown as received (SEC-19).</div>
+  </div>, () => 'Expansion · compare equipment on flow, pressure and power')
 }

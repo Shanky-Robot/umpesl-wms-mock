@@ -7,7 +7,13 @@ export interface Screen {
   nav: string; side: string; chapter: number; chapterTitle: string; route: string; source: string; hasOverlay?: boolean
   m2page?: string; m2opts?: Record<string, any>; v11?: string; api?: string[]; cerbos?: string; file?: string; comps?: string[]
 }
-export const SCREENS: Screen[] = (screensJson as any).screens
+/** Screens added by BA prompt v1.0 (not in the v1.2 set of 271). IDs ADD-nn. */
+export const ADDED: Screen[] = [
+  { id: 'ADD-01', no: '272', title: 'Logos per level', module: 'CFG', channel: 'console', kind: 'web', phase: 'MVP', roles: 'SA all levels; PA own project and its ULBs; UA view', reqs: 'CA-15 M1-17', purpose: 'Set one logo for the platform, each project, each circle/zone and each ULB; a level without its own logo shows the level above (BA prompt §4).', next: 'ADD-02 Local bodies', where: 'Settings › Project › Logos', nav: 'logos', side: 'settings', chapter: 9, chapterTitle: 'Go-live', route: '/settings/project-logos', source: 'Added (BA prompt v1.0)' },
+  { id: 'ADD-02', no: '273', title: 'Local bodies: data-live flag and go-live checklist', module: 'UAM', channel: 'console', kind: 'web', phase: 'MVP', roles: 'SA, PA switch; MG, UA view', reqs: 'M1-19 14.6', purpose: 'Each local body carries its own data-live flag so ULBs go live in waves; alarms, notifications and KPIs run only while it is on.', next: 'WEB-M1-33 Project access', where: 'Settings › Project › Local bodies', nav: 'ulbs', side: 'settings', chapter: 9, chapterTitle: 'Go-live', route: '/settings/local-bodies', source: 'Added (BA prompt v1.0)' },
+  { id: 'ADD-04', no: '274', title: 'Data retention', module: 'CFG', channel: 'console', kind: 'web', phase: 'MVP', roles: 'SA, PA, UA, SUP view', reqs: 'AV-08 M1-10 SEC-12', purpose: 'Read-only information page: how long each kind of data is kept and where.', next: 'WEB-M1-36 Recycle bin', where: 'Settings › Data › Data retention', nav: 'retention', side: 'settings', chapter: 9, chapterTitle: 'Go-live', route: '/settings/data-retention', source: 'Added (BA prompt v1.0)' },
+]
+export const SCREENS: Screen[] = [...(screensJson as any).screens, ...ADDED]
 export const CHAPTERS: string[] = (screensJson as any).chapters
 export const M2DATA = m2 as any
 export const byId = new Map(SCREENS.map(s => [s.id, s]))
@@ -21,6 +27,11 @@ for (const [key, target] of Object.entries<string>(M2DATA.LAND)) {
   else { const p = M2DATA.META.pages.find((x: any) => x.id === target); if (p) NAV_ROUTE[key] = p.route }
 }
 NAV_ROUTE['inbox'] = '/inbox'
+// Menu places for the added screens.
+for (const a of ADDED) NAV_ROUTE[a.nav] = a.route
+{ const g = (name: string) => (M2DATA.NAVSET as [string, [string, string, string?, number?][]][]).find(x => x[0] === name)
+  const pr = g('Project'); if (pr && !pr[1].some(x => x[0] === 'logos')) pr[1].push(['ulbs', 'Local bodies'], ['logos', 'Logos'])
+  const da = g('Data'); if (da && !da[1].some(x => x[0] === 'retention')) da[1].unshift(['retention', 'Data retention']) }
 
 /** M2 page route patterns (v1.2 Module 2 Final UI routes). */
 const M2_PATTERNS: [RegExp, string][] = (M2DATA.META.pages as any[]).filter(p => p.route.startsWith('/')).map(p => {

@@ -5,13 +5,14 @@ import { BrowserRouter, HashRouter, MemoryRouter } from 'react-router-dom'
 import './styles.css'
 import './wms/spec/generated/kit.css'
 import './wms/wms.css'
+import './wms/ba.css'
 import App from './App'
 import { screenFor } from './wms/spec/registry'
 import { startMocks } from '@mock/msw/start'
 
 // Router: history API in normal tabs; hash URLs when opened from file://; memory when history is blocked (sandboxed iframe).
 function isAppPath(p: string) {
-  return p === '/' || /^\/(login|auth|m|portal|print|__screens|__flows|__demo)(\/|$)/.test(p) || !!screenFor(p, '')
+  return p === '/' || /^\/(login|auth|m|portal|print|__screens|__flows|__demo|__checks)(\/|$)/.test(p) || !!screenFor(p, '')
 }
 function pickRouter() {
   if (location.protocol === 'file:') return HashRouter

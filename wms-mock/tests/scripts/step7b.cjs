@@ -50,9 +50,11 @@ const pages = []
   r = await call(sup, '/admin/wms/dashboard/ulb'); ok(r.s === 200 && r.j.ulb_id === 'ulb_jhs', 'Support lands on the Jhansi dashboard (dash:V, ticket scope)')
   // Bareilly: own ULB only, Expansion off
   const brl = await login(b, 'ua.bareilly@demo.umpesl.in'); pages.push(brl)
+  await call(brl, '/__mock/project', 'POST', { id: 'prj_ump', exp: false }) // EXP is project-wide now (CA-07)
   r = await call(brl, '/admin/wms/dashboard/executive'); ok(r.j.rows.length === 1 && r.j.rows[0].name === 'Bareilly' && !r.j.any_expansion, 'Bareilly: executive shows own ULB only, Expansion off')
   r = await call(brl, '/admin/wms/dashboard/ulb?ulb=ulb_jhs'); ok(r.j.ulb_id === 'ulb_brl', 'Bareilly cannot switch the dashboard to Jhansi')
   await go(brl, '/energy'); ok(/Phase 1 Expansion and are off/.test(await text(brl)), 'energy shows Expansion-off banner for Bareilly')
+  await call(brl, '/__mock/project', 'POST', { id: 'prj_ump', exp: true })
   const errs = pages.flatMap(p => p.errs); ok(errs.length === 0, 'no console errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ').slice(0, 400) : ''))
   console.log(out.join('\n')); await b.close()
 })()

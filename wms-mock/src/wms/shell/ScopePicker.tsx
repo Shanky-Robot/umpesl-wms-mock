@@ -5,12 +5,14 @@ import { useSession, Scope } from '../auth/session'
 import { api } from '../lib/api'
 import { KitIcon } from './icons'
 import type { OrgNode } from '@mock/seed/org'
+import { useLevels } from '../lib/levels'
 
 type N = OrgNode & { selectable: boolean }
 export function useScopeTree() {
   const [nodes, setNodes] = useState<N[]>([])
   const { user } = useSession()
-  useEffect(() => { if (user) api('/admin/wms/scope-tree').then(r => setNodes(r.nodes)).catch(() => setNodes([])) }, [user?.id])
+  const { epoch } = useSession()
+  useEffect(() => { if (user) api('/admin/wms/scope-tree').then(r => setNodes(r.nodes)).catch(() => setNodes([])) }, [user?.id, epoch])
   return nodes
 }
 export function scopeLabel(nodes: N[], s: Scope) {
@@ -29,14 +31,18 @@ export function ScopePicker() {
         {items.map(n => <DropdownMenu.Item key={n.id} disabled={!n.selectable} onClick={() => onPick(n.id)}>{n.name}{n.status === 'onboarding' ? ' · onboarding' : ''}</DropdownMenu.Item>)}
       </DropdownMenu.Content>
     </DropdownMenu>)
+  const lv = useLevels(); const L = lv.L
   const selCircles = kids('circle', null).filter(c => c.selectable)
   const allCirclesOk = selCircles.length > 1 || nodes.some(n => n.kind === 'project' && n.selectable)
-  const ulbs = kids('ulb', scope.circle); const dmas = kids('dma', scope.ulb)
-  const subs = scope.dma ? kids('sub_dma', scope.dma) : []
+  // Unused optional levels are hidden (M1-01). Without circles, local bodies hang directly under the project.
+  const ulbs = lv.on('circle') ? kids('ulb', scope.circle) : nodes.filter(n => n.kind === 'ulb')
+  const dmas = kids('dma', scope.ulb)
+  const subs = scope.dma && lv.on('sub') ? kids('sub_dma', scope.dma) : []
+  const dmaLabel = scope.dma ? lab.dma : 'All ' + L('dma', true)
   return (
     <div className="scope" data-testid="scope">
-      {seg('Circle', lab.circle, kids('circle', null), id => setScope({ circle: id, ulb: null, dma: null, sub: null }), 'All circles', allCirclesOk)}
-      {seg('ULB', lab.ulb, ulbs, id => setScope({ ...scope, ulb: id, dma: null, sub: null, circle: scope.circle || nodes.find(n => n.id === id)?.parent_id || null }), 'All ULBs', ulbs.filter(x => x.selectable).length > 1 || allCirclesOk)}
-      {seg('DMA', lab.dma, [...dmas, ...subs], id => { const n = nodes.find(x => x.id === id); if (n?.kind === 'sub_dma') setScope({ ...scope, sub: id }); else setScope({ ...scope, dma: id, sub: null }) }, 'All DMAs', dmas.filter(x => x.selectable).length > 1)}
+      {lv.on('circle') && seg(L('circle'), scope.circle ? lab.circle : 'All ' + L('circle', true), kids('circle', null), id => setScope({ circle: id, ulb: null, dma: null, sub: null }), 'All ' + L('circle', true), allCirclesOk)}
+      {seg(L('ulb'), scope.ulb ? lab.ulb : 'All ' + L('ulb', true), ulbs, id => setScope({ ...scope, ulb: id, dma: null, sub: null, circle: lv.on('circle') ? (scope.circle || nodes.find(n => n.id === id)?.parent_id || null) : null }), 'All ' + L('ulb', true), ulbs.filter(x => x.selectable).length > 1 || allCirclesOk)}
+      {lv.on('dma') && seg(L('dma'), dmaLabel, [...dmas, ...subs], id => { const n = nodes.find(x => x.id === id); if (n?.kind === 'sub_dma') setScope({ ...scope, sub: id }); else setScope({ ...scope, dma: id, sub: null }) }, 'All ' + L('dma', true), dmas.filter(x => x.selectable).length > 1)}
     </div>)
 }

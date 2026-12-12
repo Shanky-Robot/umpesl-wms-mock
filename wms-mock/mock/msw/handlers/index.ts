@@ -1,4 +1,7 @@
 import { authHandlers } from './auth'
+import { platformHandlers } from './platform'
+import { dashHandlers } from './dash'
+import { searchHandlers } from './search'
 import { meHandlers } from './me'
 import { governanceHandlers } from './governance'
 import { demoHandlers } from './demo'
@@ -12,4 +15,4 @@ import { dapHandlers } from './dap'
 import { cfgHandlers } from './cfg'
 import { appHandlers } from './app'
 import { consumerHandlers } from './consumer'
-export const handlers = [...authHandlers, ...meHandlers, ...governanceHandlers, ...demoHandlers, ...uamHandlers, ...tenancyHandlers, ...scadaHandlers, ...amiHandlers, ...opsHandlers, ...acwHandlers, ...dapHandlers, ...cfgHandlers, ...appHandlers, ...consumerHandlers]
+export const handlers = [...platformHandlers, ...authHandlers, ...meHandlers, ...governanceHandlers, ...demoHandlers, ...uamHandlers, ...tenancyHandlers, ...scadaHandlers, ...amiHandlers, ...opsHandlers, ...acwHandlers, ...dapHandlers, ...cfgHandlers, ...appHandlers, ...consumerHandlers, ...dashHandlers, ...searchHandlers]

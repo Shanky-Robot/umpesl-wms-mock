@@ -1,6 +1,7 @@
 // Consumer app (APP-CN-01..18): Hindi first, English on a tap. Mobile + OTP sign-in (demo OTP 123456; preview mode
 // while SMS is off). Usage is always shown with its data date and never called "live". No online payment in Phase 1.
 import React, { useEffect, useMemo, useState } from 'react'
+import { PlatformLogo } from '../brand/Logo'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from '@medusajs/ui'
 import type { Screen } from '../spec/registry'
@@ -53,6 +54,7 @@ function Phone({ n, title, back, children, tabs = true }: { n: string; title: Re
   const { t, lang } = useT()
   return (<div className="solo-wrap"><div className="phn op-app cn-app" lang={lang} data-screen-id={'APP-CN-' + n}>
     <div className="phn-st"><span>{fmtTime(now())}</span><span>4G ▮▮▮ · 76%</span></div>
+    {!back && <div className="phn-brand"><PlatformLogo h={22} /><span className="bdg b-orange">Demo build</span></div>}
     <div className="phn-hd">{back ? <Link to={back} className="op-back" aria-label={t('back')}>‹</Link> : null}<b style={{ flex: 1 }}>{title}</b>
       <button className="btn btn-transparent cn-lang" onClick={() => ui.set({ lang: lang === 'hi' ? 'en' : 'hi' })} aria-label="Change language / भाषा बदलें">{lang === 'hi' ? 'EN' : 'हिं'}</button></div>
     <div className="phn-bd op-bd">{children}</div>
@@ -87,7 +89,7 @@ function Welcome() {
   </Phone>
 }
 function SignIn({ n, next }: { n: string; next?: string }) {
-  const { t } = useT(); const nav = useNavigate(); const preview = !getDB().flags.sms_enabled
+  const { t, hi } = useT(); const nav = useNavigate(); const preview = !getDB().flags.sms_enabled
   const [mobile, setMobile] = useState('9876543221'); const [sent, setSent] = useState<any>(n === '03' ? { preview: true } : null); const [otp, setOtp] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false)
   const request = async () => { setErr(''); setBusy(true); try { const r = await api<any>('/consumer/v1/auth/otp/request', { body: { mobile }, auth: null }); setSent(r); if (r.preview && n !== '03') nav(R('03')) } catch (e) { setErr(errMsg(e)) } setBusy(false) }
   const verify = async () => {
@@ -106,6 +108,7 @@ function SignIn({ n, next }: { n: string; next?: string }) {
       </>}
       {err && <div className="ban err" role="alert">{err}</div>}
     </div>
+    <small className="txt s" data-testid="kyc-note">{hi ? 'पहचान केवल मोबाइल ओटीपी से। कोई दस्तावेज़ अपलोड नहीं (KYC दस्तावेज़ चरण 2)।' : 'You sign in with a mobile OTP only. No documents are uploaded here (KYC documents are Phase 2).'}</small>
     <div className="ban info"><b>Demo build</b> · OTP 123456 · {preview ? 'SMS off (preview)' : 'SMS on'}<br />9876543221 (2 connections) · 9415022107</div>
   </Phone>
 }
@@ -297,6 +300,7 @@ function Profile({ n }: { n: string }) {
   return <Phone n={n} title={t('more')}>
     {me.loading || !p ? <Loading /> : me.error ? <ErrorBanner e={me.error} /> : <>
       <div className="card op-card"><b>{me.data.name}</b><small className="txt s">+91 {me.data.mobile} · {me.data.connections.length} {hi ? 'कनेक्शन' : 'connection(s)'}</small></div>
+      <div className="card op-card" data-testid="kyc-profile"><b>{hi ? 'पहचान (KYC)' : 'Identity (KYC)'}</b><small className="txt s">{hi ? 'मोबाइल नंबर ओटीपी से सत्यापित। आधार या अन्य दस्तावेज़ ऐप में नहीं लिए जाते; नाम या पते में बदलाव के लिए ULB काउंटर पर जाएँ।' : 'Mobile number verified by OTP. The app does not take Aadhaar or other documents; to change name or address, visit the ULB counter.'}</small><span className="bdg b-grey" style={{ alignSelf: 'flex-start' }}>{hi ? 'दस्तावेज़ अपलोड: चरण 2' : 'Document upload: Phase 2'}</span></div>
       <div className="lst"><Li to={R('14')} title={t('supply')} /><Li to={R('15')} title={t('notifications')} /><Li to={R('04')} title={t('myConns')} /><Li to={R('18')} title={t('contact')} /></div>
       <b>{t('language')}</b><div className="cn-langs" role="radiogroup" aria-label={t('language')}>{[['hi', 'हिन्दी'], ['en', 'English']].map(([k, l]) => <button key={k} role="radio" aria-checked={lang === k} className={'btn ' + (lang === k ? 'btn-primary' : 'btn-secondary')} onClick={() => ui.set({ lang: k as 'en' | 'hi' })}>{l}</button>)}</div>
       <b>{t('notifications')}</b>

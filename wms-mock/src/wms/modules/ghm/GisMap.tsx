@@ -14,6 +14,8 @@ import { Page, Status, Loading } from '../shr/kit'
 import { useSession } from '../../auth/session'
 import { useUi } from '../../lib/ui-state'
 import { useLive, LiveValue } from '../stlm/live'
+import { Link } from 'react-router-dom'
+import { m2Route } from '../../spec/registry'
 import type { Screen } from '../../spec/registry'
 
 const TOWN: Record<string, string> = { ulb_jhs: 'jhansi', ulb_brl: 'bareilly', ulb_lkp: 'lakhimpur', ulb_fkb: 'farrukhabad', ulb_etw: 'etawah' }
@@ -30,7 +32,7 @@ export function GisMap({ screen }: { screen: Screen }) {
   const info = (INDEX as any[]).find(x => x.key === town)
   const [g, setG] = useState<any>(null); const [model, setModel] = useState<any>(null); const [mode, setMode] = useState<Mode>(MODE_OF[screen.id] || 'map')
   const [sel, setSel] = useState<{ layer: string; props: any } | null>(null); const [peak, setPeak] = useState(false); const [online, setOnline] = useState(false)
-  const [lay, setLay] = useState({ dmas: true, pipes: true, nodes: false, valves: true, consumers: screen.id === 'WEB-M4-04', tanks: true })
+  const [lay, setLay] = useState({ dmas: true, pipes: true, nodes: false, valves: true, consumers: screen.id === 'WEB-M4-04', tanks: true, plants: true })
   const [result, setResult] = useState<any>(null)
   const box = useRef<HTMLDivElement>(null); const map = useRef<MLMap | null>(null)
   const { data: live } = useLive('OHT7')
@@ -51,6 +53,10 @@ export function GisMap({ screen }: { screen: Screen }) {
     m.on('load', () => {
       const src = (id: string, data: any) => m.addSource(id, { type: 'geojson', data, promoteId: 'id' })
       src('dmas', g.dmas); src('pipes', g.pipes); src('nodes', g.nodes); src('valves', g.valves); src('consumers', g.consumers); src('tanks', g.tanks)
+      // M4-36: treatment plants as their own layer. The delivered GIS has no WTP geometry, so the point is placed at the
+      // network inlet (first tank) with "position indicative" in its details; the link opens the M2 plant view.
+      const t0 = g.tanks.features[0]?.geometry.coordinates || g.center
+      src('plants', { type: 'FeatureCollection', features: g.ulb_id === 'ulb_jhs' ? [{ type: 'Feature', geometry: { type: 'Point', coordinates: [t0[0] - 0.004, t0[1] + 0.006] }, properties: { id: 'WTP-JHS', name: 'Jhansi WTP 225 MLD', capacity: '225 MLD', indicative: true } }] : [] })
       src('hl', { type: 'FeatureCollection', features: [] }); src('heat', { type: 'FeatureCollection', features: [] })
       m.addLayer({ id: 'dmas-fill', type: 'fill', source: 'dmas', filter: ['==', ['slice', ['get', 'label'], 0, 4], 'DMA-'], paint: { 'fill-color': '#6366f1', 'fill-opacity': 0.05 } })
       m.addLayer({ id: 'dmas-line', type: 'line', source: 'dmas', paint: { 'line-color': '#6366f1', 'line-width': ['case', ['==', ['slice', ['get', 'label'], 0, 4], 'Sub-'], 1, 2], 'line-dasharray': [3, 2] } })
@@ -64,8 +70,10 @@ export function GisMap({ screen }: { screen: Screen }) {
       m.addLayer({ id: 'valves', type: 'circle', source: 'valves', paint: { 'circle-radius': 5, 'circle-color': ['match', ['get', 'kind'], 'Isolation', '#0d9488', 'Scour', '#a16207', '#7c3aed'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } })
       m.addLayer({ id: 'tanks', type: 'circle', source: 'tanks', paint: { 'circle-radius': 9, 'circle-color': '#0284c7', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } })
       m.addLayer({ id: 'tanks-label', type: 'symbol', source: 'tanks', layout: { 'text-field': ['get', 'id'], 'text-offset': [0, 1.4], 'text-size': 11 }, paint: { 'text-halo-color': '#fff', 'text-halo-width': 1.5 } })
+      m.addLayer({ id: 'plants', type: 'circle', source: 'plants', paint: { 'circle-radius': 11, 'circle-color': '#15803d', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } })
+      m.addLayer({ id: 'plants-label', type: 'symbol', source: 'plants', layout: { 'text-field': ['get', 'name'], 'text-offset': [0, 1.5], 'text-size': 11 }, paint: { 'text-halo-color': '#fff', 'text-halo-width': 1.5 } })
       m.addLayer({ id: 'hl-pt', type: 'circle', source: 'hl', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 8, 'circle-color': ['coalesce', ['get', 'c'], '#f59e0b'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } })
-      for (const l of ['pipes', 'nodes', 'valves', 'consumers', 'tanks']) {
+      for (const l of ['pipes', 'nodes', 'valves', 'consumers', 'tanks', 'plants']) {
         m.on('click', l, (e: any) => { const f = e.features?.[0]; if (f) setSel({ layer: l, props: f.properties }) })
         m.on('mouseenter', l, () => { m.getCanvas().style.cursor = 'pointer' }); m.on('mouseleave', l, () => { m.getCanvas().style.cursor = '' })
       }
@@ -79,7 +87,7 @@ export function GisMap({ screen }: { screen: Screen }) {
   }, [g])
 
   const whenReady = (fn: (m: MLMap) => void) => { const m = map.current; if (!m) return; if ((m as any)._ready) fn(m); else m.once('wms-ready' as any, () => fn(m)) }
-  useEffect(() => whenReady(m => { for (const [k, v] of Object.entries(lay)) for (const id of k === 'dmas' ? ['dmas-fill', 'dmas-line', 'dmas-label'] : k === 'tanks' ? ['tanks', 'tanks-label'] : [k]) m.setLayoutProperty(id, 'visibility', v ? 'visible' : 'none') }), [lay, g])
+  useEffect(() => whenReady(m => { for (const [k, v] of Object.entries(lay)) for (const id of k === 'dmas' ? ['dmas-fill', 'dmas-line', 'dmas-label'] : k === 'tanks' ? ['tanks', 'tanks-label'] : k === 'plants' ? ['plants', 'plants-label'] : [k]) m.setLayoutProperty(id, 'visibility', v ? 'visible' : 'none') }), [lay, g])
   useEffect(() => whenReady(m => m.setLayoutProperty('osm', 'visibility', online ? 'visible' : 'none')), [online, g])
   // colour pipes / nodes by modelled values in sim + heat modes
   useEffect(() => whenReady(m => {
@@ -128,14 +136,14 @@ export function GisMap({ screen }: { screen: Screen }) {
     {!g ? <Loading /> : <div style={{ display: 'grid', gridTemplateColumns: '200px 1fr 300px', gap: 12, height: 'calc(100vh - 230px)', minHeight: 460 }}>
       <aside className="card" style={{ padding: 12, overflow: 'auto' }} aria-label="Layers">
         <b style={{ fontWeight: 500 }}>Layers</b>
-        {Object.entries({ dmas: 'DMA / Sub-DMA boundaries', pipes: 'Pipes (by diameter)', valves: 'Valves', tanks: 'Tanks / OHT', nodes: 'Junctions', consumers: 'Service points (zoom in)' }).map(([k, l]) => <label key={k} style={{ display: 'flex', gap: 6, margin: '6px 0', fontSize: 12.5 }}><input type="checkbox" checked={(lay as any)[k]} onChange={e => setLay({ ...lay, [k]: e.target.checked })} />{l}</label>)}
+        {Object.entries({ dmas: 'DMA / Sub-DMA boundaries', pipes: 'Pipes (by diameter)', valves: 'Valves', tanks: 'Tanks / OHT', plants: 'Treatment plants (WTP)', nodes: 'Junctions', consumers: 'Service points (zoom in)' }).map(([k, l]) => <label key={k} style={{ display: 'flex', gap: 6, margin: '6px 0', fontSize: 12.5 }}><input type="checkbox" checked={(lay as any)[k]} onChange={e => setLay({ ...lay, [k]: e.target.checked })} />{l}</label>)}
         <hr style={{ margin: '8px 0', borderColor: 'var(--border-base)' }} />
         <b style={{ fontWeight: 500 }}>Basemap</b>
         <label style={{ display: 'flex', gap: 6, margin: '6px 0', fontSize: 12.5 }}><input type="radio" checked={!online} onChange={() => setOnline(false)} />Plain (offline)</label>
         <label style={{ display: 'flex', gap: 6, margin: '6px 0', fontSize: 12.5 }}><input type="radio" checked={online} onChange={() => setOnline(true)} />OpenStreetMap (online)</label>
         <hr style={{ margin: '8px 0', borderColor: 'var(--border-base)' }} />
         <b style={{ fontWeight: 500 }}>Legend</b>
-        <div style={{ fontSize: 12, lineHeight: '22px' }}><Sw c="#60a5fa" /> Pipe DN 100 · <Sw c="#1e3a8a" /> DN 300+<br /><Sw c="#0d9488" r /> Isolation valve<br /><Sw c="#7c3aed" r /> Control valve (FCV)<br /><Sw c="#a16207" r /> Scour valve<br /><Sw c="#0284c7" r /> Tank / OHT
+        <div style={{ fontSize: 12, lineHeight: '22px' }}><Sw c="#60a5fa" /> Pipe DN 100 · <Sw c="#1e3a8a" /> DN 300+<br /><Sw c="#0d9488" r /> Isolation valve<br /><Sw c="#7c3aed" r /> Control valve (FCV)<br /><Sw c="#a16207" r /> Scour valve<br /><Sw c="#0284c7" r /> Tank / OHT<br /><Sw c="#15803d" r /> Treatment plant
           {(mode === 'sim' || mode === 'heat') && <><br /><b style={{ fontWeight: 500 }}>Modelled pressure</b><br /><Sw c="#dc2626" r /> &lt; 12 m · <Sw c="#eab308" r /> 12–21 m<br /><Sw c="#22c55e" r /> 21–30 m · <Sw c="#0e7490" r /> &gt; 30 m</>}</div>
       </aside>
       <div style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', border: '1px solid var(--border-base)' }}>
@@ -150,13 +158,14 @@ export function GisMap({ screen }: { screen: Screen }) {
           <h3 className="h">Simulated vs live · OHT level</h3><dl className="kv"><dt>Modelled</dt><dd>1.00 m (initial level in the model)</dd><dt>Live</dt><dd>{live['LIT 701'] ? <LiveValue id="LIT 701" r={live['LIT 701']} /> : '—'}</dd></dl>
           <div className="subtle" style={{ fontSize: 11, marginTop: 4 }}>A disagreement is as likely to be the model as the instrument (base demand only).</div></div>}
         {!p ? <div className="subtle" style={{ fontSize: 12 }}>Click a pipe, valve, tank or point on the map.</div> : <div data-screen-id="WEB-M4-04">
-          <b style={{ fontWeight: 500 }}>{sel!.layer === 'pipes' ? 'Pipe' : sel!.layer === 'valves' ? `${p.kind} valve` : sel!.layer === 'tanks' ? 'Tank' : sel!.layer === 'consumers' ? 'Service point' : 'Junction'} {p.id}</b>
+          <b style={{ fontWeight: 500 }}>{sel!.layer === 'pipes' ? 'Pipe' : sel!.layer === 'valves' ? `${p.kind} valve` : sel!.layer === 'tanks' ? 'Tank' : sel!.layer === 'plants' ? 'Treatment plant' : sel!.layer === 'consumers' ? 'Service point' : 'Junction'} {p.id}</b>
           <dl className="kv" style={{ marginTop: 8 }}>
             {sel!.layer === 'pipes' && <><dt>Diameter</dt><dd>DN {p.dia}</dd><dt>Material</dt><dd>{p.mat ?? <i>not surveyed</i>}</dd><dt>Length (model)</dt><dd>{p.len} m</dd><dt>Length (drawn)</dt><dd>{p.len_geo} m</dd><dt>Road</dt><dd>{p.road ?? <i>not surveyed</i>}</dd><dt>DMA</dt><dd>{p.dma ?? '—'} {p.sub ? '/ ' + p.sub : ''}</dd><dt>From → to</dt><dd>{p.from} → {p.to}</dd>
               {pres && <><dt>Modelled flow</dt><dd>{pres.flow[p.id]} L/s</dd><dt>Modelled velocity</dt><dd>{pres.velocity[p.id]} m/s</dd></>}</>}
             {sel!.layer === 'nodes' && <><dt>Elevation</dt><dd>{p.elev} m</dd><dt>Base demand</dt><dd>{p.demand} L/s</dd><dt>DMA</dt><dd>{p.dma ?? '—'}</dd>{pres && <><dt>Modelled pressure</dt><dd>{mp(p.id)} m</dd></>}</>}
             {sel!.layer === 'valves' && <><dt>Kind</dt><dd>{p.kind}</dd>{p.pipe && <><dt>On pipe</dt><dd>{p.pipe}</dd></>}{p.operable !== undefined && <><dt>Operable</dt><dd>{p.operable ? 'Yes' : 'No'}</dd></>}{p.setting && <><dt>Setting</dt><dd>{Number(p.setting).toFixed(1)}</dd></>}</>}
             {sel!.layer === 'tanks' && <><dt>Elevation</dt><dd>{p.elev} m</dd><dt>Max level</dt><dd>{p.max_level} m</dd><dt>Diameter</dt><dd>{p.dia} m</dd><dt>Live level</dt><dd>{live['LIT 701'] ? <LiveValue id="LIT 701" r={live['LIT 701']} /> : '—'}</dd></>}
+            {sel!.layer === 'plants' && <><dt>Name</dt><dd>{p.name}</dd><dt>Capacity</dt><dd>{p.capacity}</dd><dt>Position</dt><dd>Indicative (no WTP geometry in the delivered GIS)</dd><dt>Plant view</dt><dd><Link to={m2Route('plant', 'WTP')} data-testid="gis-wtp-link">Open SCADA plant view</Link></dd></>}
             {sel!.layer === 'consumers' && <><dt>DMA</dt><dd>{p.dma} / {p.sub}</dd><dt>Linked to</dt><dd>{p.pipe || p.node} · {p.dist} m{p.guessed ? ' (guessed link)' : ''}</dd><dt>Base flow</dt><dd>{p.base} L/s</dd></>}
           </dl>
           {sel!.layer === 'consumers' && <div className="subtle" style={{ fontSize: 11 }}>Service points come from the delivered GIS. Consumer names are not on the map (masking).</div>}

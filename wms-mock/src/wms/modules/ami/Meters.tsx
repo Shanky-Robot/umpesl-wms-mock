@@ -79,12 +79,15 @@ function ManualDrawer({ id, onClose }: { id: string | null; onClose: () => void 
 export function MeterHealth({ screen }: { screen: Screen }) {
   const { data, error, loading } = useApi<any>('/admin/wms/meters/health'); const [issue, setIssue] = useState('')
   const rows = (data?.issues || []).filter((x: any) => !issue || x.issue.startsWith(issue))
-  return <Page id={screen.id} title="Meter health" sub={`Daily check 07:00 IST · data up to ${data ? fmtDateTime(data.data_up_to) : '…'}`}>
+  return <Page id={screen.id} title="Meter health" sub={`Daily check 07:00 IST · smart-meter data up to ${data ? fmtDateTime(data.data_up_to) : '…'} (batch, not live)`}
+    banner={data?.late ? <div className="ban warn" role="status" style={{ margin: '12px 24px 0' }} data-testid="late-meter"><b>Late meter data:</b> the vendor batch expected at {data.expected_batch} has not arrived. Latest data is from {fmtDateTime(data.data_up_to)}; consumption and NRW for today are estimated until it arrives.</div> : undefined}>
     {loading && <Loading />}{error && <ErrorBanner e={error} />}
     {data && <><div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 12, marginBottom: 8 }}><Kpi label="Not reporting > 24 h" value={fmtNum(data.not_reporting)} /><Kpi label="Low battery (< 3.2 V)" value={fmtNum(data.low_battery)} /><Kpi label="Events today" value={data.events_today} sub="leakage 9 · no water 14" /><Kpi label="Gateways down" value={`${data.gateways_down} of ${data.gateways}`} sub="GW-JHS-09" /></div>
       <DataTable exportName="meter-health" search="Search DevEUI or connection" pills={['Not reporting', 'Low battery', 'Faulty'].map(i => ({ label: 'Issue: ' + i, active: issue === i, onClick: () => setIssue(issue === i ? '' : i) }))}
         columns={[{ key: 'dev_eui', label: 'DevEUI', render: (x: any) => <span className="mono">{x.dev_eui}</span> }, { key: 'connection', label: 'Connection' }, { key: 'dma_id', label: 'DMA', render: (x: any) => dmaLbl(x.dma_id) }, { key: 'issue', label: 'Issue', render: (x: any) => <Status v={x.issue.startsWith('Low') ? 'pending' : 'failed'} label={x.issue} /> },
           { key: 'since', label: 'Since', render: (x: any) => short(x.since) }, { key: 'battery_v', label: 'Battery', render: (x: any) => x.battery_v.toFixed(2) + ' V' }, { key: 'gateway', label: 'Gateway' },
-          { key: 'act', label: '', render: () => <button className="lnk" onClick={e => { e.stopPropagation(); toast.success('Fault reported', { description: 'Sent to the Field Engineer queue for this DMA.' }) }}>Report fault</button> }]} rows={rows} /></>}
+          { key: 'act', label: '', render: () => <button className="lnk" onClick={e => { e.stopPropagation(); toast.success('Fault reported', { description: 'Sent to the Field Engineer queue for this DMA.' }) }}>Report fault</button> }]} rows={rows} />
+      <h3 className="h" style={{ marginTop: 16 }}>Gateways (M3-06)</h3>
+      <table className="t sm" data-testid="gateways"><thead><tr><th>Gateway</th><th>Site</th><th>Meters</th><th>Last packet</th><th>State</th></tr></thead><tbody>{data.gateway_list.map((g: any) => <tr key={g.id}><td className="mono">{g.id}</td><td>{g.site}</td><td>{fmtNum(g.meters)}</td><td>{fmtDateTime(g.last_packet)}</td><td><Status v={g.state === 'down' ? 'failed' : 'ok'} label={g.state === 'down' ? 'Down' : 'OK'} /></td></tr>)}</tbody></table></>}
   </Page>
 }

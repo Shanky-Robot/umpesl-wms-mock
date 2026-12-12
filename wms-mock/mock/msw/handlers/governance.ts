@@ -1,10 +1,11 @@
 // Approvals (maker-checker), audit trail, notifications, team (users) — SRS-M1-005/010/012.
 import { http, HttpResponse, delay } from 'msw'
 import { getDB, persist, audit, now, ApprovalRequest } from '../../db'
+import { userProject } from '../util'
 import { sendError, currentUser, paginate, scopeIds, canSeePersonal, maskName, maskMobile } from '../util'
 import type { StaffUser } from '../../seed/users'
 
-const visible = (u: StaffUser, scopeId: string) => { const ids = scopeIds(u); return ids.has(scopeId) || u.scope.includes('prj_ump') }
+const visible = (u: StaffUser, scopeId: string) => { const ids = scopeIds(u); return ids.has(scopeId) }
 
 /** Create a maker-checker request; handlers of governed writes return 202 + approval_request id. */
 /** Side effects applied when a request is approved, keyed by request kind (registered by module handlers). */
@@ -86,11 +87,20 @@ export const governanceHandlers = [
   }),
   http.get('*/admin/audit', ({ request }) => {
     const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
-    return HttpResponse.json(paginate(getDB().audit, new URL(request.url)))
+    // M1-10 / SEC-12: search within the user's own project only (TP-32); export is Excel/CSV, retention 5 years.
+    const url = new URL(request.url); const q = url.searchParams; const pid = userProject(u)
+    const t = (q.get('q') || '').toLowerCase(), actor = q.get('actor') || '', entity = q.get('entity') || '', from = q.get('from'), to = q.get('to')
+    const rows = getDB().audit.filter(a => (a.project_id || 'prj_ump') === pid)
+      .filter(a => !t || (a.action + ' ' + a.detail + ' ' + a.actor + ' ' + a.request_id).toLowerCase().includes(t))
+      .filter(a => !actor || a.actor === actor).filter(a => !entity || a.entity === entity)
+      .filter(a => (!from || a.at.slice(0, 10) >= from) && (!to || a.at.slice(0, 10) <= to))
+      .sort((a, b) => b.at.localeCompare(a.at))
+    const all = getDB().audit.filter(a => (a.project_id || 'prj_ump') === pid)
+    return HttpResponse.json({ ...paginate(rows, url), actors: [...new Set(all.map(a => a.actor))].sort(), entities: [...new Set(all.map(a => a.entity))].sort(), retention_years: 5 })
   }),
   http.get('*/admin/wms/notifications', ({ request }) => {
     const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
-    const rows = getDB().notifications.filter(n => visible(u, n.scope_id) && !(u.role === 'VW' && /NRW/i.test(n.title)))
+    const rows = getDB().notifications.filter(n => visible(u, n.scope_id) && (!(n as any).for_role || (n as any).for_role === u.role) && !(u.role === 'VW' && /NRW/i.test(n.title)))
     return HttpResponse.json({ data: rows, unread: rows.filter(r => !r.read).length })
   }),
   http.post('*/admin/wms/notifications/:id/read', ({ params }) => {
@@ -100,7 +110,7 @@ export const governanceHandlers = [
   http.get('*/admin/wms/team', ({ request }) => {
     const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
     const ids = scopeIds(u); const clear = canSeePersonal(u)
-    const rows = getDB().users.filter(x => x.scope.some(s => ids.has(s)) || u.scope.includes('prj_ump'))
+    const rows = getDB().users.filter(x => x.scope.some(s => ids.has(s)))
       .map(x => clear ? x : { ...x, name: maskName(x.name), mobile: maskMobile(x.mobile), email: x.email.replace(/^(.).*(@.*)$/, '$1•••$2') })
     return HttpResponse.json(paginate(rows, new URL(request.url)))
   }),

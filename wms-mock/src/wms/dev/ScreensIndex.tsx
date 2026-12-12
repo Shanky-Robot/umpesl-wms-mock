@@ -12,7 +12,7 @@ export function ScreensIndex() {
   const react = SCREENS.filter(s => REACT_SCREENS[s.id]).length
   return (<div className="v12"><div className="app solo" style={{ overflow: 'auto', height: '100vh' }}><div className="pg" style={{ maxWidth: 1400, margin: '0 auto' }}><div className="ctr"><div className="p">
     <div className="ph"><div><h1>Screen index · v1.2</h1><div className="sub">{SCREENS.length} screens · {react} rebuilt as data-driven React, the rest rendered from v1.2 content with the mock interaction layer · {CHAPTERS.length} chapters</div></div>
-      <div className="act"><Link className="btn btn-secondary" to="/__flows">Flows</Link><Link className="btn btn-secondary" to="/__demo">Demo controls</Link><Link className="btn btn-primary" to="/login">Sign in</Link></div></div>
+      <div className="act"><Link className="btn btn-secondary" to="/__flows">Flows</Link><Link className="btn btn-secondary" to="/__demo">Demo controls</Link><Link className="btn btn-secondary" to="/__checks">Checks</Link><Link className="btn btn-primary" to="/login">Sign in</Link></div></div>
     <div className="ftb" style={{ display: 'flex', gap: 8, margin: '12px 0', flexWrap: 'wrap' }}>
       <input className="inp" aria-label="Search by ID, title, requirement or route" placeholder="Search ID, title, requirement (e.g. M1-02) or route" value={q} onChange={e => setQ(e.target.value)} style={{ width: 380 }} />
       <select className="inp" aria-label="Channel" value={ch} onChange={e => setCh(e.target.value)}><option value="">All channels</option>{chans.map(c => <option key={c}>{c}</option>)}</select>

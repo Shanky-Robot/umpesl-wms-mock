@@ -47,7 +47,7 @@ const go = async (p, r, w = 1500) => { await p.goto(base + r); await p.waitForTi
   r = await call(pa2, '/admin/invitations', 'POST', { email: 'new.de@umpesl.example', name: 'New DE', mobile: '9811100002', role: 'DE', scope: ['ulb_jhs'], valid_days: 7 }); ok(r.s === 201, 'PA can invite other roles in its Project')
   r = await call(pa2, '/admin/wms/nrw-target', 'PUT', { ulb: 'ulb_jhs', target: 18 }); ok(r.s === 200, 'PA sets the NRW target (same as SA inside the Project)')
   r = await call(pa2, '/admin/wms/alarms/ALM-JHS-2301/acknowledge', 'POST', {}); ok(r.s === 200, 'PA acknowledges an alarm')
-  const sa = await login(b, 'sa@demo.umpesl.in'); r = await call(sa, '/admin/tenancy/tenants'); ok(r.j.data.length === 3, 'SA (Platform Admin) sees all 3 Projects')
+  const sa = await login(b, 'sa@demo.umpesl.in'); r = await call(sa, '/admin/tenancy/tenants'); ok(r.j.data.length === 4, 'SA (Platform Admin) sees all 4 Projects')
   r = await call(sa, '/admin/invitations', 'POST', { email: 'new.pa@umpesl.example', name: 'New PA', mobile: '9811100001', role: 'PA', scope: ['prj_ump'], valid_days: 7 }); ok(r.s === 201, 'SA adds a Project Admin')
   r = await call(sa, '/admin/wms/team/usr_pa/suspend', 'POST', {}); ok(r.s === 200, 'SA can suspend a Project Admin')
   r = await call(pa2, '/admin/wms/team/usr_pa/reactivate', 'POST', {}).catch(() => ({ s: 0 }))

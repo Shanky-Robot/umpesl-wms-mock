@@ -93,11 +93,17 @@ function seedWork(): WorkOrder[] {
   const gen = Array.from({ length: 18 }, (_, k) => 29 - k).filter(n => n !== 24); for (let i = 0; i < 15; i++) out.push(W({ id: 'WO-JHS-' + String(gen[i]).padStart(4, '0'), title: ['Valve exercise', 'Leak repair', 'Chamber cleaning', 'Meter replacement', 'Panel inspection'][i % 5], asset: `V-${String(1 + i % 15).padStart(2, '0')}-${String(120 + i).padStart(4, '0')}`, type: i % 2 ? 'Preventive' : 'Corrective', assignee: ['Amit Kumar', 'Rakesh Kumar', 'Sunil Verma'][i % 3], due: `2026-12-${String(10 + (i % 15)).padStart(2, '0')}`, status: i % 4 === 0 ? 'in_progress' : 'assigned', checklist: [{ item: 'On site', done: false }, { item: 'Work done', done: false }, { item: 'Photo after', done: false }] }))
   return out
 }
+/** Second demo project (zones only): illustrative complaints. */
+function purniaComplaints(): Complaint[] {
+  const C = (n: number, z: string, cat: string, h: number, st: CmpStatus): Complaint => ({ id: 'CMP-PUR-' + String(n).padStart(4, '0'), ulb_id: z, dma_id: z, category: cat, sub: '—', consumer_id: null, connection: null, channel: (['App', 'Call centre', 'Walk-in'] as const)[n % 3],
+    description: cat + ' reported in ' + z.replace('ulb_pz', 'Zone '), raised_at: ago(h), status: st, assignee: st === 'new' ? null : 'Zone operator', assignee_id: null, linked: [], location: z.replace('ulb_pz', 'Zone '), events: [{ at: ago(h), what: 'Raised' }] })
+  return [C(41, 'ulb_pz2', 'No water', 5, 'assigned'), C(42, 'ulb_pz2', 'Low pressure', 9, 'new'), C(43, 'ulb_pz5', 'Leakage', 14, 'in_progress'), C(44, 'ulb_pz1', 'Dirty water', 20, 'new'), C(45, 'ulb_pz4', 'Billing', 30, 'resolved')]
+}
 export function acw(): AcwState {
   const db = getDB(); let s = db.records.acw as unknown as AcwState
   if (!s) {
     const ulbs = ['ulb_jhs', 'ulb_brl', 'ulb_lkp', 'ulb_fkb', 'ulb_etw']
-    s = { complaints: seedComplaints(), sla: Object.fromEntries(ulbs.map(u => [u, structuredClone(DEFAULT_SLA)])),
+    s = { complaints: [...seedComplaints(), ...purniaComplaints()], sla: Object.fromEntries(ulbs.map(u => [u, structuredClone(DEFAULT_SLA)])),
       requests: [
         { id: 'SR-JHS-0211', ulb_id: 'ulb_jhs', type: 'Meter shifting', connection: 'JHS/03/004633', raised_at: istIso(2026, 12, 7, 10, 0), step: 1, steps: ['Received', 'Site visit', 'Approval', 'Done'], status: 'in_progress', via: 'Consumer app', reason: 'House extension' },
         { id: 'SR-JHS-0208', ulb_id: 'ulb_jhs', type: 'Name change', connection: 'JHS/02/002240', raised_at: istIso(2026, 12, 5, 12, 0), step: 1, steps: ['Received', 'Documents check', 'Approval', 'Done'], status: 'waiting', via: 'Walk-in', reason: 'Property sold', note: 'Sale deed copy missing' },

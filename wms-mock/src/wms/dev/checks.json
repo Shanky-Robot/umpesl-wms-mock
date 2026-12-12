@@ -1,0 +1,258 @@
+{
+ "run_at": "2026-12-12T10:48:30.134Z",
+ "base": "http://localhost:5199",
+ "screens": 274,
+ "results": [
+  {
+   "id": 1,
+   "title": "SA switches to Purnia: zone labels, logo fallback, Purnia data only",
+   "pass": true,
+   "steps": [
+    {
+     "what": "Scope bar uses the Zone label",
+     "ok": true,
+     "detail": "Zone\nZone 1 Central\nSearch\n⌘K\nNotes\n?\n5"
+    },
+    {
+     "what": "Purnia has no logo of its own, so the platform logo is used",
+     "ok": true,
+     "detail": "data-logo-from=platform"
+    },
+    {
+     "what": "Alarm console lists Purnia alarms only",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "what": "Complaints list Purnia complaints only",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "what": "Read-only banner shown (client-owned, no grant)",
+     "ok": true,
+     "detail": ""
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "title": "PA of UMP cannot reach Purnia by menu, search, direct link or share link",
+   "pass": true,
+   "steps": [
+    {
+     "what": "No project switcher, fixed project name",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "what": "Menu shows nothing from Purnia",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "what": "Search returns no Purnia objects",
+     "ok": true,
+     "detail": "[{\"k\":\"DMA\",\"l\":\"DMA-07 Nandanpura\",\"to\":\"WEB-M8-01\"},{\"k\":\"DMA\",\"l\":\"DMA-13 Talpura\",\"to\":\"WEB-M8-01\"},{\"k\":\"DMA\",\"l\":\""
+    },
+    {
+     "what": "Direct API link to a Purnia alarm is refused",
+     "ok": true,
+     "detail": "status 403"
+    },
+    {
+     "what": "Direct page link shows no Purnia data",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "what": "Share-link card scoped to a Purnia zone is refused",
+     "ok": true,
+     "detail": "status 403"
+    },
+    {
+     "what": "Purnia level settings are refused",
+     "ok": true,
+     "detail": "status 403"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "title": "Client-owned: SA edit refused until the PA grants access; UMPESL-run: edit goes through and the PA is notified",
+   "pass": true,
+   "steps": [
+    {
+     "what": "Client-owned, no grant: write refused (sa_read_only)",
+     "ok": true,
+     "detail": "status 403 sa_read_only"
+    },
+    {
+     "what": "After a 24 h grant: write succeeds",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "what": "UMPESL-run: write succeeds",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "what": "Project Admin notified (notification + toast)",
+     "ok": true,
+     "detail": "notifications 3, toast true"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "title": "Level labels used everywhere; hidden levels appear nowhere (Purnia)",
+   "pass": true,
+   "steps": [
+    {
+     "what": "Dashboard, alarms, complaints, local bodies and logos show no ULB/Circle/DMA words",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "what": "Level settings show Circle, DMA and Sub-DMA as not used",
+     "ok": true,
+     "detail": ""
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "title": "Logos: sign-in, header, apps, portal, report and bill; Jhansi report uses its own logo, Lakhimpur the project logo",
+   "pass": true,
+   "steps": [
+    {
+     "what": "Sign-in page shows the UMPESL logo",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "what": "Header shows the UMPESL logo",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "what": "Operator app",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "what": "Consumer app",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "what": "Portal",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "what": "Jhansi report header uses the Jhansi logo",
+     "ok": true,
+     "detail": "from ulb_jhs"
+    },
+    {
+     "what": "Lakhimpur report header falls back to the project logo",
+     "ok": true,
+     "detail": "from prj_ump"
+    },
+    {
+     "what": "Bill carries logos",
+     "ok": true,
+     "detail": "WEB-M3-15"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "title": "Dashboard: add, remove, resize, reorder, custom card, save, reload, reset; Viewer cannot add NRW",
+   "pass": true,
+   "steps": [
+    {
+     "what": "Add card",
+     "ok": true,
+     "detail": "11 → 12"
+    },
+    {
+     "what": "Reorder with the keyboard",
+     "ok": true,
+     "detail": "kpi_siv → kpi_hours"
+    },
+    {
+     "what": "Remove card",
+     "ok": true,
+     "detail": "12 → 11"
+    },
+    {
+     "what": "Custom data card added",
+     "ok": true,
+     "detail": "11 → 12"
+    },
+    {
+     "what": "Saved layout persists after reload",
+     "ok": true,
+     "detail": "12 → 12"
+    },
+    {
+     "what": "Reset to role default",
+     "ok": true,
+     "detail": "12 → 11 (default 11)"
+    },
+    {
+     "what": "Viewer default has no NRW cards",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "what": "Viewer cannot pick the NRW card",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "what": "Viewer NRW query refused",
+     "ok": true,
+     "detail": "status 403"
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "title": "No control commands; every live value shows a data time; smart-meter data never shown as live",
+   "pass": true,
+   "steps": [
+    {
+     "what": "No start/stop/open/close/set-point buttons on SCADA screens",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "what": "Every live value carries its age or state",
+     "ok": true,
+     "detail": "102 of 102 live values have a time "
+    },
+    {
+     "what": "Meter health says batch, not live, with the batch time",
+     "ok": true,
+     "detail": "Demo build JHS Jhansi (placeholde… logo placeholder UMPESL AMRUT 2.0 Live · UMPESL-run Inbox 7 Overview + Water Network + SCADA + Meters and billing — Meters Billing Operations + Water balance + Insig"
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "title": "Every screen ID opens without console errors (274 screens)",
+   "pass": true,
+   "steps": [
+    {
+     "what": "Screens that failed",
+     "ok": true,
+     "detail": "0 of 274"
+    }
+   ]
+  }
+ ]
+}

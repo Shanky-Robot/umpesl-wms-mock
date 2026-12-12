@@ -9,13 +9,14 @@ import { api, token } from '../lib/api'
 import { useSession } from './session'
 import { getDB } from '@mock/db'
 import { safeStorage } from '@mock/storage'
+import { PlatformLogo } from '../brand/Logo'
 
-const Logo = () => (<div className="lg"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden><path d="M12 5.5V11M12 11L5.5 18M12 11L18.5 18" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" /><circle cx="12" cy="4.2" r="2.4" fill="currentColor" /><circle cx="5.2" cy="18.6" r="2.4" fill="currentColor" /><circle cx="18.8" cy="18.6" r="2.4" fill="#2563EB" /></svg></div>)
+const Logo = () => (<div className="login-logo"><PlatformLogo h={60} /></div>)
 type Step = 'password' | 'totp' | 'phone' | 'phone-otp' | 'forgot' | 'forgot-sent'
 
 export function DemoUsersTable({ onPick }: { onPick?: (email: string) => void }) {
   const rows: [string, string, string, string, string][] = [
-    ['SA', 'Super Admin', 'sa@demo.umpesl.in', 'Whole project UMP', 'Yes'], ['PA', 'Project Admin', 'pa@demo.umpesl.in', 'Project UMP', 'Yes'],
+    ['SA', 'Super Admin', 'sa@demo.umpesl.in', 'All projects (platform)', 'Yes'], ['PA', 'Project Admin', 'pa@demo.umpesl.in', 'Project UMP', 'Yes'], ['PA', 'Project Admin (2nd project)', 'pa.purnia@demo.umpesl.in', 'Project Purnia (zones only)', 'Yes'],
     ['MG', 'Management / Executive', 'mg@demo.umpesl.in', 'All ULBs, read-only', 'Yes'], ['DE', 'Design Engineer', 'de@demo.umpesl.in', 'Jhansi, Lakhimpur', 'Yes'],
     ['UA', 'ULB Admin', 'ua.jhansi@demo.umpesl.in', 'Jhansi', 'Yes'], ['CR', 'Control Room Operator', 'cr.jhansi@demo.umpesl.in', 'Jhansi', 'Yes'],
     ['FE', 'Field Engineer', 'fe.jhansi@demo.umpesl.in', 'Jhansi · DMA-03', 'No'], ['VW', 'Viewer', 'vw@demo.umpesl.in', 'Jhansi', 'No'],

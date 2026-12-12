@@ -1,7 +1,7 @@
 # UMPESL WMS Phase 1 mock · 15-minute demo script
 
 Demo build: all data is mock data. Password `Demo@1234`, two-factor `123456`, consumer OTP `123456`.
-Before you start: open `/__demo`, press **Reset demo data**, keep SMS off and Expansion on for Jhansi and Lakhimpur. Use a 1280 × 800 window or larger. Times are a guide.
+Before you start: open `/__demo`, press **Reset demo data**, keep SMS off and EXP features on for UMP. Use a 1280 × 800 window or larger. Times are a guide.
 
 | Time | Who | Where | What to show | What to say |
 |---|---|---|---|---|
@@ -19,10 +19,21 @@ Before you start: open `/__demo`, press **Reset demo data**, keep SMS off and Ex
 | 10:00 | FE | Operator › More › Offline queue | **Simulate no network**, report a fault with a photo, resolve the complaint, then reconnect and **Sync now**. | "Offline work is kept on the phone with a device ID and sent once: no duplicates." |
 | 11:00 | CR | `/complaints/web-m7-09` (Field faults) | The synced fault appears; link it to the alarm; raise a work order (EXP). | "Field reports reach the control room the moment the phone syncs." |
 | 12:00 | Consumer | `/m/consumer` | Choose हिन्दी; mobile 98765 43221 → preview mode shows OTP 123456; home with "data up to" date; usage vs similar homes; raise a leakage complaint (photo required). | "Hindi first. Use is shown with its data date and never called live." |
-| 13:00 | Public | `/portal` | Outage board, approved water-quality values vs IS 10500, track complaint by ID (no names). Switch city to Bareilly: portal not open (Expansion off). | "The portal is a Phase 1 Expansion item and opens per ULB." |
+| 13:00 | Public | `/portal` | Outage board, approved water-quality values vs IS 10500, track complaint by ID (no names). Switch city to Farrukhabad: portal not open (ULB not data-live). | "The portal is a Phase 1 Expansion item and opens per ULB." |
 | 14:00 | UA (Bareilly) | Switch role `ua.bareilly@…` | Open `/complaints?id=CMP-JHS-0821` → 403. | "ULB data is isolated." |
 | 14:30 | MG | `/reports` → RPT-02 preview | Report preview and Print / Save as PDF; RPT-06 marked placeholder. | "Reports print from the same data. The UPJN format is awaited (open point)." |
 | 15:00 | – | `docs/OPEN_POINTS.md` | Close on the open points list. | "Every inconsistency we found is written down, not silently resolved." |
+
+## Add-on: platform and projects (5 minutes, BA build prompt v1.0)
+
+| Time | Who | Where | What to show | What to say |
+|---|---|---|---|---|
+| +0:00 | SA | Sidebar › Project switcher | UMP (Live, UMPESL-run), Purnia (Live, Client-owned), Mirzapur (Setup), Lucknow (Draft). Switch to Purnia. | "Only the platform Super Admin sees every project. Switching reloads labels, menu, logos and data." |
+| +0:45 | SA | Purnia dashboard, alarms | Scope bar shows Zone only; Purnia alarms only; the read-only banner. Try a settings save: refused. | "Purnia is client-owned: the Super Admin reads but cannot change anything without a grant." |
+| +1:30 | PA Purnia | `pa.purnia@…` › Settings › Project access | Grant Super Admin 24 h with a reason; back as SA the save goes through, the PA gets a notification. | "Grants are time-bound and audited." |
+| +2:30 | SA | Switch to UMP › any settings save | Toast "Project Admin notified". | "On UMPESL-run projects the Super Admin can act, and the Project Admin is always told." |
+| +3:00 | UA | ULB dashboard › Edit | Add a card, resize, drag, add a custom data card, save, reload; Reset to role default. | "Each user can shape their dashboard; the role default goes through approval." |
+| +4:00 | Any | Top bar › Notes; `/__checks` | Notes panel with roles, access grid and source disagreements; the acceptance checks page. | "Every disagreement between PRD, SRS, DB and the screens is listed on the screen it affects." |
 
 ## If something goes wrong
 - Data looks odd after earlier clicking: `/__demo` → **Reset demo data**.

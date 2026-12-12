@@ -9,6 +9,14 @@ export const ULB_HEAD: Record<string, { name: string; mld: number; planned: numb
   ulb_etw: { name: 'Etawah', mld: 14.2, planned: 15.0, hours: 19.0, kwh_m3: 0.33, data_pct: 97, nrw: 24.6, alarms: 2, complaints: 21 },
   ulb_fkb: { name: 'Farrukhabad', mld: 12.8, planned: 14.0, hours: 15.4, kwh_m3: 0.38, data_pct: 95, nrw: 22.0, alarms: 4, complaints: 19 },
   ulb_lkp: { name: 'Lakhimpur', mld: 12.7, planned: 13.5, hours: 16.9, kwh_m3: 0.35, data_pct: 98, nrw: 19.2, alarms: 1, complaints: 18 },
+  // Purnia (second demo project, zones only; illustrative figures)
+  ulb_pz1: { name: 'Zone 1 Central', mld: 6.2, planned: 7.0, hours: 7.5, kwh_m3: 0.29, data_pct: 91, nrw: 31.0, alarms: 2, complaints: 9 },
+  ulb_pz2: { name: 'Zone 2 North', mld: 4.8, planned: 5.5, hours: 6.0, kwh_m3: 0.31, data_pct: 87, nrw: 33.5, alarms: 3, complaints: 12 },
+  ulb_pz3: { name: 'Zone 3 East', mld: 3.9, planned: 4.2, hours: 8.0, kwh_m3: 0.27, data_pct: 95, nrw: 27.8, alarms: 0, complaints: 5 },
+  ulb_pz4: { name: 'Zone 4 South', mld: 4.1, planned: 4.5, hours: 6.5, kwh_m3: 0.30, data_pct: 89, nrw: 29.4, alarms: 1, complaints: 7 },
+  ulb_pz5: { name: 'Zone 5 West', mld: 3.3, planned: 4.0, hours: 5.5, kwh_m3: 0.33, data_pct: 82, nrw: 35.2, alarms: 2, complaints: 11 },
+  ulb_pz6: { name: 'Zone 6 Station Road', mld: 2.7, planned: 3.0, hours: 7.0, kwh_m3: 0.28, data_pct: 93, nrw: 26.1, alarms: 0, complaints: 4 },
+  ulb_pz7: { name: 'Zone 7 Riverside', mld: 2.2, planned: 2.5, hours: 6.0, kwh_m3: 0.32, data_pct: 90, nrw: 30.7, alarms: 1, complaints: 6 },
 }
 export const REPORTS = [
   { code: 'RPT-01', name: 'Daily supply and operations', category: 'Operations', schedule: 'Daily 07:00', latest: '2026-12-08', status: 'ready', preview: 'web-m8-13' },

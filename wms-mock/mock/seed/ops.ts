@@ -282,11 +282,18 @@ export function ops(): OpsState {
   const db = getDB(); let s = db.records.ops as unknown as OpsState
   if (!s) {
     const rules = seedRules()
-    s = { rules, alarms: seedAlarms(rules), matrix: { ulb_jhs: structuredClone(DEFAULT_MATRIX), ulb_brl: structuredClone(DEFAULT_MATRIX), ulb_lkp: structuredClone(DEFAULT_MATRIX), ulb_fkb: structuredClone(DEFAULT_MATRIX), ulb_etw: structuredClone(DEFAULT_MATRIX) },
+    s = { rules, alarms: [...seedAlarms(rules), ...purniaAlarms()], matrix: { ulb_jhs: structuredClone(DEFAULT_MATRIX), ulb_brl: structuredClone(DEFAULT_MATRIX), ulb_lkp: structuredClone(DEFAULT_MATRIX), ulb_fkb: structuredClone(DEFAULT_MATRIX), ulb_etw: structuredClone(DEFAULT_MATRIX) },
       sensors: seedSensors(), loss: seedLoss(), target: { ulb_jhs: 20, ulb_brl: 20, ulb_lkp: 20, ulb_fkb: 20, ulb_etw: 20 }, mnf_window: {}, notice_days: 30, dte_hours: 24 }
     db.records.ops = s as any; persist()
   }
   return s
+}
+/** Second demo project (zones only): a few illustrative alarms so Purnia shows its own data. */
+function purniaAlarms(): Alarm[] {
+  const at = (h: number) => new Date(SEED_CLOCK - h * 3600e3).toISOString()
+  const A = (id: string, z: string, site: string, tag: string, rule: string, kind: string, value: string, priority: Pri, h: number, ack = false): Alarm => ({ id, ulb_id: z, dma_id: null, site, tag, rule_id: 'AR-PUR-' + id.slice(-3), rule, kind, value, priority, condition_active: true, raised_at: at(h), ...(ack ? { ack_at: at(h - 0.3), ack_by: 'Zone operator' } : {}), linked: [], events: [{ at: at(h), what: 'Raised' }] })
+  return [A('ALM-PUR-0101', 'ulb_pz2', 'OHT Zone 2', 'LIT 201', 'OHT level low', 'level_low', '18 %', 'P1', 1.2), A('ALM-PUR-0102', 'ulb_pz5', 'Tube well PZ5-TW2', 'FIT 502', 'No flow while pump on', 'no_flow', '0 m³/h', 'P2', 3.5, true),
+    A('ALM-PUR-0103', 'ulb_pz1', 'CWR Central', 'PIT 101', 'Pressure low', 'pressure_low', '1.4 bar', 'P2', 6), A('ALM-PUR-0104', 'ulb_pz7', 'Riverside booster', 'PLC-PZ7', 'PLC not sending', 'plc_offline', 'last push 11 min ago', 'P3', 0.4)]
 }
 /** Escalation reached for an unacknowledged alarm at time ms (matrix minutes after raise). */
 export function escalation(a: Alarm, ms = now()) {

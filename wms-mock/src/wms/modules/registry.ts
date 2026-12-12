@@ -8,9 +8,11 @@ import { Consumers } from './uam/Consumers'
 import { Roles } from './uam/Roles'
 import { Profile } from './uam/Profile'
 import { Projects, Onboarding } from './tenancy/Onboarding'
+import { ProjectAccess, HierarchyLevels, LocalBodies, Logos, DataRetention } from './tenancy/Project'
 import { PidBuilder } from './stlm/PidBuilder'
 import { Meters, MeterHealth } from './ami/Meters'
 import { Exceptions, Tariffs, BillRun, Bills } from './ami/Billing'
+import { InstallMapping } from './ami/InstallMapping'
 import { NrwOverview, DmaBalance, SubDmaBalance, Mnf } from './wbn/Balance'
 import { LossEvents, LossEventDetail, TankTimeToEmpty } from './wbn/Loss'
 import { AlarmConsole, AlarmDetail, RuleList, RuleEditor, EscalationMatrix, CalibrationDue, DeliveryLog } from './aln/Alarms'
@@ -36,9 +38,11 @@ export const REACT_SCREENS: Record<string, ComponentType<{ screen: Screen }>> = 
   'WEB-M1-12': Roles,
   'WEB-M1-11': Profile,
   'WEB-M1-06': Projects,
+  // BA prompt v1.0: tenancy and branding
+  'WEB-M1-33': ProjectAccess, 'WEB-M1-07': HierarchyLevels, 'ADD-01': Logos, 'ADD-02': LocalBodies, 'ADD-04': DataRetention,
   'WEB-M1-26': Onboarding, 'WEB-M1-27': Onboarding, 'WEB-M1-28': Onboarding, 'WEB-M1-29': Onboarding, 'WEB-M1-30': Onboarding, 'WEB-M1-31': Onboarding, 'WEB-M1-32': Onboarding,
   // AMI + billing (step 4)
-  'WEB-M3-01': Meters, 'WEB-M3-02': Meters, 'WEB-M3-09': Meters, 'WEB-M3-07': MeterHealth, 'WEB-M3-08': Exceptions,
+  'WEB-M3-01': Meters, 'WEB-M3-02': Meters, 'WEB-M3-09': Meters, 'WEB-M3-07': MeterHealth, 'WEB-M3-08': Exceptions, 'WEB-M3-04': InstallMapping,
   'WEB-M3-12': Tariffs, 'WEB-M3-13': BillRun, 'WEB-M3-14': Bills, 'WEB-M3-16': Bills,
   // GIS and model (step 5)
   'WEB-M4-01': GisMap, 'WEB-M4-04': GisMap, 'WEB-M4-09': GisMap, 'WEB-M4-10': GisMap, 'WEB-M4-12': GisMap, 'WEB-M4-16': GisMap,

@@ -31,7 +31,7 @@ const pages = []
   r = await call(sa, '/admin/config/lookups/Pipe%20material/MS/delete', 'POST', {}); ok(r.s === 409 && /never deleted/.test(r.j.message), 'lookup values cannot be deleted, only retired')
   r = await call(sa, '/admin/config/lookups/Pipe%20material/MS/retire', 'POST', {}); ok(r.j.value.state === 'retired', 'lookup value retired')
   // toggles: Expansion flag drives work orders
-  r = await call(sa, '/admin/config/toggles', 'PUT', { key: 'expansion', ulb: 'ulb_brl', value: true }); ok(r.s === 200, 'SA turns Expansion on for Bareilly')
+  r = await call(sa, '/admin/config/toggles', 'PUT', { key: 'exp_features', value: true }); ok(r.s === 200, 'SA turns EXP features on (project-wide)')
   r = await call(sa, '/admin/config/toggles', 'PUT', { key: 'demand_forecast', ulb: 'ulb_brl', value: true }); ok(r.s === 409 && /90 days/.test(r.j.message), 'demand forecast blocked by data readiness')
   r = await call(sa, '/admin/config/toggles', 'PUT', { key: 'consumer_otp', value: true }); ok(r.s === 409, 'consumer OTP locked to the SMS switch')
   // rules → maker-checker

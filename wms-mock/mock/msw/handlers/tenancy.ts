@@ -2,34 +2,10 @@
 import { http, HttpResponse, delay } from 'msw'
 import { getDB, persist, audit } from '../../db'
 import { sendError, currentUser } from '../util'
+import { makerChecker, ON_APPROVE } from './governance'
 
-export type Check = { key: string; label: string; state: 'passed' | 'failed' | 'missing'; note: string }
-export interface Project { id: string; name: string; code: string; client: string; state_name: string; status: 'live' | 'setup' | 'draft'; step: number; ownership: 'umpesl' | 'client'
-  start: string; end: string; budget_inr: number | null; levels: { key: string; en: string; hi: string }[]; hierarchy: string[]; logos: { left: boolean; right: boolean }
-  people: { name: string; email: string; role: string; state: string }[]; checks: Check[]; sources: string[]; scada_pages: number; ulbs_live?: string; copy_from?: string }
-
-const CHECKS = (): Check[] => [
-  { key: 'gis', label: 'GIS layers', state: 'failed', note: '1 check failed: 14 pipes have no material (fix list)' },
-  { key: 'epanet', label: 'EPANET model', state: 'passed', note: 'Model runs · 1,206 nodes' },
-  { key: 'consumers', label: 'Consumer master', state: 'passed', note: '38,410 rows · 0 errors' },
-  { key: 'meters', label: 'Meter installation sheet', state: 'missing', note: 'Not uploaded' },
-  { key: 'io', label: 'I/O list', state: 'passed', note: '312 tags mapped' },
-  { key: 'pid', label: 'P&IDs', state: 'passed', note: '6 drawings' },
-]
-const LEVELS = [{ key: 'circle', en: 'Circle', hi: 'मंडल' }, { key: 'ulb', en: 'ULB', hi: 'नगर निकाय' }, { key: 'dma', en: 'Zone', hi: 'ज़ोन' }, { key: 'sub', en: 'Sub-zone', hi: 'उप-ज़ोन' }]
-function seed(): Project[] {
-  return [
-    { id: 'prj_ump', name: 'UMPESL AMRUT 2.0', code: 'UMP-AMR', client: 'UP Jal Nigam (Urban)', state_name: 'Uttar Pradesh', status: 'live', step: 9, ownership: 'umpesl', start: '2026-04-01', end: '2031-03-31', budget_inr: 1240000000,
-      levels: [{ key: 'circle', en: 'Circle', hi: 'मंडल' }, { key: 'ulb', en: 'ULB', hi: 'नगर निकाय' }, { key: 'dma', en: 'DMA', hi: 'डीएमए' }, { key: 'sub', en: 'Sub-DMA', hi: 'उप-डीएमए' }],
-      hierarchy: ['Bundelkhand', 'Rohilkhand', 'Awadh', 'Doab'], logos: { left: true, right: true }, people: [], checks: CHECKS().map(c => ({ ...c, state: 'passed', note: 'Passed at go-live' })), sources: ['PLC push (TW3, WTP)', 'AMI vendor feed', 'Billing CSV'], scada_pages: 6, ulbs_live: '3 of 5' },
-    { id: 'prj_pur', name: 'Purnia Water Supply', code: 'PUR-WS', client: 'Purnia Municipal Corporation', state_name: 'Bihar', status: 'setup', step: 9, ownership: 'umpesl', start: '2026-12-01', end: '2027-04-01', budget_inr: 48500000,
-      levels: LEVELS, hierarchy: ['Zone 1', 'Zone 2', 'Zone 3'], logos: { left: true, right: false },
-      people: [{ name: 'Anil Kumar', email: 'anil.kumar@purnia.example', role: 'PA', state: 'invited' }, { name: 'Seema Rao', email: 'seema.rao@purnia.example', role: 'CR', state: 'invited' }],
-      checks: CHECKS(), sources: ['PLC push (2 sites)', 'Billing CSV'], scada_pages: 2 },
-    { id: 'prj_lko', name: 'Lucknow pilot (copy)', code: 'LKO-P', client: 'Lucknow Nagar Nigam', state_name: 'Uttar Pradesh', status: 'draft', step: 1, ownership: 'umpesl', start: '', end: '', budget_inr: null, levels: LEVELS, hierarchy: [], logos: { left: false, right: false }, people: [], checks: CHECKS().map(c => ({ ...c, state: 'missing', note: 'Not uploaded' })), sources: [], scada_pages: 0, copy_from: 'UMP-AMR' },
-  ]
-}
-export function projects(): Project[] { const db = getDB(); if (!db.records.projects) { db.records.projects = { list: seed() } as any; persist() } return (db.records.projects as any).list }
+import { projects, Project, seedProjects, CHECKS } from '../../projects'
+export type { Project }
 const canManage = (role: string) => role === 'SA' || role === 'PA'
 /** Platform admin (SA) sees every Project; a Project Admin only the Projects they are assigned to (decided 12-12-2026, OP-39). */
 const mine = (u: { role: string; scope: string[] }, p: Project) => u.role === 'SA' || u.scope.includes(p.id)
@@ -47,7 +23,7 @@ export const tenancyHandlers = [
     if (u.role !== 'SA') return sendError('FORBIDDEN', 'Only Super Admin can start a new Project.')
     const b = (await request.json().catch(() => ({}))) as { copy_from?: string }
     const id = 'prj_' + Date.now().toString(36)
-    const p: Project = { ...seed()[2], id, name: 'New Project', code: 'NEW-' + String(projects().length + 1).padStart(2, '0'), client: '', state_name: '', copy_from: b.copy_from, checks: CHECKS().map(c => ({ ...c, state: 'missing', note: 'Not uploaded' })) }
+    const p: Project = { ...seedProjects().find(x => x.id === 'prj_lko')!, id, name: 'New Project', code: 'NEW-' + String(projects().length + 1).padStart(2, '0'), client: '', state_name: '', copy_from: b.copy_from, checks: CHECKS().map(c => ({ ...c, state: 'missing', note: 'Not uploaded' })) }
     projects().push(p); audit(u, 'create_draft', 'project', p.code); persist()
     return HttpResponse.json({ project: p }, { status: 201 })
   }),
@@ -94,7 +70,10 @@ export const tenancyHandlers = [
     const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
     if (u.role !== 'SA') return sendError('FORBIDDEN', 'Only Super Admin sets the ownership mode.')
     const p = projects().find(x => x.id === params.id); if (!p) return sendError('NOT_FOUND', 'Project not found.')
-    const { mode } = (await request.json()) as { mode: 'umpesl' | 'client' }; p.ownership = mode; audit(u, 'ownership_mode', 'project', `${p.code} → ${mode}`); persist()
+    const { mode } = (await request.json()) as { mode: 'umpesl' | 'client' }
+    // M1-16: after go-live a change of ownership mode needs the Project Admin's approval.
+    if (p.status === 'live' && mode !== p.ownership) return makerChecker(u, 'ownership_mode', `Ownership mode → ${mode === 'umpesl' ? 'UMPESL-run' : 'Client-owned'} (${p.code})`, 'tenant', p.id, p.id, [{ field: 'ownership_mode', before: p.ownership === 'umpesl' ? 'UMPESL-run' : 'Client-owned', after: mode === 'umpesl' ? 'UMPESL-run' : 'Client-owned' }], { mode })
+    p.ownership = mode; audit(u, 'ownership_mode', 'project', `${p.code} → ${mode}`); persist()
     return HttpResponse.json({ project: p })
   }),
   http.post('*/admin/tenancy/tenants/:id/go-live', async ({ request, params }) => {
@@ -109,3 +88,5 @@ export const tenancyHandlers = [
     return HttpResponse.json({ project: p, message: `${p.name} is live. Users get their invitations now.` })
   }),
 ]
+
+ON_APPROVE.ownership_mode = a => { const p = projects().find(x => x.id === a.entity_id); if (p && a.payload?.mode) p.ownership = a.payload.mode }

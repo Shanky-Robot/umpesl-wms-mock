@@ -1,3 +1,4 @@
+import { projectOfNode } from '@mock/projects'
 // Resolves the console URL to a v1.2 screen, applies role / scope access (403) and renders it.
 import { Suspense } from 'react'
 import { useLocation } from 'react-router-dom'
@@ -19,7 +20,7 @@ export function ConsoleRoute() {
   if (lvl === '-' || (NRW_KEYS.has(key) && !perms?.nrw)) return <><Forbidden what={s.title} /><ScreenIdBadge screen={s} /></>
   // ULB isolation: a ULB-scoped user opening another ULB's record by URL.
   const ulbParam = new URLSearchParams(loc.search).get('ulb')
-  if (ulbParam && user && !user.scope.includes('prj_ump') && !user.scope.some(x => x.includes(ulbParam))) return <Forbidden what={`records of ${ulbParam.toUpperCase()}`} />
+  if (ulbParam && user && !user.scope.some(x => x.includes(ulbParam) || (x.startsWith('prj_') && projectOfNode('ulb_' + ulbParam.replace(/^ulb_/, '')) === x))) return <Forbidden what={`records of ${ulbParam.toUpperCase()}`} />
   const R = REACT_SCREENS[s.id]
   const proposed = s.phase === 'Proposed' ? <div className="ban warn proposed-pill" role="note">Proposed · not in the Phase 1 MVP baseline. Shown for review only; its API is marked Proposed in SRS v1.3.</div> : null
   return (<>{proposed}{R ? <Suspense fallback={<div className="pg" aria-busy="true" style={{ padding: 24 }}>Loading…</div>}><R screen={s} /></Suspense> : s.m2page ? <M2Screen screen={s} /> : <SpecScreen screen={s} />}<ScreenIdBadge screen={s} /></>)

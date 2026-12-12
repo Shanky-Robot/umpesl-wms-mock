@@ -16,8 +16,8 @@ const call = (p, path, method = 'GET', body) => p.evaluate(async ([path, method,
   let p = await login(b, 'sa@demo.umpesl.in'); await call(p, '/__mock/reset', 'POST'); await p.close();
   p = await login(b, 'sa@demo.umpesl.in');
   await p.goto(base + '/settings/projects'); await p.waitForTimeout(1200); await p.screenshot({ path: '/tmp/shots/s2-projects.png' });
-  ok(await p.locator('text=Purnia Water Supply').count() > 0, 'Projects list shows Purnia');
-  await p.locator('text=Purnia Water Supply').click(); await p.waitForTimeout(1200); await p.screenshot({ path: '/tmp/shots/s2-golive.png' });
+  ok(await p.locator('text=Mirzapur Water Supply').count() > 0, 'Projects list shows Mirzapur (setup)');
+  await p.locator('text=Mirzapur Water Supply').click(); await p.waitForTimeout(1200); await p.screenshot({ path: '/tmp/shots/s2-golive.png' });
   ok(/web-m1-32/.test(p.url()), 'Resume opens Review and go-live: ' + p.url());
   await p.getByRole('button', { name: 'Go live', exact: true }).click(); await p.waitForTimeout(1000);
   ok(await p.locator('text=Go-live blocked').count() > 0, 'Go-live blocked while checks fail');

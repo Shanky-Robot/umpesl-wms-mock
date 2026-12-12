@@ -7,6 +7,7 @@ import { api } from '../../lib/api'
 import { fmtDateTime, fmtDate, fmtTime, fmtNum } from '../../lib/format'
 import { now } from '@mock/db'
 import type { Screen } from '../../spec/registry'
+import { useLevels } from '../../lib/levels'
 
 const short = (iso: string) => fmtDate(iso).slice(0, 5) + ' ' + fmtTime(iso)
 const localIst = (ms: number) => new Date(ms + 5.5 * 3600e3).toISOString().slice(0, 16)
@@ -22,6 +23,7 @@ function Sla({ r }: { r: any }) {
 function Linked({ ids }: { ids: string[] }) { const nav = useNavigate(); return ids.length ? <>{ids.map((l, i) => <span key={l}>{i ? ' · ' : ''}<button className="lnk" onClick={() => nav(refLink(l))}>{l}</button></span>)}</> : <>—</> }
 
 export function ComplaintList({ screen }: { screen: Screen }) {
+  const lv = useLevels()
   const nav = useNavigate(); const uq = useUlbQ(); const { data, error } = useApi<any>(`/admin/wms/complaints?${uq}`, [uq])
   const [st, setSt] = useState('open'); const [cat, setCat] = useState(''); const [dma, setDma] = useState(''); const [ch, setCh] = useState(''); const [mine, setMine] = useState(false)
   if (!data) return <Page id={screen.id} title="Complaints">{error ? <ErrorBanner e={error} /> : <Loading />}</Page>
@@ -40,11 +42,11 @@ export function ComplaintList({ screen }: { screen: Screen }) {
       pills={[['open', 'Open'], ['over', 'Over SLA'], ['resolved', 'Resolved'], ['closed', 'Closed'], ['all', 'All']].map(([v, l]) => ({ label: 'Status: ' + l, active: st === v, onClick: () => setSt(v) }))}
       toolbarExtra={<>
         <select className="inp" aria-label="Category" value={cat} onChange={e => setCat(e.target.value)}><option value="">Category: all</option>{['No water', 'Low pressure', 'Leakage', 'Dirty water', 'Billing'].map(c => <option key={c}>{c}</option>)}</select>
-        <select className="inp" aria-label="DMA" value={dma} onChange={e => setDma(e.target.value)}><option value="">DMA: all</option>{data.dmas.map((d: any) => <option key={d.id} value={d.id}>{d.code}</option>)}</select>
+        {lv.on('dma') && <select className="inp" aria-label="DMA" value={dma} onChange={e => setDma(e.target.value)}><option value="">DMA: all</option>{data.dmas.map((d: any) => <option key={d.id} value={d.id}>{d.code}</option>)}</select>}
         <select className="inp" aria-label="Channel" value={ch} onChange={e => setCh(e.target.value)}><option value="">Channel: all</option>{['App', 'Call centre', 'Phone', 'Walk-in', 'Portal'].map(c => <option key={c}>{c}</option>)}</select>
         <label style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 13 }}><input type="checkbox" checked={mine} onChange={e => setMine(e.target.checked)} /> I can update</label></>}
       columns={[{ key: 'id', label: 'Complaint', render: (r: any) => <span className="mono">{r.id}</span> }, { key: 'category', label: 'Category', text: (r: any) => `${r.category} ${r.sub}`, render: (r: any) => <>{r.category}<div className="subtle" style={{ fontSize: 12 }}>{r.sub}</div></> },
-        { key: 'connection', label: 'Connection', render: (r: any) => r.connection || '—' }, { key: 'dma_code', label: 'DMA' },
+        { key: 'connection', label: 'Connection', render: (r: any) => r.connection || '—' }, ...(lv.on('dma') ? [{ key: 'dma_code', label: 'DMA' }] : []),
         { key: 'channel', label: 'Channel', render: (r: any) => r.channel === 'Portal' ? <>Portal <span className="exptag">EXP</span></> : r.channel },
         { key: 'raised_at', label: 'Raised', text: (r: any) => short(r.raised_at), render: (r: any) => short(r.raised_at) },
         { key: 'status', label: 'Status', text: (r: any) => CST[r.status][1], render: (r: any) => <Status v={CST[r.status][0]} label={CST[r.status][1]} /> },
@@ -53,6 +55,7 @@ export function ComplaintList({ screen }: { screen: Screen }) {
 }
 
 export function ComplaintDetail({ screen }: { screen: Screen }) {
+  const lv = useLevels()
   const [sp] = useSearchParams(); const id = sp.get('id') || 'CMP-JHS-0821'; const { data, error, reload } = useApi<any>(`/admin/wms/complaints/${id}`, [id])
   const [mode, setMode] = useState<'' | 'assign' | 'status' | 'resolve' | 'note'>(''); const [note, setNote] = useState(''); const [to, setTo] = useState(''); const [st, setSt] = useState('in_progress'); const [err, setErr] = useState('')
   if (!data) return <Page id={screen.id} title="Complaint">{error ? <ErrorBanner e={error} /> : <Loading />}</Page>
@@ -80,7 +83,7 @@ export function ComplaintDetail({ screen }: { screen: Screen }) {
       <div className="card" style={{ padding: 16 }}><h3 className="h">Details</h3><dl className="kv">
         <dt>Consumer</dt><dd>{c.consumer ? `${c.consumer.name} · ${c.consumer.consumer_no}` : 'Not linked to a connection'}</dd>
         {c.consumer && <><dt>Mobile</dt><dd>{c.consumer.mobile}{c.consumer.masked ? ' (masked for your role)' : ''}</dd><dt>Address</dt><dd>{c.consumer.address}</dd></>}
-        <dt>Category</dt><dd>{c.category} · {c.sub}</dd><dt>DMA</dt><dd>{c.dma_code}</dd>
+        <dt>Category</dt><dd>{c.category} · {c.sub}</dd>{lv.on('dma') && <><dt>DMA</dt><dd>{c.dma_code}</dd></>}
         <dt>Channel</dt><dd>{c.channel} · {fmtDateTime(c.raised_at)}</dd><dt>Description</dt><dd>{c.description || '—'}</dd>
         <dt>Assigned</dt><dd>{c.assignee || 'Not assigned'}</dd><dt>Linked</dt><dd><Linked ids={c.linked} /></dd>
         <dt>Photo</dt><dd>{c.photo ? `📷 ${c.photo}` : '—'}</dd><dt>Location</dt><dd>📍 {c.location}</dd></dl></div>

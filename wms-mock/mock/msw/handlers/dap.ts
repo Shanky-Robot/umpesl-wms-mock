@@ -1,5 +1,7 @@
 // Dashboards, reports, exports, open API, system health, energy, portal content (SRS-M8, EN). Mock paths (OP-46).
 import { http, HttpResponse } from 'msw'
+import { expFeaturesOn, projectOfNode, ulbDataLive } from '../../projects'
+import { userProject } from '../util'
 import { getDB, persist, audit, now } from '../../db'
 import { sendError, currentUser, canSeePersonal } from '../util'
 import { makerChecker, ON_APPROVE, ON_REJECT } from './governance'
@@ -14,7 +16,7 @@ import { energyTariff } from '../../seed/cfg'
 
 const unauth = () => sendError('UNAUTHENTICATED', 'Sign in to continue.')
 const iso = () => new Date(now()).toISOString()
-const expOn = (ulb: string) => !!getDB().flags.expansion[ulb]
+const expOn = (ulb: string) => expFeaturesOn(ulb)
 const wide = (u: StaffUser) => u.scope.includes('prj_ump')
 const body = async (r: Request) => (await r.json().catch(() => ({}))) as any
 function guard(request: Request, deny = ['SUP', 'CO']) { const u = currentUser(request); if (!u) return { err: unauth() }; if (deny.includes(u.role)) return { err: sendError('FORBIDDEN', 'Your role has no access to this page.') }; return { u } }
@@ -28,6 +30,8 @@ ON_REJECT.portal_content = a => { const p = dap().portal.find(x => x.id === a.en
 /** Diurnal inflow (m³/h) for a DMA from its weekly SIV, 7 points 00…18 h. */
 function inflow(siv: number | null) { const base = (siv || 0) / 7 / 24; return [0, 3, 6, 9, 12, 15, 18].map(h => Math.round(base * (0.55 + 0.9 * Math.max(0, Math.sin((h - 4) / 24 * Math.PI * 2)) + (h === 6 ? 0.5 : 0)))) }
 
+/** Smart-meter batch time: 06:00 IST today (or yesterday before 06:00) — about 12 h old, never live. */
+function meterBatchTo() { const t = now(); const ist = t + 19800e3; const d0 = ist - (ist % 86400e3); let at = d0 + 6 * 3600e3 - 19800e3; if (at > t) at -= 86400e3; return new Date(at).toISOString() }
 export const dapHandlers = [
   // ================================================================ ULB dashboard (WEB-M8-01)
   http.get('*/admin/wms/dashboard/ulb', ({ request }) => {
@@ -39,22 +43,30 @@ export const dapHandlers = [
     const vw = u!.role === 'VW'
     return HttpResponse.json({ ulb_id: ulb, ulb_name: hd?.name || ulb, data_to: iso(), supply: { mld: hd?.mld ?? null, planned: hd?.planned ?? null, hours: hd?.hours ?? null },
       alarms: { open: al.length, p1: al.filter(a => a.priority === 'P1').length, latest: al.sort((a, b) => Date.parse(b.raised_at) - Date.parse(a.raised_at)).slice(0, 4).map(a => ({ id: a.id, rule: `${a.site} · ${a.rule}`, priority: a.priority, state: a.ack_at ? 'Ack' : 'Open' })) },
-      nrw: vw ? null : { pct: wk.pct, target: ops().target[ulb] ?? 20 }, nrw_hidden: vw,
+      nrw: vw ? null : { pct: wk.pct ?? hd?.nrw ?? null, target: ops().target[ulb] ?? 20 }, nrw_hidden: vw, data_live: ulbDataLive(ulb),
       complaints: { open: oc.length, over: oc.filter(c => slaOf(c, now()).over).length, by_category: ['No water', 'Low pressure', 'Leakage', 'Dirty water', 'Billing'].map(k => ({ label: k, value: byCat[k] || 0 })) },
-      dmas: { total: wk.dmas, reporting: wk.complete, stale: wk.dmas - wk.complete },
+      dmas: { total: wk.dmas, reporting: wk.complete, stale: wk.dmas - wk.complete }, alarms_seeded: hd?.alarms ?? 0,
       inflow: { hours: ['00', '03', '06', '09', '12', '15', '18'], series: ws.map(w => ({ name: w.code, values: inflow(w.siv) })) },
       tanks: TANKS.filter(t => t.ulb_id === ulb).slice(0, 5).map(t => { const n = tankNow(t); return { id: t.id, name: t.name, level: n.level, below_L: n.below_L } }),
-      wq: { cl: 0.62, ntu: 1.4, ph: 7.3 }, expansion: expOn(ulb) })
+      wq: { cl: 0.62, ntu: 1.4, ph: 7.3 }, expansion: expOn(ulb),
+      // Extra fields for the dashboard card catalogue (BA prompt §5, Proposed)
+      alarms_by_pri: { p1: al.filter(a => a.priority === 'P1').length, p2: al.filter(a => a.priority === 'P2').length, p3: al.filter(a => a.priority === 'P3').length },
+      uptime: hd?.data_pct ?? null, kwh_m3: hd?.kwh_m3 ?? null, meter: { reporting: Math.round((hd?.mld || 5) * 240), total: Math.round((hd?.mld || 5) * 244), data_to: meterBatchTo() },
+      consumption_kl: hd ? Math.round(hd.mld * 1000 * 0.68) : null,
+      hours7: [0, 1, 2, 3, 4, 5, 6].map(i => +((hd?.hours || 8) + Math.sin(i + ulb.length) * 0.9).toFixed(1)),
+      balance: vw ? null : { siv: Math.round(wk.siv || (hd?.mld || 0) * 7000), nrw: Math.round(wk.nrw || (hd?.mld || 0) * 7000 * (hd?.nrw || 25) / 100), real: wk.real_per_day * 7 },
+      nrw_by_dma: vw ? null : Object.values(dmaWeeks()).filter(w => w.ulb_id === ulb && w.nrw !== null && w.siv).map(w => ({ key: w.dma_id, label: w.code, value: +((w.nrw! / w.siv!) * 100).toFixed(1) })).sort((a, b) => b.value - a.value).slice(0, 6),
+      tanks_low: TANKS.filter(t => t.ulb_id === ulb).filter(t => tankNow(t).below_L).length })
   }),
   // ================================================================ Executive dashboard (WEB-M8-09, EXP)
   http.get('*/admin/wms/dashboard/executive', ({ request }) => {
     const { u, err } = guard(request, ['SUP', 'CO', 'FE']); if (err) return err
-    const ulbs = Object.keys(ULB_HEAD).filter(id => wide(u!) || u!.scope.some(s => s === id || org().find(n => n.id === s)?.parent_id === id))
+    const ulbs = Object.keys(ULB_HEAD).filter(id => projectOfNode(id) === userProject(u!) && (u!.scope.some(s => s.startsWith('prj_')) || u!.scope.some(s => s === id || org().find(n => n.id === s)?.parent_id === id)))
     const vw = u!.role === 'VW'
     const rows = ulbs.map(id => { const h = ULB_HEAD[id]; const live = id === 'ulb_jhs'; const wk = ulbWeek(id)
       return { ulb_id: id, name: h.name, expansion: expOn(id), mld: h.mld, hours: h.hours, nrw: vw ? null : (live ? wk.pct : h.nrw), alarms: live ? openAlarms(id).length : h.alarms, complaints: live ? openCmp(id).length : h.complaints, kwh_m3: h.kwh_m3, data_pct: h.data_pct, live } })
     const supply = rows.reduce((a, r) => a + r.mld, 0); const nrwRows = rows.filter(r => r.nrw !== null)
-    return HttpResponse.json({ rows, nrw_hidden: vw, any_expansion: rows.some(r => r.expansion), kpi: { mld: +supply.toFixed(1), hours: +(rows.reduce((a, r) => a + r.hours, 0) / (rows.length || 1)).toFixed(1),
+    return HttpResponse.json({ rows, data_to: iso(), nrw_hidden: vw, any_expansion: rows.some(r => r.expansion), kpi: { mld: +supply.toFixed(1), hours: +(rows.reduce((a, r) => a + r.hours, 0) / (rows.length || 1)).toFixed(1),
       nrw: vw || !nrwRows.length ? null : +(nrwRows.reduce((a, r) => a + r.nrw! * r.mld, 0) / nrwRows.reduce((a, r) => a + r.mld, 0)).toFixed(1), over_sla: openCmp('ulb_jhs').filter(c => slaOf(c, now()).over).length + 12, open: rows.reduce((a, r) => a + r.complaints, 0),
       mwh: +(rows.reduce((a, r) => a + r.mld * 1000 * r.kwh_m3, 0) / 1000).toFixed(1), data_pct: Math.round(rows.reduce((a, r) => a + r.data_pct, 0) / (rows.length || 1)) },
       hours7: rows.slice(0, 3).map((r, i) => ({ name: r.name, values: [0, 1, 2, 3, 4, 5, 6].map(d => +(r.hours + Math.sin(d + i) * 1.1).toFixed(1)) })) })
