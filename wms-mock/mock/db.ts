@@ -4,7 +4,7 @@ import { buildDemoUsers, buildStaff, StaffUser, ROLES, CONSUMER_LOGINS } from '.
 import { safeStorage } from './storage'
 
 export const SEED_CLOCK = Date.UTC(2026, 11, 9, 13, 0, 0) // 09-12-2026 18:30 IST: the "now" of the v1.2 mock data
-export const SEED_VERSION = 's4'
+export const SEED_VERSION = 's5'
 const KEY = 'wms-mock-db-' + SEED_VERSION
 
 export interface ApprovalRequest {

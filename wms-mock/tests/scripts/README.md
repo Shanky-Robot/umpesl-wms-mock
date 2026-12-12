@@ -12,3 +12,4 @@ They expect Playwright at `/opt/node22/lib/node_modules/playwright` and Chrome a
 - `step5.cjs` – GIS map: layers, trace, isolation, modelled pressure, peak scenario.
 - `decisions.cjs` – decisions of 12-12-2026: approval expiry (default, custom duration or date, expired → 409), PA publishes, Platform Admin vs Project Admin.
 - `step6.cjs` – water balance, MNF, loss events, tanks, alarms (AR-06, close rule), rule maker-checker, escalation, calibration, Viewer NRW hiding, Bareilly isolation.
+- `step7.cjs` – complaints (SLA clock, staff entry, resolve/close rules, FE/CR/VW rights, masking), SLA maker-checker, service requests, outage notices (CR draft, UA publish), field faults → loss event, assets with live tags, work orders (EXP on/off), Bareilly isolation.

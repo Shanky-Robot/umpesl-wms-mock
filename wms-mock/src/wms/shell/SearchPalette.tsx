@@ -11,7 +11,7 @@ const OBJECTS = [
   { k: 'Site', l: 'TW-3 Lahargird', to: m2Route('site', 'TW3') }, { k: 'Site', l: 'OHT-7 Civil Lines', to: m2Route('site', 'OHT7') },
   { k: 'Site', l: 'CWR Lahargird', to: m2Route('site', 'CWR') }, { k: 'Plant', l: 'Jhansi WTP 225 MLD', to: m2Route('plant', 'WTP') },
   { k: 'Tag', l: 'PIT 301 · TW-3 delivery pressure', to: '/scada/trends' }, { k: 'Tag', l: 'FIT 302 · TW-3 flow', to: '/scada/trends' },
-  { k: 'Alarm', l: 'ALM-JHS-2301 DMA-03 pressure low', to: '/alarms/web-m6-02' }, { k: 'Complaint', l: 'CMP-JHS-10482 No water · DMA-05', to: '/complaints/web-m7-04' },
+  { k: 'Alarm', l: 'ALM-JHS-2301 DMA-03 pressure low', to: '/alarms/web-m6-02' }, { k: 'Complaint', l: 'CMP-JHS-0821 No water · DMA-03', to: '/complaints/web-m7-04?id=CMP-JHS-0821' },
   { k: 'Meter', l: 'RPL-JHS-0045121 · JHS/03/004512', to: '/meters/web-m3-02' }, { k: 'Consumer', l: 'JHS/03/004512', to: '/consumers/web-m1-34' },
 ]
 export function SearchPalette() {

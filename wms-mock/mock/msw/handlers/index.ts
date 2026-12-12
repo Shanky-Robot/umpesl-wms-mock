@@ -7,4 +7,5 @@ import { tenancyHandlers } from './tenancy'
 import { scadaHandlers } from './scada'
 import { amiHandlers } from './ami'
 import { opsHandlers } from './ops'
-export const handlers = [...authHandlers, ...meHandlers, ...governanceHandlers, ...demoHandlers, ...uamHandlers, ...tenancyHandlers, ...scadaHandlers, ...amiHandlers, ...opsHandlers]
+import { acwHandlers } from './acw'
+export const handlers = [...authHandlers, ...meHandlers, ...governanceHandlers, ...demoHandlers, ...uamHandlers, ...tenancyHandlers, ...scadaHandlers, ...amiHandlers, ...opsHandlers, ...acwHandlers]

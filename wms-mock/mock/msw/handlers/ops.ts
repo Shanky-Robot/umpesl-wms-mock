@@ -9,16 +9,16 @@ import type { StaffUser } from '../../seed/users'
 import { ops, dmaWeeks, ulbWeek, subDmaBalance, mnf, TANKS, tankNow, tankLevel24h, PERIOD, COST_RATE, COMPLETENESS_MIN, APPARENT_RATE, escalation, stateOf, limitsText, KIND_LABEL, lostVolume, typeCategory, LOSS_TYPES, nameFor,
   type Rule, type Alarm, type LossEvent } from '../../seed/ops'
 
-const org = () => getDB().org
-const ulbOf = (id: string | null): string | null => { let n = org().find(x => x.id === id); while (n && n.kind !== 'ulb') n = org().find(x => x.id === n!.parent_id); return n?.id || null }
+export const org = () => getDB().org
+export const ulbOf = (id: string | null): string | null => { let n = org().find(x => x.id === id); while (n && n.kind !== 'ulb') n = org().find(x => x.id === n!.parent_id); return n?.id || null }
 /** ULB from ?ulb= when in scope, else the user's first ULB (SA/PA/MG: Jhansi). */
-function ulbFor(u: StaffUser, q: URLSearchParams) {
+export function ulbFor(u: StaffUser, q: URLSearchParams) {
   const ids = scopeIds(u); const want = q.get('ulb'); const wide = u.scope.includes('prj_ump')
   if (want && (wide || ids.has(want) || u.scope.some(s => ulbOf(s) === want))) return want
   if (wide) return 'ulb_jhs'
   return ulbOf(u.scope[0]) || 'ulb_jhs'
 }
-const seesNode = (u: StaffUser, id: string | null, ulb: string) => { const ids = scopeIds(u); return u.scope.includes('prj_ump') || (id ? ids.has(id) : ids.has(ulb)) }
+export const seesNode = (u: StaffUser, id: string | null, ulb: string) => { const ids = scopeIds(u); return u.scope.includes('prj_ump') || (id ? ids.has(id) : ids.has(ulb)) }
 const can = (u: StaffUser, roles: string[]) => roles.includes(u.role)
 const NRW_FIELDS = ['nrw', 'nrw_pct', 'real', 'apparent', 'loss_cost_day', 'vs_target']
 /** SRS-M5-007: NRW volumes, % and loss cost removed for the Viewer in API responses too. */

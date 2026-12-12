@@ -76,7 +76,7 @@ export function LossEventDetail({ screen }: { screen: Screen }) {
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div className="card" style={{ padding: 16 }}><h3 className="h">Details</h3><dl className="kv"><dt>Category</dt><dd>{e.category} – {e.type.toLowerCase()}</dd><dt>Location</dt><dd>{e.location}</dd><dt>Detected by</dt><dd>{e.source}</dd>
-          <dt>Linked</dt><dd>{e.linked.length ? e.linked.map((l: string, i: number) => <span key={l}>{i ? ' · ' : ''}<button className="lnk" onClick={() => nav(l.startsWith('ALM') ? `/alarms/web-m6-02?id=${l}` : '/complaints/web-m7-04')}>{l}</button></span>) : '—'}</dd>
+          <dt>Linked</dt><dd>{e.linked.length ? e.linked.map((l: string, i: number) => <span key={l}>{i ? ' · ' : ''}<button className="lnk" onClick={() => nav(l.startsWith('ALM') ? `/alarms/web-m6-02?id=${l}` : l.startsWith('FLT') ? `/complaints/web-m7-09?id=${l}` : l.startsWith('WO-') ? `/work-orders/web-m7-11?id=${l}` : `/complaints/web-m7-04?id=${l}`)}>{l}</button></span>) : '—'}</dd>
           <dt>Lost volume</dt><dd>{fmtNum(e.lost.m3)} m³ ({e.lost.hours} h × {e.excess_m3h} m³/h excess){e.lost.estimate ? ' · estimate until closed' : ''}</dd>
           <dt>Cost</dt><dd>{e.cost === null ? 'Not shown: no cost rate per kL entered' : `₹ ${fmtNum(e.cost)} at ₹ ${e.rate}/kL`}</dd></dl></div>
         <div className="card" style={{ padding: 16 }}><h3 className="h">Timeline</h3><ol className="tl">{e.events.map((x: any, i: number) => <li key={i}><time>{short(x.at)}</time><span>{x.what}{x.who ? ` · ${x.who}` : ''}</span></li>)}</ol></div>

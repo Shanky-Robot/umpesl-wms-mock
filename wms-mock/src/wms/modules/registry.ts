@@ -14,6 +14,9 @@ import { Exceptions, Tariffs, BillRun, Bills } from './ami/Billing'
 import { NrwOverview, DmaBalance, SubDmaBalance, Mnf } from './wbn/Balance'
 import { LossEvents, LossEventDetail, TankTimeToEmpty } from './wbn/Loss'
 import { AlarmConsole, AlarmDetail, RuleList, RuleEditor, EscalationMatrix, CalibrationDue, DeliveryLog } from './aln/Alarms'
+import { ComplaintList, ComplaintDetail, NewComplaint, ServiceRequests, OutageNotices, SlaSettings, FaultIntake } from './acw/Complaints'
+import { AssetRegistry, AssetDetail } from './acw/Assets'
+import { WorkOrders, WorkOrderDetail, WorkOrderTypes, PmCalendar, Spares, Predictive } from './acw/Work'
 import { lazy } from 'react'
 // MapLibre + network data load on first visit to a GIS screen (keeps the first load small).
 const GisMap = lazy(() => import('./ghm/GisMap').then(m => ({ default: m.GisMap })))
@@ -34,6 +37,9 @@ export const REACT_SCREENS: Record<string, ComponentType<{ screen: Screen }>> = 
   // Water balance and alarms (step 6)
   'WEB-M5-01': NrwOverview, 'WEB-M5-02': DmaBalance, 'WEB-M5-03': SubDmaBalance, 'WEB-M5-04': Mnf, 'WEB-M5-05': LossEvents, 'WEB-M5-06': LossEventDetail, 'WEB-M5-08': TankTimeToEmpty,
   'WEB-M6-01': AlarmConsole, 'WEB-M6-02': AlarmDetail, 'WEB-M6-03': RuleList, 'WEB-M6-04': RuleEditor, 'WEB-M6-05': EscalationMatrix, 'WEB-M6-06': CalibrationDue, 'WEB-M6-07': DeliveryLog,
+  // Complaints, assets, work orders (step 7)
+  'WEB-M7-01': AssetRegistry, 'WEB-M7-02': AssetDetail, 'WEB-M7-03': ComplaintList, 'WEB-M7-04': ComplaintDetail, 'WEB-M7-05': NewComplaint, 'WEB-M7-06': ServiceRequests, 'WEB-M7-07': OutageNotices, 'WEB-M7-08': SlaSettings, 'WEB-M7-09': FaultIntake,
+  'WEB-M7-10': WorkOrders, 'WEB-M7-11': WorkOrderDetail, 'WEB-M7-12': WorkOrderTypes, 'WEB-M7-13': PmCalendar, 'WEB-M7-14': Spares, 'WEB-M7-15': Predictive,
   // M2 P&ID builder states on @xyflow/react (M2-084 Plant pages stays on the ported M2 engine)
   ...Object.fromEntries(['M2-076', 'M2-077', 'M2-078', 'M2-079', 'M2-080', 'M2-081', 'M2-082', 'M2-083', 'M2-085'].map(id => [id, PidBuilder])),
 }
