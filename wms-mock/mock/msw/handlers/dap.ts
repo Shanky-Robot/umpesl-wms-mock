@@ -1,0 +1,178 @@
+// Dashboards, reports, exports, open API, system health, energy, portal content (SRS-M8, EN). Mock paths (OP-46).
+import { http, HttpResponse } from 'msw'
+import { getDB, persist, audit, now } from '../../db'
+import { sendError, currentUser, canSeePersonal } from '../util'
+import { makerChecker, ON_APPROVE, ON_REJECT } from './governance'
+import { ulbFor, seesNode, org } from './ops'
+import type { StaffUser } from '../../seed/users'
+import { ops, dmaWeeks, ulbWeek, TANKS, tankNow } from '../../seed/ops'
+import { acw, slaOf } from '../../seed/acw'
+import { bills } from '../../seed/ami'
+import { dap, ULB_HEAD, REPORTS, WQ_SITES, WQ_CL, ENERGY_PUMPS, ENERGY_DAILY, type Export } from '../../seed/dap'
+import { TAGS } from '../../telemetry'
+
+const unauth = () => sendError('UNAUTHENTICATED', 'Sign in to continue.')
+const iso = () => new Date(now()).toISOString()
+const expOn = (ulb: string) => !!getDB().flags.expansion[ulb]
+const wide = (u: StaffUser) => u.scope.includes('prj_ump')
+const body = async (r: Request) => (await r.json().catch(() => ({}))) as any
+function guard(request: Request, deny = ['SUP', 'CO']) { const u = currentUser(request); if (!u) return { err: unauth() }; if (deny.includes(u.role)) return { err: sendError('FORBIDDEN', 'Your role has no access to this page.') }; return { u } }
+const openAlarms = (ulb: string) => ops().alarms.filter(a => a.ulb_id === ulb && !a.closed_at)
+const openCmp = (ulb: string) => acw().complaints.filter(c => c.ulb_id === ulb && !['resolved', 'closed'].includes(c.status))
+const tariff = (ulb: string) => ulb === 'ulb_jhs' ? 7.10 : 7.50
+
+ON_APPROVE.portal_content = a => { const p = dap().portal.find(x => x.id === a.entity_id); if (p) { p.status = 'published'; p.publish = iso().slice(0, 10); persist() } }
+ON_REJECT.portal_content = a => { const p = dap().portal.find(x => x.id === a.entity_id); if (p) { p.status = 'draft'; persist() } }
+
+/** Diurnal inflow (m³/h) for a DMA from its weekly SIV, 7 points 00…18 h. */
+function inflow(siv: number | null) { const base = (siv || 0) / 7 / 24; return [0, 3, 6, 9, 12, 15, 18].map(h => Math.round(base * (0.55 + 0.9 * Math.max(0, Math.sin((h - 4) / 24 * Math.PI * 2)) + (h === 6 ? 0.5 : 0)))) }
+
+export const dapHandlers = [
+  // ================================================================ ULB dashboard (WEB-M8-01)
+  http.get('*/admin/wms/dashboard/ulb', ({ request }) => {
+    const { u, err } = guard(request, ['CO']); if (err) return err
+    const ulb = ulbFor(u!, new URL(request.url).searchParams); const hd = ULB_HEAD[ulb]; const wk = ulbWeek(ulb); const al = openAlarms(ulb); const oc = openCmp(ulb)
+    const ws = Object.values(dmaWeeks()).filter(w => w.ulb_id === ulb && seesNode(u!, w.dma_id, ulb)).sort((a, b) => (b.siv || 0) - (a.siv || 0)).slice(0, 3)
+    const t7 = now() - 7 * 86400e3; const byCat: Record<string, number> = {}
+    acw().complaints.filter(c => c.ulb_id === ulb && Date.parse(c.raised_at) >= t7).forEach(c => byCat[c.category] = (byCat[c.category] || 0) + 1)
+    const vw = u!.role === 'VW'
+    return HttpResponse.json({ ulb_id: ulb, ulb_name: hd?.name || ulb, data_to: iso(), supply: { mld: hd?.mld ?? null, planned: hd?.planned ?? null, hours: hd?.hours ?? null },
+      alarms: { open: al.length, p1: al.filter(a => a.priority === 'P1').length, latest: al.sort((a, b) => Date.parse(b.raised_at) - Date.parse(a.raised_at)).slice(0, 4).map(a => ({ id: a.id, rule: `${a.site} · ${a.rule}`, priority: a.priority, state: a.ack_at ? 'Ack' : 'Open' })) },
+      nrw: vw ? null : { pct: wk.pct, target: ops().target[ulb] ?? 20 }, nrw_hidden: vw,
+      complaints: { open: oc.length, over: oc.filter(c => slaOf(c, now()).over).length, by_category: ['No water', 'Low pressure', 'Leakage', 'Dirty water', 'Billing'].map(k => ({ label: k, value: byCat[k] || 0 })) },
+      dmas: { total: wk.dmas, reporting: wk.complete, stale: wk.dmas - wk.complete },
+      inflow: { hours: ['00', '03', '06', '09', '12', '15', '18'], series: ws.map(w => ({ name: w.code, values: inflow(w.siv) })) },
+      tanks: TANKS.filter(t => t.ulb_id === ulb).slice(0, 5).map(t => { const n = tankNow(t); return { id: t.id, name: t.name, level: n.level, below_L: n.below_L } }),
+      wq: { cl: 0.62, ntu: 1.4, ph: 7.3 }, expansion: expOn(ulb) })
+  }),
+  // ================================================================ Executive dashboard (WEB-M8-09, EXP)
+  http.get('*/admin/wms/dashboard/executive', ({ request }) => {
+    const { u, err } = guard(request, ['SUP', 'CO', 'FE']); if (err) return err
+    const ulbs = Object.keys(ULB_HEAD).filter(id => wide(u!) || u!.scope.some(s => s === id || org().find(n => n.id === s)?.parent_id === id))
+    const vw = u!.role === 'VW'
+    const rows = ulbs.map(id => { const h = ULB_HEAD[id]; const live = id === 'ulb_jhs'; const wk = ulbWeek(id)
+      return { ulb_id: id, name: h.name, expansion: expOn(id), mld: h.mld, hours: h.hours, nrw: vw ? null : (live ? wk.pct : h.nrw), alarms: live ? openAlarms(id).length : h.alarms, complaints: live ? openCmp(id).length : h.complaints, kwh_m3: h.kwh_m3, data_pct: h.data_pct, live } })
+    const supply = rows.reduce((a, r) => a + r.mld, 0); const nrwRows = rows.filter(r => r.nrw !== null)
+    return HttpResponse.json({ rows, nrw_hidden: vw, any_expansion: rows.some(r => r.expansion), kpi: { mld: +supply.toFixed(1), hours: +(rows.reduce((a, r) => a + r.hours, 0) / (rows.length || 1)).toFixed(1),
+      nrw: vw || !nrwRows.length ? null : +(nrwRows.reduce((a, r) => a + r.nrw! * r.mld, 0) / nrwRows.reduce((a, r) => a + r.mld, 0)).toFixed(1), over_sla: openCmp('ulb_jhs').filter(c => slaOf(c, now()).over).length + 12, open: rows.reduce((a, r) => a + r.complaints, 0),
+      mwh: +(rows.reduce((a, r) => a + r.mld * 1000 * r.kwh_m3, 0) / 1000).toFixed(1), data_pct: Math.round(rows.reduce((a, r) => a + r.data_pct, 0) / (rows.length || 1)) },
+      hours7: rows.slice(0, 3).map((r, i) => ({ name: r.name, values: [0, 1, 2, 3, 4, 5, 6].map(d => +(r.hours + Math.sin(d + i) * 1.1).toFixed(1)) })) })
+  }),
+  // ================================================================ Billing dashboard (WEB-M8-12, EXP)
+  http.get('*/admin/wms/dashboard/billing', ({ request }) => {
+    const { u, err } = guard(request); if (err) return err
+    if (!['SA', 'PA', 'MG', 'UA'].includes(u!.role)) return sendError('FORBIDDEN', 'Billing dashboard is for SA, PA, MG and UA.')
+    const ulb = ulbFor(u!, new URL(request.url).searchParams); const bs = bills('2611').filter(b => seesNode(u!, b.dma_id, ulb))
+    const billed = bs.reduce((a, b) => a + b.amount, 0); const paid = bs.reduce((a, b) => a + b.paid, 0); const out = bs.filter(b => b.balance > 0)
+    return HttpResponse.json({ ulb_name: ULB_HEAD[ulb]?.name, expansion: expOn(ulb), cycle: 'Nov 2026', billed, collected: paid, bills: bs.length, estimated: bs.filter(b => b.estimated).length, arrears: out.reduce((a, b) => a + b.balance, 0) + 865000, arrears_conn: out.length + 1100,
+      months: [{ m: 'Sep', c: 8.9, o: 1.4 }, { m: 'Oct', c: 9.2, o: 1.1 }, { m: 'Nov', c: +(paid / 1e5).toFixed(2), o: +((billed - paid) / 1e5).toFixed(2) }], ageing: [{ label: '< 30 days', value: 5.6 }, { label: '30–90 days', value: 4.9 }, { label: '> 90 days', value: 3.8 }] })
+  }),
+  // ================================================================ Water quality (WEB-M8-06)
+  http.get('*/admin/wms/water-quality', ({ request }) => {
+    const { u, err } = guard(request); if (err) return err
+    const ulb = ulbFor(u!, new URL(request.url).searchParams)
+    return HttpResponse.json({ ulb_name: ULB_HEAD[ulb]?.name, month: 'December 2026', within_pct: 96.4, cl_exceed: WQ_CL.filter(v => v < 0.2).length, ntu_hours: 5, analysers: 4, cl_series: WQ_CL.map((v, i) => ({ day: String(1 + i).padStart(2, '0'), v })), limits: { cl_min: 0.2, cl_max: 1.0, ntu: 1 },
+      sites: ulb === 'ulb_jhs' ? WQ_SITES.map(s => ({ ...s, issues: [s.cl < 0.2 ? 'Chlorine low' : '', s.cl > 1 ? 'Chlorine high' : '', s.ntu > 1 ? 'Turbidity' : '', s.ph < 6.5 || s.ph > 8.5 ? 'pH' : ''].filter(Boolean) })) : [] })
+  }),
+  // ================================================================ Reports (WEB-M8-03/04)
+  http.get('*/admin/wms/reports', ({ request }) => {
+    const { u, err } = guard(request); if (err) return err
+    const ulb = ulbFor(u!, new URL(request.url).searchParams); const vw = u!.role === 'VW'
+    return HttpResponse.json({ ulb_name: ULB_HEAD[ulb]?.name, data: REPORTS.filter(r => !(vw && r.nrw)), runs: dap().runs.filter(r => r.ulb_id === ulb && !(vw && ['RPT-02', 'RPT-03'].includes(r.code))), can_run: ['SA', 'PA', 'UA'].includes(u!.role), expansion: expOn(ulb) })
+  }),
+  http.post('*/admin/wms/report-runs', async ({ request }) => {
+    const { u, err } = guard(request); if (err) return err
+    if (!['SA', 'PA', 'UA'].includes(u!.role)) return sendError('FORBIDDEN', 'Only SA, PA and UA run reports.')
+    const b = await body(request); const rep = REPORTS.find(r => r.code === b.code); if (!rep) return sendError('VALIDATION', 'Choose a report.')
+    if (['placeholder', 'expansion'].includes(rep.status)) return sendError('CONFLICT', rep.status === 'placeholder' ? 'The UPJN format has not been supplied yet (placeholder).' : 'Energy audit is Phase 1 Expansion.')
+    const ulb = ulbFor(u!, new URL(request.url).searchParams); const s = dap(); const n = Math.max(...s.runs.map(r => Number(r.id.slice(4)))) + 1
+    const fail = rep.code === 'RPT-05' && ulb !== 'ulb_jhs'
+    const r = { id: 'RUN-' + n, ulb_id: ulb, code: rep.code, name: rep.name.split(' ').slice(0, 2).join(' '), period: b.period || '08-12-2026', started: iso(), by: u!.name, file: fail ? null : `${b.format || 'PDF'} · ${120 + (n % 300)} KB`, status: (fail ? 'failed' : 'done') as 'failed' | 'done', note: fail ? 'No analyser data' : undefined }
+    s.runs.unshift(r); audit(u!, 'report_run', 'report', `${r.id} ${rep.code}`); persist(); return HttpResponse.json({ run: r }, { status: 201 })
+  }),
+  // ================================================================ Export centre (WEB-M8-05)
+  http.get('*/admin/wms/exports', ({ request }) => {
+    const { u, err } = guard(request, ['CO']); if (err) return err
+    const ulb = ulbFor(u!, new URL(request.url).searchParams); const t = now()
+    const rows = dap().exports.filter(e => e.ulb_id === ulb && (['SA', 'PA'].includes(u!.role) || e.by_id === u!.id || (u!.role === 'UA' && !e.full))).map(e => ({ ...e, status: e.status === 'running' && Date.parse(e.ready_at) <= t ? 'ready' : e.status,
+      progress: e.status === 'running' ? Math.min(99, Math.round((t - Date.parse(e.requested)) / (Date.parse(e.ready_at) - Date.parse(e.requested)) * 100)) : 100 }))
+    return HttpResponse.json({ data: rows, can_full: u!.role === 'SA', masked: !canSeePersonal(u!), sources: ['Consumers', 'Meter readings', 'Bills', 'Complaints', 'Alarms', 'Water balance'] })
+  }),
+  http.post('*/admin/wms/exports', async ({ request }) => {
+    const { u, err } = guard(request); if (err) return err
+    if (['VW', 'FE'].includes(u!.role)) return sendError('FORBIDDEN', 'Your role has no export right (AR-04).')
+    const b = await body(request); const ulb = ulbFor(u!, new URL(request.url).searchParams)
+    if (b.full && u!.role !== 'SA') return sendError('FORBIDDEN', 'Full ULB export is for Super Admin only (TP-47).')
+    if (!b.full && !b.source) return sendError('VALIDATION', 'Choose what to export.')
+    if (b.source === 'Water balance' && u!.role === 'VW') return sendError('FORBIDDEN', 'NRW data is not available to the Viewer.')
+    const s = dap(); const pre = 'EXP-' + ulb.slice(4).toUpperCase() + '-'; const n = Math.max(0, ...s.exports.filter(e => e.id.startsWith(pre)).map(e => Number(e.id.slice(pre.length)))) + 1
+    const rows = b.full ? 1290000 : ({ Consumers: 4812, 'Meter readings': 48120, Bills: 4812, Complaints: 140, Alarms: 86, 'Water balance': 105 } as Record<string, number>)[b.source] || 100
+    const e: Export = { id: pre + String(n).padStart(4, '0'), ulb_id: ulb, source: b.full ? 'Full ULB export (SA) · all tables' : `${b.source}${b.filter ? ` (${b.filter})` : ''}`, rows, format: b.full ? 'ZIP' : b.format === 'CSV' ? 'CSV' : 'XLSX', requested: iso(), by_id: u!.id, status: 'running', ready_at: new Date(now() + (b.full ? 90 : 20) * 1000).toISOString(), masked: !canSeePersonal(u!), full: !!b.full }
+    s.exports.unshift(e); audit(u!, 'export_request', 'export', `${e.id} ${e.source} · ${rows} rows${e.masked ? ' · masked' : ''}`); persist(); return HttpResponse.json({ export: e }, { status: 202 })
+  }),
+  // ================================================================ Open API clients (WEB-M8-08)
+  http.get('*/admin/wms/open-api', ({ request }) => {
+    const { u, err } = guard(request); if (err) return err
+    if (!['SA', 'PA'].includes(u!.role)) return sendError('FORBIDDEN', 'Open API clients are managed by the Super Admin.')
+    return HttpResponse.json({ clients: dap().clients, calls: dap().calls, can_edit: u!.role === 'SA' })
+  }),
+  http.post('*/admin/wms/open-api', async ({ request }) => {
+    const { u, err } = guard(request); if (err) return err
+    if (u!.role !== 'SA') return sendError('FORBIDDEN', 'Only the Super Admin creates API clients.')
+    const b = await body(request); if (!b.name || String(b.name).trim().length < 3) return sendError('VALIDATION', 'Name the client.', { field: 'name' })
+    const rate = Number(b.rate); if (!Number.isInteger(rate) || rate < 1 || rate > 600) return sendError('VALIDATION', 'Rate limit is 1–600 calls per minute.', { field: 'rate' })
+    const key = 'wms_demo_' + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10)
+    const c = { id: 'cli_' + Date.now().toString(36), name: String(b.name).trim(), scope: b.scope || 'ULB KPIs (all)', rate, key_last4: key.slice(-4), status: 'active' as const, created: iso().slice(0, 10) }
+    dap().clients.push(c); audit(u!, 'api_client_create', 'api_client', c.name); persist()
+    return HttpResponse.json({ client: c, key, note: 'Shown once. Demo build: this key works only in the mock.' }, { status: 201 })
+  }),
+  http.post('*/admin/wms/open-api/:id/revoke', ({ request, params }) => {
+    const { u, err } = guard(request); if (err) return err
+    if (u!.role !== 'SA') return sendError('FORBIDDEN', 'Only the Super Admin revokes API keys.')
+    const c = dap().clients.find(x => x.id === params.id); if (!c) return sendError('NOT_FOUND', 'Client not found.')
+    c.status = 'revoked'; audit(u!, 'api_client_revoke', 'api_client', c.name); persist(); return HttpResponse.json({ client: c })
+  }),
+  // ================================================================ System health (WEB-M8-10)
+  http.get('*/admin/wms/system-health', ({ request }) => {
+    const u = currentUser(request); if (!u) return unauth()
+    if (!['SA', 'SUP'].includes(u.role)) return sendError('FORBIDDEN', 'System health is for the Super Admin and Cidroy support.')
+    const t = now(); const hrs = Array.from({ length: 25 }, (_, i) => i)
+    return HttpResponse.json({ at: iso(), tags: TAGS.length, components: [
+      { name: 'Ingestion API', status: 'ok', detail: '2,840 values/s' }, { name: 'Kafka lag', status: 'ok', detail: '0.4 s p95' }, { name: 'TimescaleDB', status: 'ok', detail: 'CPU 41 %' }, { name: 'Notifications (Novu)', status: getDB().flags.sms_enabled ? 'ok' : 'warn', detail: getDB().flags.sms_enabled ? 'SMS + push' : 'Push only · SMS provider off' },
+      { name: 'Meter feed (Ripple)', status: 'warn', detail: 'Delayed · last 06:04' }, { name: 'Backup (last)', status: 'ok', detail: '08-12 02:00 · 41 GB' }, { name: 'DR Hyderabad', status: 'ok', detail: 'In sync · lag 12 s' }, { name: 'App EKS', status: 'ok', detail: 'p95 380 ms' }],
+      availability: 99.82, target: 99.5, series: hrs.map(i => ({ h: String((18 + i) % 24).padStart(2, '0'), v: Math.round(2800 + 600 * Math.sin((i + 2) / 24 * Math.PI * 2) + ((t / 1000 + i) % 7) * 10) })),
+      incidents: [{ at: '2026-12-03T05:10:00.000Z', what: 'Ripple webhook 40 min late', resolved: true }, { at: '2026-11-21T20:00:00.000Z', what: 'Planned DB maintenance 30 min', resolved: true }] })
+  }),
+  // ================================================================ Energy (WEB-EN-02..05, EXP)
+  http.get('*/admin/wms/energy', ({ request }) => {
+    const { u, err } = guard(request, ['SUP', 'CO', 'FE', 'VW']); if (err) return err
+    const ulb = ulbFor(u!, new URL(request.url).searchParams); const tr = tariff(ulb); const mwh = 1120
+    return HttpResponse.json({ ulb_name: ULB_HEAD[ulb]?.name, expansion: expOn(ulb), tariff: tr, month: 'December 2026', mtd_mwh: mwh, cost: Math.round(mwh * 1000 * tr), kwh_m3: 0.34, cost_per_kl: +(0.34 * tr).toFixed(2),
+      sites: [{ label: 'WTP HSPS', value: 0.34 }, { label: 'BPS-02', value: 0.28 }, { label: 'TW-04', value: 0.23 }, { label: 'TW-09', value: 0.35 }], daily: ENERGY_DAILY, pumps: ENERGY_PUMPS,
+      loss: [{ site: 'BPS-02', kwh: 5210 }, { site: 'TW-09', kwh: 2880 }].map(x => ({ ...x, cost: Math.round(x.kwh * tr) })), weekly: { actual: [0.33, 0.33, 0.34, 0.34, 0.35, 0.35, 0.36], design: 0.31 },
+      curve: { q: [0, 40, 80, 120, 160, 200, 240], head: [68, 67, 65, 62, 57, 50, 41], points: [[118, 58.2], [124, 57.1], [131, 55.4], [109, 59.6], [140, 53.9]] } })
+  }),
+  // ================================================================ Portal content (WEB-M8-07, EXP)
+  http.get('*/admin/wms/portal-content', ({ request }) => {
+    const { u, err } = guard(request); if (err) return err
+    const ulb = ulbFor(u!, new URL(request.url).searchParams)
+    return HttpResponse.json({ ulb_name: ULB_HEAD[ulb]?.name, expansion: expOn(ulb), data: dap().portal.filter(p => p.ulb_id === ulb), can_edit: ['SA', 'PA', 'UA'].includes(u!.role) })
+  }),
+  http.post('*/admin/wms/portal-content', async ({ request }) => {
+    const { u, err } = guard(request); if (err) return err
+    if (!['SA', 'PA', 'UA'].includes(u!.role)) return sendError('FORBIDDEN', 'Only the ULB admin writes portal content.')
+    const ulb = ulbFor(u!, new URL(request.url).searchParams); if (!expOn(ulb)) return sendError('FORBIDDEN', 'Portal content is Phase 1 Expansion and is off for this ULB.')
+    const b = await body(request); if (!b.title || !b.body_en || !b.body_hi) return sendError('VALIDATION', 'Title and text in Hindi and English are required.')
+    const s = dap(); const pre = 'PC-' + ulb.slice(4).toUpperCase() + '-'; const n = Math.max(11, ...s.portal.filter(p => p.id.startsWith(pre)).map(p => Number(p.id.slice(pre.length)))) + 1
+    const p = { id: pre + String(n).padStart(4, '0'), ulb_id: ulb, title: b.title, type: b.type === 'Approved values' ? 'Approved values' as const : 'Announcement' as const, lang: 'HI / EN', publish: null, status: 'draft' as const, body_en: b.body_en, body_hi: b.body_hi }
+    s.portal.unshift(p); audit(u!, 'portal_content_create', 'portal_content', p.id); persist(); return HttpResponse.json({ item: p }, { status: 201 })
+  }),
+  http.post('*/admin/wms/portal-content/:id/submit', ({ request, params }) => {
+    const { u, err } = guard(request); if (err) return err
+    if (!['SA', 'PA', 'UA'].includes(u!.role)) return sendError('FORBIDDEN', 'Only the ULB admin submits portal content.')
+    const p = dap().portal.find(x => x.id === params.id); if (!p || !seesNode(u!, null, p.ulb_id)) return sendError('NOT_FOUND', 'Item not found.')
+    if (p.status !== 'draft') return sendError('CONFLICT', 'Only a draft can be submitted.')
+    p.status = 'pending'; persist()
+    return makerChecker(u!, 'portal_content', `Portal: ${p.title}`, 'portal_content', p.id, p.ulb_id, [{ field: 'status', before: 'Draft', after: 'Published' }])
+  }),
+]

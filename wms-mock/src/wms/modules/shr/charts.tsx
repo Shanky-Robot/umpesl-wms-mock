@@ -21,7 +21,7 @@ export function LineChart({ title, labels, series, refs = [], unit = '', height 
   const [hover, setHover] = useState<number | null>(null); const [table, setTable] = useState(false); const ref = useRef<SVGSVGElement>(null); const [box, W] = useWidth()
   const pad = { l: 44, r: 12, t: 10, b: 24 }; const H = height
   const all = [...series.flatMap(s => s.values.filter((v): v is number => v !== null)), ...refs.map(r => r.y)]
-  const ticks = niceTicks(zero ? Math.min(0, ...all) : Math.min(...all), Math.max(...all)); const y0 = ticks[0], y1 = ticks[ticks.length - 1]
+  const ticks = niceTicks(zero ? Math.min(0, ...all) : Math.min(...all), Math.max(...all)); const y0 = ticks[0], y1 = ticks[ticks.length - 1]; const step = ticks.length > 1 ? Math.abs(ticks[1] - ticks[0]) : 1; const tickDec = step >= 1 ? 0 : Math.min(3, Math.ceil(-Math.log10(step) - 1e-9))
   const x = (i: number) => pad.l + (labels.length <= 1 ? 0 : i / (labels.length - 1)) * (W - pad.l - pad.r)
   const y = (v: number) => pad.t + (1 - (v - y0) / (y1 - y0 || 1)) * (H - pad.t - pad.b)
   const paths = useMemo(() => series.map(s => { let d = ''; s.values.forEach((v, i) => { if (v === null) return; d += (d && s.values[i - 1] !== null ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1) }); return d }), [series, labels.length, y0, y1, W])
@@ -34,7 +34,7 @@ export function LineChart({ title, labels, series, refs = [], unit = '', height 
     {table ? <div style={{ maxHeight: height, overflow: 'auto' }}><table className="t"><thead><tr><th>Time</th>{series.map(s => <th key={s.name}>{s.name}{unit ? ` (${unit})` : ''}</th>)}</tr></thead><tbody>{labels.map((l, i) => <tr key={i}><td>{l}</td>{series.map(s => <td key={s.name}>{s.values[i] === null ? '—' : fmt(s.values[i]!, dec)}</td>)}</tr>)}</tbody></table></div> :
     <div ref={box} style={{ position: 'relative' }}>
       <svg ref={ref} viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label={`${title}. ${series.map(s => `${s.name}: latest ${s.values.filter(v => v !== null).slice(-1)[0] ?? '—'} ${unit}`).join('; ')}`} onMouseMove={move} onMouseLeave={() => setHover(null)} style={{ display: 'block', overflow: 'visible' }}>
-        {ticks.map(t => <g key={t}><line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} className="ch-grid" /><text x={pad.l - 6} y={y(t) + 3} textAnchor="end" className="ch-ax">{fmt(t, t % 1 ? 1 : 0)}</text></g>)}
+        {ticks.map(t => <g key={t}><line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} className="ch-grid" /><text x={pad.l - 6} y={y(t) + 3} textAnchor="end" className="ch-ax">{fmt(t, tickDec)}</text></g>)}
         {labels.map((l, i) => i % every === 0 && <text key={i} x={x(i)} y={H - 6} textAnchor="middle" className="ch-ax">{l}</text>)}
         {refs.map(r => <g key={r.label}><line x1={pad.l} x2={W - pad.r} y1={y(r.y)} y2={y(r.y)} className={'ch-ref ' + (r.tone || 'target')} /><text x={W - pad.r} y={y(r.y) - 4} textAnchor="end" className="ch-rl">{r.label}</text></g>)}
         {area && series[0] && <path d={paths[0] + `L${x(series[0].values.length - 1)} ${y(y0)}L${x(0)} ${y(y0)}Z`} className="ch-area" />}

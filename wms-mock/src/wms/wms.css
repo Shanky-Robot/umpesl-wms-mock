@@ -93,3 +93,6 @@ body.pid-open > div:not(#root) { z-index: 70; }
 .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; } .calh { font-size: 12px; color: var(--fg-subtle); padding: 4px; } .cald { min-height: 76px; border: 1px solid var(--border-base); border-radius: 8px; padding: 4px 6px; display: flex; flex-direction: column; gap: 2px; font-size: 12px; } .cald.empty { border: 0; } .cald.today { outline: 2px solid var(--fg-interactive); }
 .calj { text-align: left; font-size: 11.5px; padding: 2px 6px; border-radius: 6px; background: var(--bg-subtle); border: 1px solid var(--border-base); color: var(--fg-base); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .exptag { display: inline-block; font-size: 10px; line-height: 14px; border-radius: 4px; padding: 0 4px; margin-left: 4px; vertical-align: middle; background: var(--tag-purple-bg); color: var(--tag-purple-text); border: 1px solid var(--tag-purple-border); font-weight: 500; }
+/* step 7b: clickable KPI tiles */
+.tile-btn { all: unset; display: block; cursor: pointer; border-radius: 12px; } .tile-btn:focus-visible { outline: 2px solid var(--fg-interactive); outline-offset: 2px; } .tile-btn > .kpi { height: 100%; } .tile-btn:hover > .kpi { border-color: var(--fg-interactive); }
+.kpis.k6 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }

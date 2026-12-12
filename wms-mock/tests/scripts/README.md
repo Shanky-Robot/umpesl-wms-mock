@@ -13,3 +13,4 @@ They expect Playwright at `/opt/node22/lib/node_modules/playwright` and Chrome a
 - `decisions.cjs` – decisions of 12-12-2026: approval expiry (default, custom duration or date, expired → 409), PA publishes, Platform Admin vs Project Admin.
 - `step6.cjs` – water balance, MNF, loss events, tanks, alarms (AR-06, close rule), rule maker-checker, escalation, calibration, Viewer NRW hiding, Bareilly isolation.
 - `step7.cjs` – complaints (SLA clock, staff entry, resolve/close rules, FE/CR/VW rights, masking), SLA maker-checker, service requests, outage notices (CR draft, UA publish), field faults → loss event, assets with live tags, work orders (EXP on/off), Bareilly isolation.
+- `step7b.cjs` – ULB, executive, billing and water-quality dashboards, reports and runs, export centre (TP-47 full export, masking), open API keys, system health (SA, SUP), energy (EXP), portal content approval, Viewer NRW hiding, Bareilly isolation.

@@ -17,6 +17,9 @@ import { AlarmConsole, AlarmDetail, RuleList, RuleEditor, EscalationMatrix, Cali
 import { ComplaintList, ComplaintDetail, NewComplaint, ServiceRequests, OutageNotices, SlaSettings, FaultIntake } from './acw/Complaints'
 import { AssetRegistry, AssetDetail } from './acw/Assets'
 import { WorkOrders, WorkOrderDetail, WorkOrderTypes, PmCalendar, Spares, Predictive } from './acw/Work'
+import { UlbDashboard, WaterQuality, ExecutiveDashboard, BillingDashboard, SystemHealth } from './dap/Dashboards'
+import { ReportLibrary, ReportRuns, ExportCentre, OpenApi, ReportBuilder, PortalContent } from './dap/Reports'
+import { EnergyDashboard, PumpEnergy, EnergyLoss, EquipmentComparison } from './ena/Energy'
 import { lazy } from 'react'
 // MapLibre + network data load on first visit to a GIS screen (keeps the first load small).
 const GisMap = lazy(() => import('./ghm/GisMap').then(m => ({ default: m.GisMap })))
@@ -40,6 +43,10 @@ export const REACT_SCREENS: Record<string, ComponentType<{ screen: Screen }>> = 
   // Complaints, assets, work orders (step 7)
   'WEB-M7-01': AssetRegistry, 'WEB-M7-02': AssetDetail, 'WEB-M7-03': ComplaintList, 'WEB-M7-04': ComplaintDetail, 'WEB-M7-05': NewComplaint, 'WEB-M7-06': ServiceRequests, 'WEB-M7-07': OutageNotices, 'WEB-M7-08': SlaSettings, 'WEB-M7-09': FaultIntake,
   'WEB-M7-10': WorkOrders, 'WEB-M7-11': WorkOrderDetail, 'WEB-M7-12': WorkOrderTypes, 'WEB-M7-13': PmCalendar, 'WEB-M7-14': Spares, 'WEB-M7-15': Predictive,
+  // Dashboards, reports, exports, energy (step 7b)
+  'WEB-M8-01': UlbDashboard, 'WEB-M8-03': ReportLibrary, 'WEB-M8-04': ReportRuns, 'WEB-M8-05': ExportCentre, 'WEB-M8-06': WaterQuality, 'WEB-M8-07': PortalContent, 'WEB-M8-08': OpenApi,
+  'WEB-M8-09': ExecutiveDashboard, 'WEB-M8-10': SystemHealth, 'WEB-M8-11': ReportBuilder, 'WEB-M8-12': BillingDashboard,
+  'WEB-EN-02': EnergyDashboard, 'WEB-EN-03': PumpEnergy, 'WEB-EN-04': EnergyLoss, 'WEB-EN-05': EquipmentComparison,
   // M2 P&ID builder states on @xyflow/react (M2-084 Plant pages stays on the ported M2 engine)
   ...Object.fromEntries(['M2-076', 'M2-077', 'M2-078', 'M2-079', 'M2-080', 'M2-081', 'M2-082', 'M2-083', 'M2-085'].map(id => [id, PidBuilder])),
 }
