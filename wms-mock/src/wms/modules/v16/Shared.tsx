@@ -107,7 +107,7 @@ export function SearchResults({ screen }: { screen: Screen }) {
   const go = (to: string) => { if (to.startsWith('/')) return nav(to); const [id, qs] = to.split('?'); const s = SCREENS.find(x => x.id === id); nav((s?.route || '/dashboard') + (qs ? '?' + qs : '')) }
   const rows = [...scr, ...(data?.results || [])].map((r: any, i: number) => ({ ...r, i }))
   return <Page id={screen.id} title="Search" sub="Screens, sites, tags, pumps, alarms, complaints, consumers and meters, only inside your project and scope. Consumer names are masked unless your role may see them.">
-    <form onSubmit={e => { e.preventDefault(); setSp(q.trim() ? { q: q.trim() } : {}) }} style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+    <form onSubmit={e => { e.preventDefault(); if (q.trim().length < 2) { toast.info('Type at least 2 letters to search.'); return } setSp({ q: q.trim() }) }} style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
       <input className="inp" style={{ flex: 1, maxWidth: 480 }} aria-label="Search text" placeholder="Search by name, ID, consumer number, serial…" value={q} onChange={e => setQ(e.target.value)} />
       <Button size="small" type="submit">Search</Button></form>
     {error ? <ErrorBanner e={error} onRetry={reload} /> : !data ? <Loading /> : <>
@@ -200,9 +200,9 @@ export function ErrorStatesPage({ screen }: { screen: Screen }) {
   const up = [99.82, 99.61, 99.9, 99.47, 99.71]; const months = ['08-2026', '09-2026', '10-2026', '11-2026', '12-2026 (to date)']
   return <Page id={screen.id} title="Error and maintenance states" sub="The same pattern on every page: what happened, what you can do, and a request ID for support.">
     <div role="tablist" className="seg" style={{ display: 'flex', gap: 6, marginBottom: 16 }}>{[['403', 'No permission (403)'], ['404', 'Not found (404)'], ['5xx', 'Service unavailable (5xx)']].map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={'fpill ' + (tab === k ? 'on' : '')} onClick={() => setTab(k)}>{l}</button>)}</div>
-    {tab === '403' && <div className="card" style={{ padding: 24, maxWidth: 640 }}><b>403 · Access denied</b><p>You don’t have permission to open this page with your role or scope. Ask your Project Admin for access.</p>
+    {tab === '403' && <div className="card" style={{ padding: 24, maxWidth: 640 }}><b>Access denied (403)</b><p>You don’t have permission to open this page with your role or scope. Ask your Project Admin for access.</p>
       <p className="subtle">Data from another project or ULB is never sent to the browser; the server refuses it (AR-01).</p><button className="btn btn-secondary" onClick={() => nav('/dashboard')}>Go to dashboard</button></div>}
-    {tab === '404' && <div className="card" style={{ padding: 24, maxWidth: 640 }}><b>404 · Page not found</b><p>The link may be old, or the record was moved to the recycle bin.</p>
+    {tab === '404' && <div className="card" style={{ padding: 24, maxWidth: 640 }}><b>Page not found (404)</b><p>The link may be old, or the record was moved to the recycle bin.</p>
       <div style={{ display: 'flex', gap: 8 }}><button className="btn btn-secondary" onClick={() => nav('/dashboard')}>Go to dashboard</button><button className="btn btn-secondary" onClick={() => nav('/settings/recycle-bin')}>Open recycle bin</button></div></div>}
     {tab === '5xx' && <div style={{ maxWidth: 760 }}>
       <div className="card" style={{ padding: 24 }}><b>Service unavailable</b><p>Something went wrong on our side. Your data is safe. Try again; if it keeps failing, give support the request ID.</p>

@@ -83,6 +83,9 @@ const screens: Scr[] = [...v12, ...added].filter(s => !isRemoved(s)).map(s => ({
 const byId = new Map(screens.map(s => [s.id, s]))
 const regSrc = rd('src/wms/modules/registry.ts')
 const reactIds = new Set<string>([...regSrc.matchAll(/'((?:WEB|APP|PRT|RPT|ADD|M2|AUTH|SHR)-[A-Z0-9-]+)'/g)].map(m => m[1]))
+// Sign-in screens are served by auth/Login.tsx (its screenId map), not by the registry; SHR-01 is that same sign-in flow.
+for (const m of rd('src/wms/auth/Login.tsx').matchAll(/'(WEB-M1-\d\d)'/g)) reactIds.add(m[1])
+reactIds.add('SHR-01')
 const isInteractive = (s: Scr) => reactIds.has(s.id) || !!s.m2page
 const state = (s: Scr) => isInteractive(s) ? 'Interactive' : 'Static'
 
