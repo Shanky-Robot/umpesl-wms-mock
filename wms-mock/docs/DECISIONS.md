@@ -162,6 +162,17 @@ Found while building BA prompt v1.1 in the cloud session (branch `ba-v1.1-cloud`
 | D-98 | EN rows phase | SRS v1.3 marks the EN rows Pilot; PRD v2.4.1 Section 8 has them as EXP. | The mock follows the PRD (EXP badge). **Ask the BA** to align the SRS. |
 | D-99 | Graphs for Field Engineer and Viewer | The M2 hand-off v1.1 removed trends for FE and VW, but BA prompt §8 opens graphs from any live value. | Trends menu stays hidden for FE and VW; graphs opened from a live value (tag drawer) are allowed. **Ask the BA** to confirm. |
 
+## BA prompt v1.6 (14-12-2026)
+
+| ID | Topic | Finding | What was done |
+|---|---|---|---|
+| D-100 | Apps and portal (v1.6 §7) | v1.6 asks for the staff mobile app, consumer app and citizen portal in phone frames; they were removed by client decision D-60. | **Shanky decided 14-12-2026: keep them removed.** Their IDs stay "Removed by client decision" on Coverage. |
+| D-101 | Personal data (v1.6 §3, AR-03) | v1.6: full consumer details only for SA and UA. | Shanky's OP-52 decision (12-12-2026) stands: SA, PA and UA always; other roles only with the personal-data grant on the user (audited). `fieldMode()` in `mock/permissions.ts`. |
+| D-102 | Export (v1.6 §3, AR-04) | Export was open to every role except VW and FE. v1.6: SA and UA by default, SA grants others. | Export by default for SA, PA (full rights in own project, OP-39) and UA; any other role needs the Super Admin's export grant (user flag `export_grant`, Users drawer, audited). Control Room and Management lose export until granted. UI hides Export; `POST /admin/wms/exports` returns 403. |
+| D-103 | Field Engineer and alarms (AR-06) | Acknowledge was hidden for FE. | Shown disabled with the tooltip "Field Engineers cannot acknowledge alarms (AR-06)" on the console and alarm detail. |
+| D-104 | Git (v1.6 §0.2) | v1.6 and CLAUDE.md say stage only. | Shanky 14-12-2026: commit each batch, on branch `wms-mock-v1.6`. |
+| D-105 | Sources (v1.6 §1) | v1.6 cites SRS v1.3; the SRS attached with the prompt was v1.2. | SRS v1.3 extracts in `docs/inputs/` are used; v1.2 only where v1.3 is silent. |
+
 ## Open questions for UMPESL
 
 1. Field location of the 08-12-2026 burst (D-12) and the sensor-to-node map for M4-35 (D-15).

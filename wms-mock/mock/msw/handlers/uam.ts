@@ -86,6 +86,11 @@ export const uamHandlers = [
     if (a === 'personal-data') { const on = !!((await request.clone().json().catch(() => ({}))) as any).on; if (['SA', 'PA', 'UA'].includes(t.role)) return sendError('CONFLICT', 'This role always sees full consumer details.')
       ;(t as any).personal_data_grant = on; audit(u, on ? 'grant_personal_data' : 'revoke_personal_data', 'user', `${t.name} (${t.role}) · full names, mobiles and addresses ${on ? 'granted' : 'removed'}`); persist()
       return HttpResponse.json({ user: t }) }
+    // AR-04: export by default for SA, PA, UA; the Super Admin grants it to other roles (audited).
+    if (a === 'export') { const on = !!((await request.clone().json().catch(() => ({}))) as any).on; if (u.role !== 'SA') return sendError('FORBIDDEN', 'Only the Super Admin grants export (AR-04).')
+      if (['SA', 'PA', 'UA'].includes(t.role)) return sendError('CONFLICT', 'This role can always export.')
+      ;(t as any).export_grant = on; audit(u, on ? 'grant_export' : 'revoke_export', 'user', `${t.name} (${t.role}) · export ${on ? 'granted' : 'removed'}`); persist()
+      return HttpResponse.json({ user: t }) }
     if (a === 'suspend') t.status = 'suspended'; else if (a === 'reactivate') t.status = 'active'; else if (a === 'unlock') { delete db.flags.failed_logins[t.email]; t.status = 'active' }
     else if (a === 'resend') t.status = 'invited'; else if (a === 'reset-2fa') { /* next sign-in enrols again */ } else if (a === 'role') {
       const { role } = (await request.json()) as { role: string }

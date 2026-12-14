@@ -60,6 +60,7 @@ export function DemoControls() {
       </div></div>
       <div className="card"><div className="ch">Channels and flags</div><div className="cb" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         <Sw on={f.sms_enabled} onClick={() => set({ sms_enabled: !f.sms_enabled })} label="SMS live (phone OTP)" />
+        <Sw on={!!f.inject_error} onClick={() => set({ inject_error: !f.inject_error })} label="Inject error on next call (500, v1.6 §5.5)" />
         <label style={{ width: '100%' }}>Clock offset (min) <input className="inp" type="number" value={f.clock_offset_min} onChange={e => set({ clock_offset_min: +e.target.value })} style={{ width: 100 }} /></label>
         <label style={{ width: '100%' }}>Idle timeout (s) <input className="inp" type="number" value={f.idle_timeout_s} onChange={e => set({ idle_timeout_s: Math.max(10, +e.target.value) })} style={{ width: 100 }} /> <button className="btn btn-secondary" onClick={() => set({ idle_timeout_s: 20 })}>20 s demo</button></label>
       </div></div>

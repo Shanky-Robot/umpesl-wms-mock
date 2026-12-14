@@ -1,4 +1,5 @@
 // Dashboards, reports, exports, open API, system health, energy, portal content (SRS-M8, EN). Mock paths (OP-46).
+import { can, whyNot } from '../../permissions'
 import { http, HttpResponse } from 'msw'
 import { expFeaturesOn, projectOfNode, ulbDataLive } from '../../projects'
 import { userProject } from '../util'
@@ -130,7 +131,7 @@ export const dapHandlers = [
   }),
   http.post('*/admin/wms/exports', async ({ request }) => {
     const { u, err } = guard(request); if (err) return err
-    if (['VW', 'FE'].includes(u!.role)) return sendError('FORBIDDEN', 'Your role has no export right (AR-04).')
+    if (!can(u, 'exports', 'export')) return sendError('FORBIDDEN', whyNot(u, 'exports', 'export'))
     const b = await body(request); const ulb = ulbFor(u!, new URL(request.url).searchParams)
     if (b.full && u!.role !== 'SA') return sendError('FORBIDDEN', 'Full ULB export is for Super Admin only (TP-47).')
     if (!b.full && !b.source) return sendError('VALIDATION', 'Choose what to export.')

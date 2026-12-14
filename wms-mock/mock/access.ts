@@ -31,10 +31,10 @@ export const PHASE2_ITEMS = ['Field definitions', 'Access scope', 'Field access 
 /** BA prompt v1.3 §2 (D-49): new menu keys take the permission of the page they open from. */
 export const KEY_ALIAS: Record<string, string> = { inbox: 'dash', meterhealth: 'meters', install: 'meters', readings: 'meters', alarmrules: 'alarms', consumption: 'consumers',
   tariffs: 'billing', pm: 'wo', iwa: 'nrw', sitecards: 'live', sitepid: 'live' }
-export function permissionsFor(role: RoleCode | string, grant = false) {
+export function permissionsFor(role: RoleCode | string, grant = false, exportGrant = false) {
   const base = ACCESS[role] || all('-'); const a: Record<string, Lvl> = { ...base }
   for (const [k, p] of Object.entries(KEY_ALIAS)) if (!(k in base)) a[k] = base[p] ?? '-'
-  return { role, menus: a, personal_data: ['SA', 'PA', 'UA'].includes(role) || grant, nrw: role !== 'VW', can_ack_alarms: ['SA', 'PA', 'UA', 'CR'].includes(role), can_approve: ['SA', 'PA', 'UA'].includes(role), read_only: ['MG', 'VW', 'SUP'].includes(role) }
+  return { role, menus: a, personal_data: ['SA', 'PA', 'UA'].includes(role) || grant, can_export: ['SA', 'PA', 'UA'].includes(role) || exportGrant, export_grant: exportGrant, nrw: role !== 'VW', can_ack_alarms: ['SA', 'PA', 'UA', 'CR'].includes(role), can_approve: ['SA', 'PA', 'UA'].includes(role), read_only: ['MG', 'VW', 'SUP'].includes(role) }
 }
 export const NRW_KEYS = new Set(['nrw', 'mnf', 'loss', 'iwa'])
 /** Module-2 prototype page → menu key. */

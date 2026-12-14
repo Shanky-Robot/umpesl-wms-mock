@@ -8,6 +8,8 @@ import { LineChart } from '../shr/charts'
 import { api } from '../../lib/api'
 import { fmtDate, fmtDateTime, fmtTime } from '../../lib/format'
 import { now } from '@mock/db'
+import { whyNot } from '@mock/permissions'
+import { useSession } from '../../auth/session'
 import type { Screen } from '../../spec/registry'
 import { EQUIPMENT, elecAlerts } from '../graphs/equipment'
 import { useV12 } from '@mock/v12'
@@ -17,6 +19,7 @@ export const Pri = ({ p }: { p: string }) => <span className={'pri ' + p.toLower
 const t24 = (iso: string) => { const d = fmtDate(iso); return d === fmtDate(now()) ? fmtTime(iso) : d.slice(0, 5) + ' ' + fmtTime(iso) }
 
 export function AlarmConsole({ screen }: { screen: Screen }) {
+  const { user } = useSession()
   const nav = useNavigate(); const uq = useScopeQ(); const { data, error, reload } = useApi<any>(`/admin/wms/alarms?${uq}`, [uq])
   const [st, setSt] = useState('active'); const [pri, setPri] = useState(''); const [sel, setSel] = useState<Set<string>>(new Set())
   useEffect(() => { const t = setInterval(reload, 15000); return () => clearInterval(t) }, [reload])
@@ -37,7 +40,7 @@ export function AlarmConsole({ screen }: { screen: Screen }) {
     <DataTable exportName="alarms" search="Search alarms" onRow={(a: any) => nav(`/alarms/web-m6-02?id=${a.id}`)} rows={rows} rowKey={(a: any) => a.id}
       pills={[['active', 'Open + Ack'], ['open', 'Open'], ['acknowledged', 'Acknowledged'], ['cleared', 'Cleared'], ['closed', 'Closed'], ['all', 'All']].map(([k, l]) => ({ label: 'State: ' + l, active: st === k, onClick: () => setSt(k) }))}
       toolbarExtra={<><select className="inp" aria-label="Priority" value={pri} onChange={e => setPri(e.target.value)}><option value="">Priority: all</option><option>P1</option><option>P2</option><option>P3</option></select>
-        {data.can_act && <Button size="small" variant="secondary" disabled={!sel.size} onClick={ackSel}>Acknowledge selected{sel.size ? ` (${sel.size})` : ''}</Button>}<ExpButton label="Raise work order" to="/work-orders" /></>}
+        {data.can_act ? <Button size="small" variant="secondary" disabled={!sel.size} onClick={ackSel}>Acknowledge selected{sel.size ? ` (${sel.size})` : ''}</Button> : <span title={whyNot(user, 'alarms', 'ack')} data-testid="ack-disabled"><Button size="small" variant="secondary" disabled aria-label={'Acknowledge selected – ' + whyNot(user, 'alarms', 'ack')}>Acknowledge selected</Button></span>}<ExpButton label="Raise work order" to="/work-orders" /></>}
       columns={[...(data.can_act ? [{ key: 'sel', label: '', width: 36, render: (a: any) => a.state === 'open' ? <input type="checkbox" aria-label={`Select ${a.id}`} checked={sel.has(a.id)} onClick={e => e.stopPropagation()} onChange={() => toggle(a.id)} /> : null }] : []),
         { key: 'id', label: 'Alarm', render: (a: any) => <span className="mono">{a.id}</span> }, { key: 'site', label: 'Site' }, { key: 'rule', label: 'Rule' }, { key: 'value', label: 'Value / limit' },
         { key: 'priority', label: 'Priority', text: (a: any) => a.priority, render: (a: any) => <Pri p={a.priority} /> },
@@ -66,6 +69,7 @@ function preview(p: any, tag: string, scale: number) {
 }
 
 export function AlarmDetail({ screen }: { screen: Screen }) {
+  const { user } = useSession()
   const nav = useNavigate(); const [sp] = useSearchParams(); const id = sp.get('id') || 'ALM-JHS-2301'; const { data, error, reload } = useApi<any>(`/admin/wms/alarms/${id}`, [id])
   const [mode, setMode] = useState<'' | 'ack' | 'close' | 'fault'>(''); const [note, setNote] = useState(''); const [err, setErr] = useState('')
   const series = useMemo(() => { if (!data?.rule_detail || data.kind !== 'threshold') return null; const p = data.rule_detail.params; return history(data.tag, p.limit, p.cond, 25, 15, now()) }, [data])
@@ -74,7 +78,7 @@ export function AlarmDetail({ screen }: { screen: Screen }) {
   const act = async (action: string, msg: string) => { setErr(''); try { await api(`/admin/wms/alarms/${a.id}/${action}`, { body: { note } }); toast.success(msg); setMode(''); setNote(''); reload() } catch (e: any) { setErr(e.message) } }
   const can = a.can_act && a.state !== 'closed'
   return <Page id={screen.id} title={`${a.id} · ${a.site} · ${a.rule}`} sub={<><Pri p={a.priority} /> · <Status v={STV[a.state][0]} label={STV[a.state][1]} /> · raised {fmtDateTime(a.raised_at)}</>}
-    actions={<>{can && !a.ack_at && <Button size="small" onClick={() => setMode('ack')}>Acknowledge</Button>}{can && <Button size="small" variant="secondary" onClick={() => setMode('close')}>Close</Button>}
+    actions={<>{can && !a.ack_at && <Button size="small" onClick={() => setMode('ack')}>Acknowledge</Button>}{!a.can_act && !a.ack_at && a.state !== 'closed' && <span title={whyNot(user, 'alarms', 'ack')} data-testid="ack-disabled"><Button size="small" variant="secondary" disabled aria-label={'Acknowledge – ' + whyNot(user, 'alarms', 'ack')}>Acknowledge</Button></span>}{can && <Button size="small" variant="secondary" onClick={() => setMode('close')}>Close</Button>}
       {a.state !== 'closed' && <Button size="small" variant="secondary" onClick={() => setMode('fault')}>Report fault</Button>}<ExpButton label="Raise work order" to={`/work-orders?from=${a.id}`} /><Button size="small" variant="secondary" onClick={() => nav(`/gis/web-m5-15?t=${Date.parse(a.raised_at) - 30 * 60e3}&alarm=${a.id}`)}>Replay this alarm</Button>{/JHS/.test(a.id) && <Button size="small" variant="secondary" onClick={() => nav(`/twin/network?t=${Math.max(Date.parse(a.raised_at), 0)}`)}>Show on twin</Button>}</>}
     banner={!a.can_act ? <div className="ban info" style={{ margin: '12px 24px 0' }}>View only for your role. Field Engineers see alarms but do not acknowledge or close them (AR-06).</div> : undefined}>
     {mode && <div className="card" style={{ padding: 16, marginBottom: 16 }}>

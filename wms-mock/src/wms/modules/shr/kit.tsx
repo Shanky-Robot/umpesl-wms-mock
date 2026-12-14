@@ -32,7 +32,7 @@ export type DtFilter = { label: string; value: string; options: [string, string]
 export function DataTable<T extends Record<string, any>>({ columns, rows, onRow, search, pills, filters, empty = 'No records in your scope.', pageSize = 25, exportName, toolbarExtra, rowKey, rowClass }: {
   columns: Col<T>[]; rows: T[]; onRow?: (r: T) => void; search?: string; pills?: { label: string; active: boolean; onClick: () => void }[]; filters?: DtFilter[]
   empty?: string; pageSize?: number; exportName?: string; toolbarExtra?: React.ReactNode; rowKey?: (r: T) => string; rowClass?: (r: T) => string | undefined }) {
-  const [q, setQ] = useState(''); const [page, setPage] = useState(0)
+  const [q, setQ] = useState(''); const [page, setPage] = useState(0); const { perms: dtPerms } = useSession()
   const ref = React.useRef<HTMLTableElement>(null)
   const filtered = useMemo(() => { const t = q.trim().toLowerCase(); if (!t) return rows; return rows.filter(r => columns.some(c => String(c.text ? c.text(r) : r[c.key] ?? '').toLowerCase().includes(t))) }, [q, rows, columns])
   useEffect(() => setPage(0), [q, rows.length])
@@ -43,7 +43,7 @@ export function DataTable<T extends Record<string, any>>({ columns, rows, onRow,
       {filters?.map(f => <span key={f.label} className="dt-fsel"><select aria-label={f.label} value={f.value} onChange={e => f.onChange(e.target.value)}>{f.options.map(([v, l]) => <option key={v} value={v}>{f.label}: {l}</option>)}</select><Icon name="keyboard_arrow_down" size={16} /></span>)}
       {pills?.map(p => <button key={p.label} className={'fpill ' + (p.active ? 'on' : '')} aria-pressed={p.active} onClick={p.onClick}>{p.label}</button>)}
       <span style={{ flex: 1 }} />{toolbarExtra}
-      {exportName && <Button size="small" variant="secondary" onClick={() => { if (ref.current) download(exportName + '.csv', csvFromTable(ref.current)); toast.success('Export ready · CSV downloaded', { description: 'Personal data masked for your role · written to the audit trail.' }) }}>Export</Button>}
+      {exportName && dtPerms?.can_export !== false && <Button size="small" variant="secondary" onClick={() => { if (ref.current) download(exportName + '.csv', csvFromTable(ref.current)); toast.success('Export ready · CSV downloaded', { description: 'Personal data masked for your role · written to the audit trail.' }) }}>Export</Button>}
     </div>
     <div className="dt-card"><table className="t" ref={ref}><thead><tr>{columns.map(c => <th key={c.key} style={c.width ? { width: c.width } : undefined}>{c.label}</th>)}</tr></thead>
       <tbody>{view.length === 0 && <tr><td colSpan={columns.length} style={{ textAlign: 'center', color: 'var(--fg-muted)', padding: 24 }}>{empty}</td></tr>}
