@@ -56,6 +56,24 @@ const rec = (id, title, steps) => { const pass = steps.every(s => s[1]); results
   await go('/settings/roles/web-m1-13', 1500); const monthDates = await p.evaluate(() => (document.body.innerText.match(/\b\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* 20\d\d\b/g) || []).length)
   rec('V16-05', 'No month-name dates on a v1.2 content page', [['Month-name dates', monthDates === 0, String(monthDates)]])
 
+  // ---- V16-06 Settings hub (§6): 8 groups, search, locked cards for a role without access
+  await signIn('SA'); await go('/settings', 1800)
+  const hub = await p.evaluate(() => ({ groups: document.querySelectorAll('.hub-grp').length, cards: document.querySelectorAll('.cfg-card').length, chips: document.querySelectorAll('.cfg-card .req-chip').length }))
+  await p.fill('input[aria-label="Search settings"]', 'threshold'); await wait(300); const found = await p.$$eval('.cfg-card', a => a.map(x => x.getAttribute('data-testid')))
+  await p.click('[data-testid="hub-thresholds"]'); await wait(1500); const hubNav = p.url()
+  await signIn('UA'); await go('/settings', 1800); const mgLocked = await p.$$eval('.cfg-card.locked', a => a.length)
+  rec('V16-06', 'Settings hub: grouped, searchable cards with requirement chips; locked cards for roles without access', [
+    ['8 groups', hub.groups === 8, String(hub.groups)], ['At least 40 cards', hub.cards >= 40, String(hub.cards)], ['Cards carry requirement chips', hub.chips > 0],
+    ['Search finds Thresholds', found.includes('hub-thresholds'), found.join(',')], ['Card opens its screen', /\/settings\/thresholds/.test(hubNav), hubNav], ['ULB Admin sees Projects locked', mgLocked > 0, String(mgLocked)]])
+
+  // ---- V16-07 PRD 15.2 defaults (Appendix B) in Thresholds with default column and project-only rows
+  await signIn('SA'); await go('/settings/thresholds', 1800)
+  const th = await p.evaluate(() => ({ rows: document.querySelectorAll('.th-table tbody tr[data-key]').length, groups: document.querySelectorAll('.th-table .th-grp').length, projOnly: [...document.querySelectorAll('.th-table td')].filter(t => t.textContent === 'Project only').length }))
+  await signIn('UA'); const uaBad = await api('/admin/config/thresholds?ulb=ulb_jhs', { method: 'PUT', body: { scope: 'ulb_jhs', values: { peak_factor: 4 } } })
+  rec('V16-07', 'Thresholds list every PRD 15.2 default by group; project-only values refuse a ULB override', [
+    ['At least 36 settings', th.rows >= 36, String(th.rows)], ['Grouped', th.groups >= 10, String(th.groups)], ['Project-only rows marked', th.projOnly > 0, String(th.projOnly)],
+    ['ULB override of a project-only value refused', !uaBad.ok && [400, 403].includes(uaBad.status), `${uaBad.status} ${uaBad.code} ${uaBad.msg || ''}`]])
+
   rec('V16-00', 'No page errors during the checks', [['Page errors', errs.length === 0, errs.slice(0, 3).join(' | ')]])
   fs.mkdirSync(path.join(ROOT, 'tests/out'), { recursive: true })
   fs.writeFileSync(path.join(ROOT, 'tests/out/checks-v16.json'), JSON.stringify({ run_at: new Date().toISOString(), results }, null, 1))

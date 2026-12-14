@@ -9,6 +9,7 @@ import { ulbFor } from './ops'
 import type { StaffUser } from '../../seed/users'
 import { cfg, addVersion, thVal } from '../../seed/cfg'
 import { ops } from '../../seed/ops'
+import { permissionsFor } from '../../access'
 
 const unauth = () => sendError('UNAUTHENTICATED', 'Sign in to continue.')
 const body = async (r: Request) => (await r.json().catch(() => ({}))) as any
@@ -28,6 +29,53 @@ ON_REJECT.config_thresholds = () => { cfg().th_pending = undefined; persist() }
 ON_APPROVE.config_rule = a => { const r = cfg().rules.find(x => x.id === a.entity_id); if (r) { r.state = 'active'; r.version = a.payload.bump ? r.version + 1 : r.version; addVersion(a.maker_name, `Rule ${r.id} ${r.name} active (v${r.version})`, [{ path: `rules.${r.id}.state`, before: 'draft', after: 'active' }], 'approved ' + a.id) } persist() }
 ON_REJECT.config_rule = a => { const r = cfg().rules.find(x => x.id === a.entity_id); if (r) { r.state = 'draft'; persist() } }
 
+
+// Settings hub card → route (same routes as the Settings menu)
+const NAV_ROUTE_OF: Record<string, string> = Object.fromEntries('cfg:/settings uitext:/settings/ui-text lookups:/settings/lookups rules:/settings/rules thresholds:/settings/thresholds cfgexp:/settings/config-export projects:/settings/projects hier:/settings/hierarchy pacc:/settings/project-access ulbs:/settings/local-bodies logos:/settings/project-logos users:/settings/users roles:/settings/roles toggles:/settings/feature-toggles review:/settings/access-review apprules:/settings/approval-rules session:/settings/session-policy support:/settings/support-access ntpl:/settings/notification-templates esc:/settings/escalation nlog:/settings/notification-log log:/settings/monitoring/ingestion-log syshealth:/settings/system-health openapi:/settings/open-api retention:/settings/data-retention recycle:/settings/recycle-bin cfields:/settings/consumer-fields vendors:/settings/meter-vendors sources:/settings/scada/data-sources ingestion:/settings/scada/ingestion apidocs:/settings/scada/api-docs types:/settings/scada/instrument-types sites:/settings/scada/sites tags:/settings/scada/tags diagrams:/settings/scada/diagrams notices:/settings/bill-notices uploads:/settings/gis-uploads layers:/settings/gis-layers simdefaults:/settings/hydraulic-model wotypes:/settings/work-order-types twinset:/settings/digital-twin slas:/settings/complaint-slas datasheets:/settings/equipment-datasheets'.split(' ').map(x => x.split(':') as [string, string]))
+// v1.6 §6 Settings hub catalogue: [group, menu key, title, description, requirement IDs, who changes it, audit/approval match].
+const HUB: [string, string, string, string, string, string, string][] = [
+  ['Organisation', 'projects', 'Projects and onboarding', 'Project wizard: details, level names, hierarchy, logos, data sources, go live per ULB', 'M1-17 M1-18 M1-19 W-48 W-49 W-50', 'SA', 'project|tenant|onboard'],
+  ['Organisation', 'hier', 'Hierarchy and levels', 'Circle › ULB › DMA › Sub-DMA tree, level names in English and Hindi', 'M1-01 CA-04 W-09', 'SA, PA', 'hierarch|level|org'],
+  ['Organisation', 'ulbs', 'Local bodies', 'Data-live flag and go-live checklist per ULB', 'M1-19', 'SA, PA', 'local-bod|ulb'],
+  ['Organisation', 'logos', 'Logo per level', 'Platform, project, circle and ULB logos; use parent logo', 'CA-15', 'SA, PA', 'logo'],
+  ['Organisation', 'uitext', 'UI text and labels', 'Screen text in English and Hindi, changes live without a release', 'CA-01 W-07', 'SA', 'ui-text|strings'],
+  ['Access & security', 'users', 'Users', 'Invite, change role or scope, temporary cross-ULB access, lock, deactivate', 'M1-05 M1-06 M1-09 M1-13 W-03', 'SA, UA (own ULB)', 'team|user|invit'],
+  ['Access & security', 'roles', 'Role-permission matrix', 'Role × feature × action and field read / masked / hidden; always needs a second approver', 'CA-06 M1-04 W-02', 'SA (PA in own project)', 'role'],
+  ['Access & security', 'apprules', 'Maker-checker rules', 'Which changes need a second approver; approval inbox', 'CA-11 M1-12 AR-09 W-04', 'SA, UA, MG', 'approval-rule|apprule'],
+  ['Access & security', 'pacc', 'Super Admin write access', 'Ownership mode and time-bound grants (2 h, 24 h, end time, until revoked)', 'M1-16 AR-12 W-51', 'PA', 'project-access|grant|ownership'],
+  ['Access & security', 'session', 'Login and session policy', 'Login method, password rules, lockout 5 / 15 min, session timeout, IP allow-list, MFA roles', 'CA-05 M1-02 TP-03 W-05', 'SA', 'session|login-policy'],
+  ['Access & security', 'toggles', 'Feature flags', 'Optional features per scope, enabled only when the readiness check passes', 'CA-07 M5-10 W-06', 'SA, PA', 'toggle|flag'],
+  ['Access & security', 'review', 'Access review', 'Reminders monthly, quarterly, half-yearly or yearly', 'M1-13 AR-08', 'SA, UA', 'access-review'],
+  ['Access & security', 'support', 'Support access', 'Time-bound support grants (P11)', 'M1-21', 'SA', 'support'],
+  ['Data sources', 'sources', 'PLC / SCADA sources and credentials', 'Register PLC/RTU, credential shown once, rotate, test push, health', 'CA-09 M2-01 M2-16 M2-21 SEC-05 W-11 W-42', 'SA, PA', 'source|plc|credential|login'],
+  ['Data sources', 'tags', 'Tag master and mapping', 'Upload I/O list, map columns, ranges and scaling; AO/DO not written in Phase 1', 'M2-02 M2-17 CA-16 W-12 W-52', 'DE, SA', 'tag'],
+  ['Data sources', 'types', 'Instrument and equipment types', 'Add a type with icon, unit, range and signal; retire when in use', 'CA-16', 'SA', 'instrument-type|type'],
+  ['Data sources', 'sites', 'Site templates and site wizard', 'Templates for tubewell, OHT, CWR, CPP, AZP, BPS, WTP; readiness before go live', 'CA-12 M2-11', 'DE, SA', 'site'],
+  ['Data sources', 'vendors', 'Meter vendor adapters', 'Ripple, Xylem, Baylan: field mapping, scaling, keys, test with a sample payload', 'CA-10 M3-01 M3-08 M3-09 TP-53 W-16', 'SA', 'vendor|adapter'],
+  ['Data sources', 'ingestion', 'Ingestion', 'Rate limits, push intervals and the raw payload log', 'M2-12 M2-14', 'SA, PA', 'ingest'],
+  ['Network & model', 'layers', 'GIS layer style', 'Legend colours, diameter styling, pressure filter, basemap', 'M4-05 M4-06 M4-33 W-19', 'DE', 'layer|gis'],
+  ['Network & model', 'uploads', 'GIS and model uploads', 'GIS packages and .inp model versions per ULB', 'M4-02 M4-03 CA-17', 'DE', 'upload|inp|model-version'],
+  ['Network & model', 'simdefaults', 'Hydraulic model configuration', 'Run settings (6–48 h, time step, patterns), calibration, element–asset–tag links', 'CA-17 M4-24 M4-31', 'DE', 'hydraulic|sim|calib'],
+  ['Network & model', 'datasheets', 'Equipment datasheets', 'Rated values and pump curves per item, source file and page', 'EN-09 M5-10 CA-16', 'DE, SA', 'datasheet|pump_curve'],
+  ['Network & model', 'twinset', 'Digital Twin settings', 'Twin run and drift settings', 'M4-13', 'DE', 'twin'],
+  ['Operations rules', 'thresholds', 'Thresholds, units and rates', 'Every PRD 15.2 default by group, with ULB overrides', 'CA-14 CA-08 W-10', 'SA, PA, UA (own ULB)', 'threshold'],
+  ['Operations rules', 'rules', 'Alarm and recommendation rules', 'Condition builder, deadband and delays, priority, test-run, versions; R1–R8', 'CA-08 M6-01 M6-05 M4-27 W-27 W-36', 'DE, UA', 'rule'],
+  ['Operations rules', 'wotypes', 'Work-order types', 'Types, evidence rules (GPS and photo), SLAs', 'M7-05 M7-06', 'SA, UA', 'work-order-type|wotype'],
+  ['Operations rules', 'slas', 'Complaint SLAs', 'Hours per category', 'M7-08', 'SA, UA', 'sla'],
+  ['Billing', 'cfields', 'Consumer fields', 'Custom consumer fields: type, required, visible to roles', 'TP-35', 'SA, UA', 'consumer-field|cfield'],
+  ['Billing', 'notices', 'Bill notices', 'Bill notification wording and schedule', 'M3-19', 'SA, UA', 'notice'],
+  ['Communication', 'ntpl', 'Notification templates', 'Per event × channel; placeholders, preview, send test, versions', 'CA-02 M6-09 W-07 W-29', 'SA, UA (own ULB)', 'template'],
+  ['Communication', 'esc', 'Escalation and notification matrix', 'Priority × role × channel × delay; P1 unacknowledged after 3 h; quiet hours', 'M6-09 M6-10 W-29', 'SA, UA', 'escalat'],
+  ['Communication', 'nlog', 'Sent messages (demo)', 'Email and SMS previews from the templates', 'M6-09', 'SA', 'notification-log|sent'],
+  ['Data & audit', 'lookups', 'Lookup lists', 'Complaint types, work-order types, asset classes, pipe materials, units', 'CA-03 W-08', 'SA, UA', 'lookup'],
+  ['Data & audit', 'cfgexp', 'Configuration export and import', 'Whole configuration without secrets; import with diff; credentials re-issued', 'CA-11', 'SA', 'config/export|config/import|cfgexp'],
+  ['Data & audit', 'retention', 'Data retention', 'How long each data class is kept', 'AV-08 SEC-12', 'SA', 'retention'],
+  ['Data & audit', 'recycle', 'Recycle bin', 'Soft-deleted items; only the Super Admin restores', 'M1-09 AR-07', 'SA', 'recycle|restore'],
+  ['Data & audit', 'log', 'Ingestion log', 'Raw payloads with accepted or rejected and the reason', 'M2-12', 'SA, PA', 'ingestion-log'],
+  ['Data & audit', 'syshealth', 'System health', 'Ingestion lag, failed jobs, connector health, certificate expiry', 'AV-05 AV-06', 'SA', 'health'],
+  ['Data & audit', 'openapi', 'Open API', 'Versioned endpoints and change history', 'TP-07 TP-45 TP-48 M2-14', 'SA', 'open-api|apidoc'],
+]
+
 export const cfgHandlers = [
   // ---------------------------------------------------------------- CA-01 home: settings by area with who can change
   http.get('*/admin/config/home', ({ request }) => {
@@ -41,6 +89,20 @@ export const cfgHandlers = [
       ['Escalation', 'Who is told, when', 'SA · UA own', '/settings/escalation', ['SA', 'PA', 'UA', 'MG']], ['Complaint SLAs', 'Hours per category', 'SA, UA', '/settings/complaint-slas', ['SA', 'PA', 'UA']],
     ].map(([title, desc, who, to, roles]) => ({ title, desc, who, to, open: (roles as string[]).includes(u!.role) }))
     return HttpResponse.json({ role: u!.role, data: rows })
+  }),
+  // ---------------------------------------------------------------- BA prompt v1.6 §6: Settings hub (WEB-CA-01)
+  // One card per settings screen in the 8 v1.6 groups, with who changes it, its requirement IDs, the last change
+  // (audit trail) and the number of changes waiting for approval. Open only where the role's menu level allows it.
+  http.get('*/admin/config/hub', ({ request }) => {
+    const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
+    const menus = permissionsFor(u.role).menus; const db = getDB()
+    const rows = HUB.map(([group, key, title, desc, reqs, who, match]) => {
+      const re = new RegExp(match, 'i')
+      const last = db.audit.find(a => re.test(a.path || '') || re.test(a.entity || '') || re.test(a.action || ''))
+      const pending = db.approvals.filter(a => a.status === 'pending' && (re.test(a.kind) || re.test(a.entity))).length
+      return { group, key, title, desc, reqs, who, route: NAV_ROUTE_OF[key] || '/settings', open: (menus[key] ?? '-') !== '-', level: menus[key] ?? '-', last: last ? { at: last.at, actor: last.actor } : null, pending }
+    })
+    return HttpResponse.json({ role: u.role, data: rows })
   }),
   // ---------------------------------------------------------------- CA-07 thresholds (maker-checker)
   http.get('*/admin/config/thresholds', ({ request }) => {
@@ -58,6 +120,10 @@ export const cfgHandlers = [
     const values = b.values || {}; const diff: { field: string; before: string; after: string }[] = []
     for (const [k, v] of Object.entries(values) as [string, any][]) {
       const t = s.thresholds.find(x => x.key === k); if (!t) return sendError('VALIDATION', `Unknown setting ${k}.`)
+      // v1.6 §6: each setting says who changes it; a ULB override only where PRD 15.2 allows one.
+      if (scope !== 'project' && t.ulb_ok === false) return sendError('VALIDATION', `${t.label} is set for the whole project; it has no ULB override.`, { field: k })
+      const whoRoles = (t.who || 'SA, PA, UA').replace(/\(own ULB\)/g, '').split(/[,\s]+/).filter(Boolean)
+      if (!whoRoles.includes(u!.role)) return sendError('FORBIDDEN', `${t.label} is changed by ${t.who}.`, { field: k })
       if (t.kind === 'num' && v !== '' && v !== null) { const n = Number(v); if (!isFinite(n) || n < 0) return sendError('VALIDATION', `${t.label}: enter a number 0 or more.`, { field: k })
         if (k === 'nrw_target' && (n <= 0 || n >= 100)) return sendError('VALIDATION', 'NRW target is between 0 and 100 %.', { field: k })
         if (k === 'power_factor' && (n <= 0 || n > 1)) return sendError('VALIDATION', 'Power factor is between 0 and 1.', { field: k })

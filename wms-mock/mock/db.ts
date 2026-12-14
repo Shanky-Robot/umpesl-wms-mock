@@ -5,7 +5,8 @@ import { buildDemoUsers, buildStaff, StaffUser, ROLES, CONSUMER_LOGINS } from '.
 import { safeStorage } from './storage'
 
 export const SEED_CLOCK = Date.UTC(2026, 11, 9, 13, 0, 0) // 09-12-2026 18:30 IST: the "now" of the v1.2 mock data
-export const SEED_VERSION = 's14a' // s12: UI review 13-12-2026 (master register, work-order DMA, PMP-14…54, FIT 332). DECISIONS D-48
+export const SEED_VERSION = 's15' // s15: BA prompt v1.6 batch 4 – every PRD 15.2 default in thresholds (Appendix B).
+// was 's14a' // s12: UI review 13-12-2026 (master register, work-order DMA, PMP-14…54, FIT 332). DECISIONS D-48
 const KEY = 'wms-mock-db-' + SEED_VERSION
 
 export interface ApprovalRequest {

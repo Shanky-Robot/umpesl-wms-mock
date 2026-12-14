@@ -220,3 +220,15 @@ body { font-family: var(--font-sans); }
 .v12 .phase-badge.ph-phase2 { color: var(--fg-disabled); }
 .v12 .phase-badge.ph-proposed { color: var(--tag-purple-text, var(--fg-subtle)); }
 @media print { .v12 .req-chips { display: none; } }
+/* v1.6 batch 4: grouped settings table */
+.v12 .th-table .th-grp th { background: var(--bg-subtle); font-weight: 600; text-align: left; font-size: 12.5px; }
+.v12 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+/* v1.6 §6 Settings hub */
+.v12 .hub-grp { margin: 0 0 20px; }
+.v12 .hub-h { font: 600 14px/20px inherit; margin: 0 0 8px; color: var(--fg-base); }
+.v12 .cfg-card { display: flex; flex-direction: column; gap: 4px; text-align: left; }
+.v12 .cfg-card.locked { opacity: .65; cursor: not-allowed; }
+.v12 .cfg-card .req-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.v12 .th-wrap { overflow-x: auto; max-width: 100%; }
+.v12 table.t.th-table th, .v12 table.t.th-table td { white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
+.v12 table.t.th-table td:first-child { min-width: 220px; }

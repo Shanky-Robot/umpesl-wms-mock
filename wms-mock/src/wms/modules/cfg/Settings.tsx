@@ -7,34 +7,70 @@ import { api } from '../../lib/api'
 import { fmtDate, fmtTime } from '../../lib/format'
 import { download } from '../../spec/interactions'
 import type { Screen } from '../../spec/registry'
+import { useSession } from '../../auth/session'
 
 const ROLE_NAME: Record<string, string> = { SA: 'Super Admin', PA: 'Project Admin', UA: 'ULB Admin', DE: 'Design Engineer', MG: 'Management' }
 const short = (iso: string) => fmtDate(iso) + ' ' + fmtTime(iso)
 
 export function ConfigHome({ screen }: { screen: Screen }) {
-  const nav = useNavigate(); const { data, error } = useApi<any>('/admin/config/home')
-  if (!data) return <Page id={screen.id} title="Settings">{error ? <ErrorBanner e={error} /> : <Loading />}</Page>
-  return <Page id={screen.id} title="Settings" sub={`UMPESL AMRUT 2.0 · your role: ${ROLE_NAME[data.role] || data.role}`}>
-    <div className="cfg-grid">{data.data.map((r: any) => <button key={r.title} className="card cfg-card" disabled={!r.open} aria-disabled={!r.open} onClick={() => nav(r.to)}>
-      <b>{r.title}</b><span className="subtle">{r.desc}</span><small>Who can change: {r.who}{r.open ? '' : ' · not available to your role'}</small></button>)}</div>
+  // BA prompt v1.6 §6: one Settings hub. Cards in 8 groups with search, last change, pending approvals, who can change
+  // it and requirement chips. Cards the role cannot open stay visible but locked, with the reason.
+  const nav = useNavigate(); const { data, error, reload } = useApi<any>('/admin/config/hub'); const [q, setQ] = useState('')
+  if (!data) return <Page id={screen.id} title="Settings">{error ? <ErrorBanner e={error} onRetry={reload} /> : <Loading />}</Page>
+  const t = q.trim().toLowerCase(); const rows = (data.data as any[]).filter(r => !t || (r.title + ' ' + r.desc + ' ' + r.reqs + ' ' + r.group).toLowerCase().includes(t))
+  const groups = [...new Set(rows.map(r => r.group))]
+  return <Page id={screen.id} title="Settings" sub={`${data.data.length} settings areas · your role: ${ROLE_NAME[data.role] || data.role}`}>
+    <div className="dt-tb" style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '0 0 12px' }}>
+      <span className="dt-search"><input className="inp" aria-label="Search settings" placeholder="Search settings" value={q} onChange={e => setQ(e.target.value)} /></span>
+      <span style={{ flex: 1 }} /><span className="subtle" style={{ fontSize: 12 }}>{rows.length} shown · {rows.reduce((n, r) => n + r.pending, 0)} waiting for approval</span></div>
+    {!rows.length && <div className="dempty">No settings match “{q}”. <button className="lnk" onClick={() => setQ('')}>Clear search</button></div>}
+    {groups.map(g => <section key={g} className="hub-grp" aria-labelledby={'hg-' + g}>
+      <h2 id={'hg-' + g} className="hub-h">{g}</h2>
+      <div className="cfg-grid">{rows.filter(r => r.group === g).map(r => <button key={r.key + r.title} data-testid={'hub-' + r.key} className={'card cfg-card' + (r.open ? '' : ' locked')} aria-disabled={!r.open}
+        title={r.open ? undefined : 'Your role cannot open this area. Ask a Project Admin.'} onClick={() => r.open && nav(r.route)}>
+        <b>{r.title}{!r.open && <span className="bdg b-grey" style={{ marginLeft: 6 }}>Locked</span>}{r.pending > 0 && <span className="bdg b-orange" style={{ marginLeft: 6 }}>{r.pending} pending</span>}</b>
+        <span className="subtle">{r.desc}</span>
+        <small>Who can change: {r.who}{r.open && r.level === 'V' ? ' · view only for you' : ''}</small>
+        <small className="subtle">{r.last ? `Last change ${short(r.last.at)} by ${r.last.actor}` : 'No changes yet'}</small>
+        <span className="req-chips">{String(r.reqs).split(' ').filter(Boolean).map((id: string) => <span key={id} className="req-chip">{id}</span>)}</span>
+      </button>)}</div></section>)}
   </Page>
 }
 
 export function Thresholds({ screen }: { screen: Screen }) {
-  const nav = useNavigate(); const uq = useUlbQ(); const { data, error, reload } = useApi<any>(`/admin/config/thresholds?${uq}`, [uq]); const [scope, setScope] = useState<'ulb' | 'project'>('ulb'); const [vals, setVals] = useState<Record<string, any>>({}); const [err, setErr] = useState('')
+  // BA prompt v1.6 §6 (CA-14, W-10): every PRD 15.2 default (Appendix B) by group, with its default and source, who
+  // changes it, Reset to default, and the ULB override chip. Changes go through maker-checker.
+  const nav = useNavigate(); const uq = useUlbQ(); const { data, error, reload } = useApi<any>(`/admin/config/thresholds?${uq}`, [uq]); const [scope, setScope] = useState<'ulb' | 'project'>('ulb'); const [vals, setVals] = useState<Record<string, any>>({}); const [err, setErr] = useState(''); const [q, setQ] = useState('')
+  const { perms } = useSession()
   useEffect(() => { if (data) { setScope(data.can_ulb && !data.can_project ? 'ulb' : scope); setVals({}) } }, [data])
-  if (!data) return <Page id={screen.id} title="Thresholds, units and rates">{error ? <ErrorBanner e={error} /> : <Loading />}</Page>
+  if (!data) return <Page id={screen.id} title="Thresholds, units and rates">{error ? <ErrorBanner e={error} onRetry={reload} /> : <Loading />}</Page>
   const editable = !data.pending && (scope === 'project' ? data.can_project : data.can_ulb)
-  const submit = async () => { setErr(''); try { const r = await api<any>(`/admin/config/thresholds?${uq}`, { method: 'PUT', body: { scope, values: vals } }); toast.success('Submitted for approval', { description: `${r.approval_request.id} · applies from the next calculation once approved` }); reload() } catch (e: any) { setErr(e.message) } }
-  const cell = (r: any) => { const cur = scope === 'project' ? r.project : r.ulb_value; const v = vals[r.key] !== undefined ? vals[r.key] : (cur ?? '')
-    return editable ? <input className="inp" aria-label={`${r.label} ${scope === 'project' ? 'project default' : data.ulb_name}`} style={{ width: r.kind === 'text' ? 170 : 80 }} value={v} placeholder={scope === 'ulb' ? 'default' : ''} onChange={e => setVals({ ...vals, [r.key]: e.target.value })} /> : (cur ?? '—') }
-  return <Page id={screen.id} title="Thresholds, units and rates" sub={`Project defaults · ULB: ${data.ulb_name} overrides shown`} actions={editable && <Button size="small" disabled={!Object.keys(vals).length} onClick={submit}>Submit for approval</Button>}
+  const mayEdit = (r: any) => editable && (scope === 'project' || r.ulb_ok !== false) && (r.who || 'SA, PA, UA').replace(/\(own ULB\)/g, '').split(/[,\s]+/).includes(perms?.role)
+  const submit = async () => { setErr(''); try { const r = await api<any>(`/admin/config/thresholds?${uq}`, { method: 'PUT', body: { scope, values: vals } }); toast.success('Sent for approval', { description: `${r.approval_request.id} · applies from the next calculation once approved` }); reload() } catch (e: any) { setErr(e.message) } }
+  const cur = (r: any) => scope === 'project' ? r.project : r.ulb_value
+  const reset = (r: any) => setVals({ ...vals, [r.key]: scope === 'project' ? (r.def ?? '') : '' })
+  const cell = (r: any) => { const v = vals[r.key] !== undefined ? vals[r.key] : (cur(r) ?? '')
+    return mayEdit(r) ? <input className="inp" aria-label={`${r.label} ${scope === 'project' ? 'project default' : data.ulb_name}`} style={{ width: r.kind === 'text' ? 220 : 80 }} value={v} placeholder={scope === 'ulb' ? 'project value' : ''} onChange={e => setVals({ ...vals, [r.key]: e.target.value })} /> : (cur(r) ?? '—') }
+  const t = q.trim().toLowerCase(); const rows = (data.rows as any[]).filter(r => !t || (r.label + ' ' + r.source + ' ' + (r.group || '')).toLowerCase().includes(t))
+  const groups = [...new Set(rows.map(r => r.group || 'Other'))]
+  const isOverride = (r: any) => r.ulb_value !== null && r.ulb_value !== undefined && String(r.ulb_value) !== String(r.project ?? '')
+  const isChanged = (r: any) => r.def !== undefined && r.def !== null && String(r.project ?? '') !== String(r.def)
+  return <Page id={screen.id} title="Thresholds, units and rates" sub={`Every PRD 15.2 default · project values with ${data.ulb_name} overrides`} actions={editable && <Button size="small" disabled={!Object.keys(vals).length} onClick={submit}>Submit for approval</Button>}
     banner={data.pending ? <div className="ban warn" style={{ margin: '12px 24px 0' }}>A change is waiting for approval: <button className="lnk" onClick={() => nav('/approvals')}>{data.pending}</button>. Current values stay in force until then.</div> : undefined}>
-    {(data.can_project && data.can_ulb) && <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>{(['ulb', 'project'] as const).map(s => <button key={s} className={'fpill ' + (scope === s ? 'on' : '')} aria-pressed={scope === s} onClick={() => { setScope(s); setVals({}) }}>Edit: {s === 'ulb' ? `${data.ulb_name} overrides` : 'Project defaults'}</button>)}</div>}
-    <table className="t"><thead><tr><th>Setting</th><th>Project default</th><th>{data.ulb_name}</th><th>In force</th><th>Unit</th></tr></thead>
-      <tbody>{data.rows.map((r: any) => <tr key={r.key}><td>{r.label}<div className="subtle" style={{ fontSize: 11.5 }}>{r.source}</div></td><td>{scope === 'project' ? cell(r) : (r.project ?? '—')}</td><td>{scope === 'ulb' ? cell(r) : (r.ulb_value ?? '—')}</td><td>{r.effective ?? '—'}</td><td>{r.unit}</td></tr>)}</tbody></table>
+    <div className="dt-tb" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '0 0 8px' }}>
+      <span className="dt-search"><input className="inp" aria-label="Search settings" placeholder="Search settings" value={q} onChange={e => setQ(e.target.value)} /></span>
+      {(data.can_project && data.can_ulb) && (['ulb', 'project'] as const).map(s => <button key={s} className={'fpill ' + (scope === s ? 'on' : '')} aria-pressed={scope === s} onClick={() => { setScope(s); setVals({}) }}>Edit: {s === 'ulb' ? `${data.ulb_name} overrides` : 'Project values'}</button>)}
+      <span style={{ flex: 1 }} /><span className="subtle" style={{ fontSize: 12 }}>{data.rows.length} settings · {Object.keys(vals).length} changed</span></div>
+    <div className="dt-scroll th-wrap"><table className="t th-table"><thead><tr><th>Setting</th><th>PRD default</th><th>Project</th><th>{data.ulb_name}</th><th>In force</th><th>Unit</th><th>Who changes it</th><th><span className="sr-only">Actions</span></th></tr></thead>
+      <tbody>{groups.map(g => [<tr key={'g-' + g} className="th-grp"><th colSpan={8} scope="colgroup">{g}</th></tr>, ...rows.filter(r => (r.group || 'Other') === g).map((r: any) => <tr key={r.key} data-key={r.key}>
+        <td>{r.label}<div className="subtle" style={{ fontSize: 12 }}>{r.source}</div></td>
+        <td>{r.def ?? '—'}</td>
+        <td>{scope === 'project' ? cell(r) : (r.project ?? '—')}{isChanged(r) && <span className="bdg b-orange" title="Differs from the PRD 15.2 default" style={{ marginLeft: 6 }}>Changed</span>}</td>
+        <td>{r.ulb_ok === false ? <span className="subtle" title="Set for the whole project (no ULB override)">Project only</span> : <>{scope === 'ulb' ? cell(r) : (r.ulb_value ?? '—')}{isOverride(r) && <span className="bdg b-blue" title={`Project value: ${r.project ?? '—'}`} style={{ marginLeft: 6 }}>Overrides project default</span>}</>}</td>
+        <td>{r.effective ?? '—'}</td><td>{r.unit}</td><td className="subtle">{r.who || 'SA, PA, UA'}</td>
+        <td>{mayEdit(r) && <button className="lnk" onClick={() => reset(r)} aria-label={`Reset ${r.label} to default`}>{scope === 'project' ? 'Reset to default' : 'Use project value'}</button>}</td></tr>)])}</tbody></table></div>
     {err && <div className="ban err" role="alert" style={{ marginTop: 8 }}>{err}</div>}
-    <div className="subtle" style={{ fontSize: 12, marginTop: 8 }}>Changes go through maker-checker (SHR-08) and apply from the next calculation. NRW target feeds water balance; loss cost rate feeds loss value; energy tariff feeds energy cost. Leave a ULB cell empty to use the project default.</div>
+    <div className="subtle" style={{ fontSize: 12, marginTop: 8 }}>Changes go through maker-checker (SHR-08) and apply from the next calculation. NRW target feeds water balance; loss cost rate feeds loss value; energy tariff feeds energy cost. An empty ULB cell uses the project value. Use History for before and after values.</div>
   </Page>
 }
 

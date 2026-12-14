@@ -3,7 +3,9 @@
 import { getDB, persist, now } from '../db'
 import { istIso } from './ops'
 
-export interface Threshold { key: string; label: string; unit: string; source: string; project: number | string | null; ulb: Record<string, number | string | null>; kind: 'num' | 'text' }
+export interface Threshold { key: string; label: string; unit: string; source: string; project: number | string | null; ulb: Record<string, number | string | null>; kind: 'num' | 'text'
+  /** BA prompt v1.6 §6 / Appendix B: group on the Thresholds page, PRD 15.2 default (Reset to default), who changes it, ULB override allowed. */
+  group?: string; def?: number | string | null; who?: string; ulb_ok?: boolean }
 export interface UiString { key: string; en: string; hi: string | null; channel: string; updated: string | null }
 export interface Template { event: string; channel: 'SMS' | 'Push' | 'App' | 'Email'; langs: string; dlt: string | null; sender?: string; en: string; hi: string; vars: string[] }
 export interface LookupValue { code: string; en: string; hi: string; order: number; state: 'active' | 'retired' }
@@ -12,16 +14,49 @@ export interface CfgVersion { id: string; at: string; by: string; changes: strin
 export interface CfgState { thresholds: Threshold[]; th_pending?: string; strings: UiString[]; templates: Template[]; lookups: Record<string, LookupValue[]>; rules: CfgRule[]; versions: CfgVersion[]; toggles: { alarm_export: boolean; demand_forecast: Record<string, boolean> } }
 
 const TH: Threshold[] = [
-  { key: 'stale_intervals', label: 'Stale data', unit: 'missed intervals', source: 'PRD 15.2', project: 3, ulb: {}, kind: 'num' },
-  { key: 'nrw_target', label: 'NRW target', unit: '%', source: 'PRD 15.2', project: 20, ulb: {}, kind: 'num' },
-  { key: 'loss_cost_rate', label: 'Loss cost rate', unit: '₹/kL', source: 'CA-14', project: null, ulb: { ulb_jhs: 12, ulb_lkp: 10, ulb_etw: 9 }, kind: 'num' },
-  { key: 'estimate_method', label: 'Missing-read estimate', unit: 'method', source: 'M3-10', project: 'Same meter 90-day average', ulb: {}, kind: 'text' },
-  { key: 'high_use_x', label: 'High-use alert', unit: '× 30-day average', source: 'M3-12', project: 1.5, ulb: {}, kind: 'num' },
-  { key: 'cl_limits', label: 'Residual chlorine limits', unit: 'mg/L', source: 'IS 10500', project: '0.2–1.0', ulb: {}, kind: 'text' },
-  { key: 'ntu_limits', label: 'Turbidity', unit: 'NTU', source: 'PRD 15.2', project: 'P2 > 1 · P1 > 5', ulb: {}, kind: 'text' },
-  { key: 'energy_tariff', label: 'Energy tariff', unit: '₹/kWh', source: 'CA-14', project: 7.5, ulb: { ulb_jhs: 7.1 }, kind: 'num' },
-  { key: 'power_factor', label: 'Assumed power factor', unit: '—', source: 'EN-01', project: 0.85, ulb: {}, kind: 'num' },
-  { key: 'share_days', label: 'Share-link expiry', unit: 'days', source: 'TP-52 (assumption)', project: 30, ulb: {}, kind: 'num' },
+  // ---- PRD 15.2 configurable defaults (BA prompt v1.6 Appendix B), grouped as Settings › Thresholds, units and rates (W-10)
+  { group: 'Pressure', key: 'terminal_pressure', label: 'Terminal (service) pressure at CPP/AZP', unit: 'm', source: 'PRD 15.2 · Tender S23 p.408; CPHEEO 17–21 m', project: 21, def: 21, ulb: {}, kind: 'num', who: 'SA, PA, UA (own ULB)', ulb_ok: true },
+  { group: 'Supply', key: 'lpcd', label: 'Per-capita supply norm', unit: 'lpcd', source: 'PRD 15.2 · Tender', project: '150 lpcd + 15 % UFW', def: '150 lpcd + 15 % UFW', ulb: {}, kind: 'text', who: 'SA, PA', ulb_ok: false },
+  { group: 'Supply', key: 'peak_factor', label: 'Peak factor', unit: '×', source: 'PRD 15.2 · Tender', project: 3, def: 3, ulb: {}, kind: 'num', who: 'SA, PA', ulb_ok: false },
+  { group: 'Ingestion', key: 'plc_offline_min', label: 'PLC offline time (no push)', unit: 'min', source: 'PRD 15.2 · M2-16; S83', project: 5, def: 5, ulb: {}, kind: 'num', who: 'SA, PA', ulb_ok: true },
+  { group: 'Ingestion', key: 'push_rate', label: 'Push rate limit per login', unit: 'pushes/s', source: 'PRD 15.2 · M2-01, M2-21; S53, S83', project: 3, def: 3, ulb: {}, kind: 'num', who: 'SA', ulb_ok: false },
+  { group: 'Ingestion', key: 'digital_storage', label: 'Digital tag storage', unit: 'rule', source: 'PRD 15.2 · AV-08; S87', project: 'On change, 60 s heartbeat; analogue every value', def: 'On change, 60 s heartbeat; analogue every value', ulb: {}, kind: 'text', who: 'SA', ulb_ok: false },
+  { group: 'Ingestion', key: 'stale_intervals', label: 'Stale data', unit: 'missed intervals', source: 'PRD 15.2 · default', project: 3, def: 3, ulb: {}, kind: 'num', who: 'SA, PA', ulb_ok: true },
+  { group: 'Ingestion', key: 'instrument_ranges', label: 'Instrument ranges', unit: 'rule', source: 'PRD 15.2 · S53, S64', project: 'Per tag from the I/O lists; HLT 0–20 m; confirmed at commissioning', def: 'Per tag from the I/O lists; HLT 0–20 m; confirmed at commissioning', ulb: {}, kind: 'text', who: 'DE, SA', ulb_ok: false },
+  { group: 'Access', key: 'sa_grant', label: 'Super Admin write-access grant', unit: 'options', source: 'PRD 15.2 · M1-16; S87', project: '2 h, 24 h, chosen end time, until revoked', def: '2 h, 24 h, chosen end time, until revoked', ulb: {}, kind: 'text', who: 'PA', ulb_ok: false },
+  { group: 'Access', key: 'lockout', label: 'Login lockout', unit: 'attempts / min', source: 'PRD 15.2 · CA-05', project: '5 failed attempts, then 15 minutes', def: '5 failed attempts, then 15 minutes', ulb: {}, kind: 'text', who: 'SA', ulb_ok: false },
+  { group: 'NRW', key: 'nrw_target', label: 'NRW target', unit: '%', source: 'PRD 15.2 · CPHEEO, AMRUT 2.0 (15 % and 10 % shown as references)', project: 20, def: 20, ulb: {}, kind: 'num', who: 'SA, PA, UA (own ULB)', ulb_ok: true },
+  { group: 'NRW', key: 'completeness', label: 'NRW day completeness (M5-02)', unit: '% of meters', source: 'PRD 15.2 · F-04; S48', project: 90, def: 90, ulb: {}, kind: 'num', who: 'SA, PA', ulb_ok: false },
+  { group: 'NRW', key: 'loss_cost_rate', label: 'Loss cost rate', unit: '₹/kL', source: 'CA-14', project: null, def: null, ulb: { ulb_jhs: 12, ulb_lkp: 10, ulb_etw: 9 }, kind: 'num', who: 'SA, PA, UA (own ULB)', ulb_ok: true },
+  { group: 'Water quality', key: 'cl_limits', label: 'Residual chlorine', unit: 'mg/L', source: 'PRD 15.2 · IS 10500', project: '0.2–1.0', def: '0.2–1.0', ulb: {}, kind: 'text', who: 'SA, PA', ulb_ok: false },
+  { group: 'Water quality', key: 'ntu_limits', label: 'Turbidity', unit: 'NTU', source: 'PRD 15.2 · IS 10500', project: 'P2 > 1 · P1 > 5', def: 'P2 > 1 · P1 > 5', ulb: {}, kind: 'text', who: 'SA, PA', ulb_ok: false },
+  { group: 'Water quality', key: 'ph_limits', label: 'pH', unit: 'pH', source: 'PRD 15.2 · IS 10500', project: '6.5–8.5', def: '6.5–8.5', ulb: {}, kind: 'text', who: 'SA, PA', ulb_ok: false },
+  { group: 'Water quality', key: 'wq_sampling', label: 'Water-quality sampling schedule', unit: 'schedule', source: 'PRD 15.2 · Tender', project: 'Tender frequency', def: 'Tender frequency', ulb: {}, kind: 'text', who: 'SA, PA, UA (own ULB)', ulb_ok: true },
+  { group: 'Night flow', key: 'mnf_window', label: 'Night-flow window', unit: 'IST', source: 'PRD 15.2 · S64', project: '02:00–04:00', def: '02:00–04:00', ulb: {}, kind: 'text', who: 'SA, PA, UA (own ULB)', ulb_ok: true },
+  { group: 'Bursts and surges', key: 'burst_rule', label: 'Burst rule', unit: 'rule', source: 'PRD 15.2 · S47, S64', project: 'Pressure drop 0.5 psi (≈ 0.35 m) with a flow rise; P1 within 5 min', def: 'Pressure drop 0.5 psi (≈ 0.35 m) with a flow rise; P1 within 5 min', ulb: {}, kind: 'text', who: 'SA, PA, DE', ulb_ok: true },
+  { group: 'Bursts and surges', key: 'flow_surge', label: 'Flow surge', unit: '% of same-hour 7-day baseline', source: 'PRD 15.2 · default', project: 150, def: 150, ulb: {}, kind: 'num', who: 'SA, PA, DE', ulb_ok: true },
+  { group: 'Tanks', key: 'tank_bands', label: 'Tank level bands', unit: '%', source: 'PRD 15.2 · S64', project: '0–100 in 10 % steps; LL 10, L 20, H 90, HH 100', def: '0–100 in 10 % steps; LL 10, L 20, H 90, HH 100', ulb: {}, kind: 'text', who: 'SA, PA, UA (own ULB)', ulb_ok: true },
+  { group: 'Tanks', key: 'tank_balance', label: 'Tank mass-balance tolerance', unit: '% per hour', source: 'PRD 15.2 · S64', project: 5, def: 5, ulb: {}, kind: 'num', who: 'SA, PA', ulb_ok: false },
+  { group: 'Tanks', key: 'days_to_empty', label: 'Days-to-empty alert (TP-38)', unit: 'hours', source: 'PRD 15.2 · S60', project: 24, def: 24, ulb: {}, kind: 'num', who: 'SA, PA, UA (own ULB)', ulb_ok: true },
+  { group: 'Alarm timing', key: 'deadband', label: 'Deadband, on-delay, off-delay', unit: '% of span / s / s', source: 'PRD 15.2 · S64', project: '0.5 % · 30 s · 60 s', def: '0.5 % · 30 s · 60 s', ulb: {}, kind: 'text', who: 'SA, PA, DE', ulb_ok: false },
+  { group: 'Alarm timing', key: 'p1_escalation', label: 'Unacknowledged P1 escalation', unit: 'hours', source: 'PRD 15.2 · default', project: 3, def: 3, ulb: {}, kind: 'num', who: 'SA, PA, UA (own ULB)', ulb_ok: true },
+  { group: 'Alarm timing', key: 'p0_features', label: 'P0 feature list and response', unit: 'rule', source: 'PRD 15.2 · S48; AV-07', project: 'Live SCADA, burst and pressure alarm routing, daily operational and NRW reports; 30-minute response', def: 'Live SCADA, burst and pressure alarm routing, daily operational and NRW reports; 30-minute response', ulb: {}, kind: 'text', who: 'SA', ulb_ok: false },
+  { group: 'Meters and estimation', key: 'estimate_method', label: 'Missing-read estimate (F-05)', unit: 'method', source: 'PRD 15.2 · S54', project: 'Same meter 90-day average', def: 'Same meter 90-day average', ulb: {}, kind: 'text', who: 'SA, PA', ulb_ok: false },
+  { group: 'Meters and estimation', key: 'high_use_x', label: 'Consumer high-use alert', unit: '× 30-day average', source: 'PRD 15.2 · S66, S10 (also zero read > 2 days)', project: 1.5, def: 1.5, ulb: {}, kind: 'num', who: 'SA, PA, UA (own ULB)', ulb_ok: true },
+  { group: 'Meters and estimation', key: 'meter_down_h', label: 'Meter down', unit: 'hours without data', source: 'PRD 15.2 · S10, S14', project: 24, def: 24, ulb: {}, kind: 'num', who: 'SA, PA', ulb_ok: false },
+  { group: 'Energy', key: 'power_factor_alert', label: 'Power factor alert (EN-05)', unit: 'below', source: 'PRD 15.2 · CPHEEO §5.24.2', project: 0.95, def: 0.95, ulb: {}, kind: 'num', who: 'SA, PA, DE', ulb_ok: false },
+  { group: 'Energy', key: 'pump_eff_alert', label: 'Pump efficiency alert (EN-04)', unit: '% (below)', source: 'PRD 15.2 · Tender p.357', project: 75, def: 75, ulb: {}, kind: 'num', who: 'SA, PA, DE', ulb_ok: false },
+  { group: 'Energy', key: 'pump_band', label: 'Pump operating band (EN-04)', unit: '% of rated flow', source: 'PRD 15.2 · Tender p.306', project: '75–120', def: '75–120', ulb: {}, kind: 'text', who: 'SA, PA, DE', ulb_ok: false },
+  { group: 'Energy', key: 'sec_baseline', label: 'Specific-energy baseline (EN-02)', unit: 'rule', source: 'PRD 15.2 · S57', project: 'Rolling 30 days; Etawah reference 0.16–0.17 kWh/m³', def: 'Rolling 30 days; Etawah reference 0.16–0.17 kWh/m³', ulb: {}, kind: 'text', who: 'SA, PA, DE', ulb_ok: false },
+  { group: 'Energy', key: 'energy_tariff', label: 'Energy tariff', unit: '₹/kWh', source: 'CA-14', project: 7.5, def: 7.5, ulb: { ulb_jhs: 7.1 }, kind: 'num', who: 'SA, PA, UA (own ULB)', ulb_ok: true },
+  { group: 'Energy', key: 'power_factor', label: 'Assumed power factor (F-36 estimate)', unit: '—', source: 'EN-01 · F-36', project: 0.85, def: 0.85, ulb: {}, kind: 'num', who: 'SA, PA', ulb_ok: false },
+  { group: 'Network and model', key: 'recommendation_rules', label: 'Recommendation rules', unit: 'rules', source: 'PRD 15.2 · 8.4.1; S60', project: 'R1 to R8 as in 8.4.1', def: 'R1 to R8 as in 8.4.1', ulb: {}, kind: 'text', who: 'DE', ulb_ok: false },
+  { group: 'Network and model', key: 'hazen_c', label: 'Reported Hazen-Williams C', unit: 'rule', source: 'PRD 15.2 · S20, S24, S23', project: 'From each uploaded model; CPHEEO and tender values shown for comparison', def: 'From each uploaded model; CPHEEO and tender values shown for comparison', ulb: {}, kind: 'text', who: 'DE', ulb_ok: false },
+  { group: 'Network and model', key: 'forecast_switch', label: 'Demand forecast switch-on (TP-12)', unit: 'rule', source: 'PRD 15.2 · CA-07', project: 'Per ULB when 90 days of clean daily flow exist for that DMA', def: 'Per ULB when 90 days of clean daily flow exist for that DMA', ulb: {}, kind: 'text', who: 'SA, PA', ulb_ok: false },
+  { group: 'Work orders', key: 'wo_gps_photo', label: 'Work-order GPS and photo (M7-06)', unit: 'rule', source: 'PRD 15.2 · S54', project: 'Mandatory for every type; no exemption by default', def: 'Mandatory for every type; no exemption by default', ulb: {}, kind: 'text', who: 'SA', ulb_ok: false },
+  { group: 'Work orders', key: 'wo_sla_p1', label: 'Work-order repair SLA (P1 burst)', unit: 'hours', source: 'PRD 15.2 · S02', project: 24, def: 24, ulb: {}, kind: 'num', who: 'SA, PA, UA (own ULB)', ulb_ok: true },
+  { group: 'Reporting', key: 'om_period', label: 'O&M reporting period', unit: 'months', source: 'PRD 15.2 · S23, S64', project: 24, def: 24, ulb: {}, kind: 'num', who: 'SA', ulb_ok: false },
+  { group: 'Reporting', key: 'share_days', label: 'Share-link expiry', unit: 'days', source: 'TP-52 (mock assumption, Proposed)', project: 30, def: 30, ulb: {}, kind: 'num', who: 'SA, PA', ulb_ok: false },
 ]
 const STR: UiString[] = [
   { key: 'home.usage.today', en: "Today's use", hi: 'आज का उपयोग', channel: 'Consumer app', updated: '2026-12-02' },
