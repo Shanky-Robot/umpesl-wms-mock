@@ -15,7 +15,7 @@ export const istIso = (y: number, mo: number, d: number, hh = 0, mm = 0) => new 
 const todayAt = (hh: number, mm: number) => istIso(2026, 12, 9, hh, mm)
 
 // ------------------------------------------------------------------------------------------- water balance
-export const PERIOD = { from: '2026-12-01', to: '2026-12-07', label: '01–07 Dec 2026', data_up_to: istIso(2026, 12, 8, 6, 0) }
+export const PERIOD = { from: '2026-12-01', to: '2026-12-07', label: '01-12-2026 – 07-12-2026', data_up_to: istIso(2026, 12, 8, 6, 0) }
 export const DAYS = ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07']
 export const COST_RATE: Record<string, number | null> = { ulb_jhs: 12, ulb_lkp: 10, ulb_brl: null, ulb_fkb: null, ulb_etw: 9 } // ₹/kL (CA-14); null → loss cost hidden (SRS-M5-006)
 export const COMPLETENESS_MIN = 90 // F-04 default

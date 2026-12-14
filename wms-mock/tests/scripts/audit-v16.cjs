@@ -19,7 +19,10 @@ const probe = () => {
   const vis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' }
   const main = document.querySelector('main, .pg, [data-screen-id]') || document.body
   const btns = [...main.querySelectorAll('button, a.btn')].filter(vis)
-  const primary = btns.filter(b => /\bbtn-primary\b|bg-ui-button-inverted/.test(b.className) && !b.closest('[role=dialog]'))
+  const ovOpen = !!document.querySelector('.ov'), hdrPri = !!main.querySelector('.ph .act .btn-primary')
+  // v1.6 §4.3: a drawer/modal (.ov) has its own primary; while it is open the header primary is demoted (tokens.css), and an
+  // empty-state primary that repeats the header action is shown as secondary.
+  const primary = btns.filter(b => /\bbtn-primary\b|bg-ui-button-inverted/.test(b.className) && !b.closest('[role=dialog], .ov') && !(ovOpen && b.closest('.ph .act')) && !(hdrPri && b.closest('.dempty')))
   const iconNoName = btns.filter(b => !b.textContent.trim() && !b.getAttribute('aria-label') && !b.getAttribute('title')).length
   const tables = [...main.querySelectorAll('table')].filter(vis)
   const noToolbar = tables.filter(t => { let n = t; for (let i = 0; i < 6 && n; i++) { n = n.parentElement; if (n && n.querySelector('input[type=search], input[placeholder*="earch"], select, [data-toolbar], .dt-bar, .tb-row')) return false } return true }).length

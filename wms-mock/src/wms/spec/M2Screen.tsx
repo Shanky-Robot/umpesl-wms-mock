@@ -1,4 +1,5 @@
 // Module 2 Final UI page states, rendered by the ported prototype engine inside the React shell.
+import { injectReqChips } from '../ui/ReqChips'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { createM2Engine } from './generated/m2engine.js'
@@ -35,7 +36,7 @@ export function M2Screen({ screen }: { screen: Screen }) {
       now,
       // Engine overlays (instrument card, pump card, wizards): make the close control a real button and move focus into
       // the panel when it opens (UI-16).
-      afterRender: (S: any) => { const r = ref.current; if (!r) return; r.querySelectorAll<HTMLElement>('.ov .x[data-close]').forEach(x => { x.setAttribute('role', 'button'); x.setAttribute('tabindex', '0'); x.setAttribute('aria-label', 'Close') })
+      afterRender: (S: any) => { const r = ref.current; if (!r) return; injectReqChips(r, screen, to => nav(to)); r.querySelectorAll<HTMLElement>('.ov .x[data-close]').forEach(x => { x.setAttribute('role', 'button'); x.setAttribute('tabindex', '0'); x.setAttribute('aria-label', 'Close') })
         if (S.ov && S.ov !== lastOv.current) { const d = r.querySelector<HTMLElement>('.ov .drw, .ov .fm, .ov [role=dialog]'); if (d) { d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); (r.querySelector<HTMLElement>('.ov .x[data-close]') || d).focus() } }
         lastOv.current = S.ov || null
         // After an approved tag sheet (D-44) the prototype's literal tag IDs are shown under their new IDs (display only).

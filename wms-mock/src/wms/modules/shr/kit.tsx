@@ -11,6 +11,7 @@ function menuHome(nav: string) { if (!MENU_HOME) MENU_HOME = new Map(menuIndex()
 import { useSession } from '../../auth/session'
 import { HISTORY_TYPES, HistoryButton, LastChanged } from '../v13/History'
 import { Icon, type IconName } from '../../ui/Icon'
+import { ReqChips } from '../../ui/ReqChips'
 
 export function Page({ title, sub, actions, children, banner, id, icon }: { title: React.ReactNode; sub?: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode; banner?: React.ReactNode; id: string; icon?: IconName }) {
   // v1.3 §6: pages with editable data get a History button; settings pages also show "Last changed by".
@@ -23,7 +24,7 @@ export function Page({ title, sub, actions, children, banner, id, icon }: { titl
   }
   const pageTitle = typeof title === 'string' ? title : s?.title || 'this page'
   return (<div className="pg" data-screen-id={id}>{banner}<div className="ctr"><div className="p">
-    <div className="ph"><div><Heading level="h1" className="!text-[18px] !font-medium ph-title">{icon && <Icon name={icon} size={26} />}{title}</Heading>{sub && <Text size="small" className="text-ui-fg-subtle mt-0.5">{sub}</Text>}{showHist && s?.side === 'settings' && <Text size="small" className="text-ui-fg-subtle mt-0.5"><LastChanged types={types} /></Text>}</div><div className="act flex gap-2 flex-wrap">{actions}{showHist && <HistoryButton types={types} title={pageTitle} />}</div></div>
+    <div className="ph"><div><Heading level="h1" className="!text-[18px] !font-medium ph-title">{icon && <Icon name={icon} size={26} />}{title}</Heading>{sub && <Text size="small" className="text-ui-fg-subtle mt-0.5">{sub}</Text>}<ReqChips screen={s} />{showHist && s?.side === 'settings' && <Text size="small" className="text-ui-fg-subtle mt-0.5"><LastChanged types={types} /></Text>}</div><div className="act flex gap-2 flex-wrap">{actions}{showHist && <HistoryButton types={types} title={pageTitle} />}</div></div>
     {children}</div></div></div>)
 }
 export type Col<T> = { key: string; label: string; render?: (r: T) => React.ReactNode; text?: (r: T) => string; width?: number; /** let long text wrap instead of pushing the last columns out of view (UI-09) */ wrap?: boolean }
@@ -67,7 +68,7 @@ export function useApi<T = any>(path: string | null, deps: unknown[] = []) {
   return { data, error, loading, reload: load }
 }
 export function Loading() { return <div aria-busy="true">{[60, 100, 85].map((w, i) => <span key={i} className="skl" style={{ width: w + '%' }} />)}</div> }
-export function ErrorBanner({ e }: { e: any }) { return <div className="ban err" role="alert">{e?.message || 'Couldn’t load this page.'} <small>Request ID {e?.requestId}</small></div> }
+export function ErrorBanner({ e, onRetry }: { e: any; onRetry?: () => void }) { return <div className="ban err" role="alert">{e?.message || 'Couldn’t load this page.'} <small>Request ID {e?.requestId || '—'}</small> <Button size="small" variant="secondary" onClick={() => onRetry ? onRetry() : window.location.reload()}>Retry</Button></div> }
 
 // ---- step 6 helpers
 import { useNavigate as useNav } from 'react-router-dom'

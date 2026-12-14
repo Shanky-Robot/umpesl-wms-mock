@@ -205,3 +205,18 @@ body { font-family: var(--font-sans); }
 .v12 .sb-kids .sb-it { margin-left: 8px; margin-right: 8px; }
 .v12 .sb-none { margin: 8px 16px; font-size: 12px; color: var(--fg-muted); }
 .v12 .auth-theme { display: flex; align-items: center; gap: 8px; margin-top: 16px; font-size: 12px; color: var(--fg-subtle); }
+
+/* BA prompt v1.6 §4.3: one primary button per view. While a drawer, modal or form panel (.ov) is open, the page-header
+   primary shows as secondary; an empty-state call to action repeats the header action, so it is secondary too. */
+:is(.v12) :is(.pg, .m2-root):has(.ov) .ph .act .btn-primary,
+:is(.v12) .pg:has(.ph .act .btn-primary) .dempty .btn-primary { background: var(--button-neutral); color: var(--fg-base); box-shadow: var(--shadow-buttons-neutral); border: 1px solid var(--border-base); }
+
+/* BA prompt v1.6 §4.2: requirement chips and phase badge under the page title. */
+.v12 .req-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; align-items: center; }
+.v12 .req-chip { font: 500 12px/18px ui-monospace, SFMono-Regular, Menlo, monospace; padding: 0 6px; border-radius: 4px; border: 1px solid var(--border-base); color: var(--fg-subtle); background: var(--bg-subtle); text-decoration: none; }
+.v12 .req-chip:hover, .v12 .req-chip:focus-visible { color: var(--fg-base); border-color: var(--border-strong); }
+.v12 .phase-badge { font-size: 12px; line-height: 18px; padding: 0 6px; border-radius: 4px; font-weight: 600; border: 1px solid var(--border-base); }
+.v12 .phase-badge.ph-exp { color: var(--tag-blue-text, var(--fg-interactive)); }
+.v12 .phase-badge.ph-phase2 { color: var(--fg-disabled); }
+.v12 .phase-badge.ph-proposed { color: var(--tag-purple-text, var(--fg-subtle)); }
+@media print { .v12 .req-chips { display: none; } }

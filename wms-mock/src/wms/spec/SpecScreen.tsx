@@ -12,6 +12,8 @@ import { api } from '../lib/api'
 import { getDB } from '@mock/db'
 import { useUi } from '../lib/ui-state'
 import { StateView } from './StateView'
+import { ddmmyyyyText } from '../lib/format'
+import { injectReqChips } from '../ui/ReqChips'
 
 const CONTENT = contentJson as Record<string, { main: string; over: string; kind: string }>
 export function showToast(msg: string, kind: 'success' | 'info' | 'error' | 'warning' = 'success', desc?: string) {
@@ -21,9 +23,10 @@ export function SpecScreen({ screen }: { screen: Screen }) {
   const ref = useRef<HTMLDivElement>(null); const nav = useNavigate(); const { user, perms, scope } = useSession(); const u = useUi()
   const [row, setRow] = useState<{ title: string; rows: [string, string][]; full?: string } | null>(null)
   const c = CONTENT[screen.id]
-  const html = useMemo(() => (c ? c.main + (c.over || '') : ''), [c])
+  const html = useMemo(() => (c ? ddmmyyyyText(c.main + (c.over || '')) : ''), [c])
   useEffect(() => {
     if (!ref.current) return
+    injectReqChips(ref.current, screen, to => nav(to))
     const lvl = perms?.menus[screen.nav]
     return wireSpec(ref.current, {
       screen, navigate: to => nav(to), toast: showToast, back: () => nav(-1),

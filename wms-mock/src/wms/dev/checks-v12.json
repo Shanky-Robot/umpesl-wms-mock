@@ -1,5 +1,5 @@
 {
- "run_at": "2026-12-14T14:24:56.013Z",
+ "run_at": "2026-12-14T17:48:26.151Z",
  "base": "http://localhost:5199",
  "results": [
   {
@@ -382,7 +382,7 @@
     {
      "what": "Smoke test ran",
      "ok": true,
-     "detail": "2026-12-14T13:23:17.334Z"
+     "detail": "2026-12-14T17:28:15.063Z"
     },
     {
      "what": "Screens opened",

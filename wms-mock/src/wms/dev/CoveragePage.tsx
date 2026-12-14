@@ -12,7 +12,7 @@ const fmt = (s?: string) => s ? new Date(s).toLocaleString('en-GB', { timeZone: 
 
 export function CoveragePage() {
   const d = data as any; const nav = useNavigate()
-  const [q, setQ] = useState(''); const [st, setSt] = useState(''); const [ph, setPh] = useState(''); const [mod, setMod] = useState('')
+  const [q, setQ] = useState(() => new URLSearchParams(window.location.search).get('q') || ''); const [st, setSt] = useState(''); const [ph, setPh] = useState(''); const [mod, setMod] = useState('')
   const routeOf = useMemo(() => new Map((SCREENS as any[]).map(s => [s.id, s.route])), [])
   const rows = (d.rows as any[]).filter(r => (!st || r.status === st) && (!ph || r.phase === ph) && (!mod || r.module === mod) && (!q || (r.id + ' ' + r.title).toLowerCase().includes(q.toLowerCase())))
   const mods = [...new Set((d.rows as any[]).map(r => r.module))].sort(); const phases = [...new Set((d.rows as any[]).map(r => r.phase))]
