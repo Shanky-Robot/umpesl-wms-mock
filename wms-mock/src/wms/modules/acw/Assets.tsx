@@ -1,9 +1,8 @@
 // WEB-M7-01 Asset registry · WEB-M7-02 Asset detail (condition, maintenance and spares are Expansion tabs).
-import { EquipmentPanel } from '../inst/Equipment'
-import { SiteGraphs } from '../inst/Pages'
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Button, Drawer, toast } from '@medusajs/ui'
+import { useSession } from '../../auth/session'
 import { Page, DataTable, Status, useApi, Loading, ErrorBanner, useUlbQ, ExpButton } from '../shr/kit'
 import { api } from '../../lib/api'
 import { fmtDate, fmtTime, fmtNum } from '../../lib/format'
@@ -15,8 +14,9 @@ export const assetLink = (id: string) => `/assets/web-m7-02?id=${id}`
 const cond = (c: string | null) => c ? <Status v={c === 'Good' ? 'ok' : c === 'Poor' ? 'critical' : 'pending'} label={c} /> : <>—</>
 
 export function AssetRegistry({ screen }: { screen: Screen }) {
-  const nav = useNavigate(); const uq = useUlbQ(); const [f, setF] = useState({ q: '', type: '', dma: '', condition: '', live: false })
-  const qs = `${uq}&limit=200&q=${encodeURIComponent(f.q)}&type=${encodeURIComponent(f.type)}&dma=${f.dma}&condition=${encodeURIComponent(f.condition)}&live=${f.live ? 1 : ''}`
+  const nav = useNavigate(); const uq = useUlbQ(); const { scope } = useSession(); const [f, setF] = useState({ q: '', type: '', dma: '', condition: '', live: false })
+  // The scope bar's DMA filters the register unless the page's own DMA filter is set (UI-15).
+  const qs = `${uq}&limit=200&q=${encodeURIComponent(f.q)}&type=${encodeURIComponent(f.type)}&dma=${f.dma || scope.dma || ''}&condition=${encodeURIComponent(f.condition)}&live=${f.live ? 1 : ''}`
   const { data, error, reload } = useApi<any>(`/admin/wms/assets?${qs}`, [qs]); const [open, setOpen] = useState(false); const [n, setN] = useState<any>({ type: 'Valve', name: '', dma_id: '', installed: 2026, site: '' }); const [err, setErr] = useState('')
   if (!data) return <Page id={screen.id} title="Asset registry">{error ? <ErrorBanner e={error} /> : <Loading />}</Page>
   const add = async () => { setErr(''); try { const r = await api<any>(`/admin/wms/assets?${uq}`, { body: n }); toast.success(`${r.asset.id} added`); setOpen(false); nav(assetLink(r.asset.id)) } catch (e: any) { setErr(e.message) } }
@@ -49,9 +49,9 @@ export function AssetDetail({ screen }: { screen: Screen }) {
   const nav = useNavigate(); const [sp] = useSearchParams(); const id = sp.get('id') || 'AST-PMP-0041'; const { data, error } = useApi<any>(`/admin/wms/assets/${id}`, [id]); const [tab, setTab] = useState('overview')
   if (!data) return <Page id={screen.id} title="Asset">{error ? <ErrorBanner e={error} /> : <Loading />}</Page>
   const a = data; const exp = ['condition', 'maintenance', 'spares']
-  const tabs: [string, string][] = [['overview', 'Overview'], ['graphs', 'Graphs'], ['tags', `Live tags (${a.tags.length})`], ['alarms', `Alarms (${a.alarms.length})`], ['documents', 'Documents'], ['condition', 'Condition'], ['maintenance', 'Maintenance'], ['spares', 'Spares']]
-  return <Page id={screen.id} title={`${a.name} · ${a.site}`} sub={`${a.id} · ${a.type} · in service since ${a.installed}`}
-    actions={<><Button size="small" variant="secondary" onClick={() => nav('/m/operator/09')}>Report fault</Button><ExpButton label="Raise work order" to={`/work-orders?from=${a.id}`} /></>}>
+  const tabs: [string, string][] = [['overview', 'Overview'], ['tags', `Live tags (${a.tags.length})`], ['alarms', `Alarms (${a.alarms.length})`], ['documents', 'Documents'], ['condition', 'Condition'], ['maintenance', 'Maintenance'], ['spares', 'Spares']]
+  return <Page id={screen.id} title={a.master_id ? a.name : `${a.name} · ${a.site}`} sub={`${a.master_id ? `Master pump ID ${a.master_id} · asset record ${a.id} · local name ${a.local_name}` : a.id} · ${a.type} · in service since ${a.installed}`}
+    actions={<><Button size="small" variant="secondary" onClick={() => nav('/complaints/web-m7-09')}>Field faults</Button><ExpButton label="Raise work order" to={`/work-orders?from=${a.id}`} /><Button size="small" variant="secondary" onClick={() => nav(/pump|motor/i.test(a.type) ? '/twin/pumps' : '/twin/network')}>View in twin</Button></>}>
     <div role="tablist" className="tabs" style={{ display: 'flex', gap: 4, borderBottom: '1px solid var(--border)', marginBottom: 12, flexWrap: 'wrap' }}>
       {tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={'tab ' + (tab === k ? 'on' : '')} onClick={() => setTab(k)}>{l}{exp.includes(k) && <> <span className="exptag">EXP</span></>}</button>)}</div>
     {tab === 'overview' && <div className="g2">
@@ -61,7 +61,6 @@ export function AssetDetail({ screen }: { screen: Screen }) {
     </div>}
     {tab === 'tags' && <table className="t"><thead><tr><th>Tag</th><th>Value</th></tr></thead><tbody>{a.live.length ? a.live.map((t: any) => <tr key={t.tag}><td className="mono">{t.tag}</td><td>{t.value === null ? '—' : `${fmtNum(t.value, 1)} ${t.unit}`}</td></tr>) : <tr><td colSpan={2}>No tags.</td></tr>}</tbody></table>}
     {tab === 'alarms' && <table className="t"><thead><tr><th>Alarm</th><th>Rule</th><th>Priority</th><th>Raised</th><th>State</th></tr></thead><tbody>{a.alarms.length ? a.alarms.map((x: any) => <tr key={x.id} className="cl" tabIndex={0} onClick={() => nav(`/alarms/web-m6-02?id=${x.id}`)}><td className="mono">{x.id}</td><td>{x.rule}</td><td>{x.priority}</td><td>{fmtDate(x.raised_at)} {fmtTime(x.raised_at)}</td><td>{x.closed ? 'Closed' : 'Open'}</td></tr>) : <tr><td colSpan={5}>No alarms on this asset's tags.</td></tr>}</tbody></table>}
-    {tab === 'graphs' && (a.type === 'Pump' ? <><div className="subtle" style={{ marginBottom: 8 }}>Electrical equipment card (W-14, M7-02): Live, Simulated and Datasheet graphs. This pump has no electrical datasheet yet (Jhansi), so the Datasheet graph shows its placeholder.</div><EquipmentPanel id="JHS-P1" /></> : <SiteGraphs site="TW3" ulb="ulb_jhs" title={`Instrument graphs · ${a.site}`} />)}
     {tab === 'documents' && <div className="card" style={{ padding: 16 }}><div className="subtle">Datasheet and as-built drawing (Demo build: file names only).</div><ul><li>{a.id}-datasheet.pdf</li><li>{a.id}-asbuilt.pdf</li></ul></div>}
     {exp.includes(tab) && <div className="card" style={{ padding: 16 }}>{a.expansion ? <>
       {tab === 'condition' && <dl className="kv"><dt>Condition</dt><dd>{a.condition || 'Not assessed'}</dd><dt>Last assessed</dt><dd>05-12-2026 (WO-JHS-0024)</dd></dl>}

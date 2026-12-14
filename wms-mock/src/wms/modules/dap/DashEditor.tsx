@@ -75,7 +75,7 @@ export function DashEditor({ dash, defs, defaults, data, title, sub, actions, na
               draggable={edit} onDragStart={() => setDragId(c.id)} onDragOver={e => { if (edit) { e.preventDefault(); setOver(c.id) } }} onDragLeave={() => setOver(null)} onDrop={() => drop(c.id)}>
               <div className="dc-h">
                 {edit && <button className="handle" aria-label={`Move ${c.title || d?.title || 'card'} (use arrow keys)`} title="Drag to reorder" onKeyDown={e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); move(c.id, -1) } if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); move(c.id, 1) } }}>⠿</button>}
-                <b>{c.title || (isCustom ? c.cfg?.title || 'Custom data card' : d?.title)}</b>{d?.exp && <span className="exptag">EXP</span>}{isCustom && <span className="proposed-badge">Custom</span>}
+                <b>{c.title || (isCustom ? c.cfg?.title || 'Custom data card' : d?.title)}</b>{d?.exp && <span className="exptag">EXP</span>}{isCustom && <span className="proposed-badge">Custom</span>}{!isCustom && data?.scope?.dma_id && data.ulb_level?.includes(c.type) && <span className="bdg b-grey" data-ulb-level title={`This card does not split by ${lv.L('dma')}; it shows the whole ${lv.L('ulb')}.`}>ULB-level figure</span>}
                 {edit && <span className="dc-tools">
                   {!narrow && <select aria-label="Card size" value={c.size} onChange={e => upd(cards.map(x => x.id === c.id ? { ...x, size: e.target.value as Size } : x))}>{(Object.keys(SPAN) as Size[]).map(s => <option key={s} value={s}>{s === 'F' ? 'Full' : s}</option>)}</select>}
                   <button aria-label="Card settings" title="Settings" onClick={() => isCustom ? setCustom(c) : setGear(c)}>⚙</button>
@@ -108,9 +108,11 @@ export function DashEditor({ dash, defs, defaults, data, title, sub, actions, na
 
 // ------------------------------------------------------------------ custom data card
 function useQuery(cfg: any) {
-  const [r, setR] = useState<any>(null); const [e, setE] = useState<any>(null); const key = JSON.stringify(cfg)
+  const [r, setR] = useState<any>(null); const [e, setE] = useState<any>(null); const { scope } = useSession()
+  // Custom cards respect the scope bar DMA / Sub-DMA when they use the user's own scope (UI review §5).
+  const dma = !cfg.scope || cfg.scope === 'mine' || cfg.scope === scope.ulb ? (scope.sub || scope.dma) : null; const key = JSON.stringify(cfg) + (dma || '')
   useEffect(() => { let on = true; setR(null); setE(null)
-    const body: any = { source: cfg.source, measure: cfg.measure, period: cfg.period, scope: cfg.scope, tag: cfg.tag }
+    const body: any = { source: cfg.source, measure: cfg.measure, period: cfg.period, scope: cfg.scope, tag: cfg.tag, dma: dma || undefined }
     if (cfg.formula?.op && cfg.formula?.b?.source) body.formula = cfg.formula
     api<any>('/admin/wms/dashboard/query', { body }).then(x => on && setR(x)).catch(x => on && setE(x)); return () => { on = false } }, [key])
   return { r, e }
@@ -121,13 +123,14 @@ function CustomCard({ c }: { c: Card }) {
   if (e) return <div className="txt s" role="note">{e.details?.reason === 'role' ? 'Not available for your role.' : e.message}</div>
   if (!r) return <div className="txt s" aria-busy="true">Loading…</div>
   if (r.value == null || r.no_data) return <div className="txt s" role="note">No data received yet.</div>
+  const ulbNote = r.ulb_level ? <span className="bdg b-grey" data-ulb-level>ULB-level figure</span> : null
   const v = +r.value; const b = band(v, cfg); const dec = Math.abs(v) < 10 ? 2 : Math.abs(v) < 100 ? 1 : 0
   const def = `${r.label} · ${cfg.measure} · ${({ today: 'today', '7d': '7 days', '30d': '30 days', custom: 'custom period' } as any)[cfg.period]}${cfg.formula?.op ? ` ${cfg.formula.op} ${cfg.formula.b.source}` : ''}`
   return (<div title={'Definition: ' + def} style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: 1 }}>
     {cfg.visual === 'line' || cfg.visual === 'bar' ? <Sparkline values={r.series} kind={cfg.visual} label={def} /> : cfg.visual === 'gauge' ? <Gauge v={v} max={cfg.max || Math.max(v * 1.5, 1)} cls={b} unit={cfg.unit || r.unit} />
       : cfg.visual === 'table' ? <table className="t sm"><tbody>{r.series.slice(-5).map((x: number, i: number) => <tr key={i}><td>{i === 4 ? 'Latest' : `−${4 - i}`}</td><td>{fmtNum(x, 1)} {r.unit}</td></tr>)}</tbody></table>
       : <div className={'dc-v ' + b}>{fmtNum(v, dec)} <small style={{ fontSize: 12 }}>{cfg.unit || r.unit}</small>{b && <span className="sr-only">{b === 'band-bad' ? 'above the alarm band' : b === 'band-warn' ? 'in the warning band' : 'within band'}</span>}{b === 'band-bad' ? ' ▲' : b === 'band-warn' ? ' △' : ''}</div>}
-    {cfg.showDate !== false && <div className="dc-f"><span>Data up to {fmtDateTime(r.data_to)}</span>{r.batch && <span className="bdg b-grey">Batch · not live (~12 h)</span>}{r.live && !r.stale && <span className="bdg b-green">Live</span>}{r.stale && <span className="bdg b-grey">Stale</span>}{r.estimated && <span className="bdg b-purple">Estimated</span>}</div>}
+    {cfg.showDate !== false && <div className="dc-f"><span>Data up to {fmtDateTime(r.data_to)}</span>{r.batch && <span className="bdg b-grey">Batch · not live (~12 h)</span>}{r.live && !r.stale && <span className="bdg b-green">Live</span>}{r.stale && <span className="bdg b-grey">Stale</span>}{r.estimated && <span className="bdg b-purple">Estimated</span>}{ulbNote}</div>}
   </div>)
 }
 function Gauge({ v, max, cls, unit }: { v: number; max: number; cls: string; unit: string }) {

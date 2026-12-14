@@ -1,4 +1,4 @@
-// BA build prompt v1.1 §12 acceptance checks (1-8 from v1.0 §9, 9-14 new in v1.1). Runs against the dev server (pnpm dev --port 5199) and writes
+// BA build prompt v1.0 §9 acceptance checks. Runs against the dev server (pnpm dev --port 5199) and writes
 // src/wms/dev/checks.json, which the /__checks page shows. Usage: node tests/scripts/ba.cjs
 const { chromium } = (() => { try { return require('@playwright/test') } catch { return require('/opt/node22/lib/node_modules/playwright') } })()
 const fs = require('fs'); const path = require('path')
@@ -96,9 +96,6 @@ const rec = (id, title, steps) => { const pass = steps.every(s => s[1]); results
   const loginLogo = await p.evaluate(() => !!document.querySelector('img[alt*="UMPESL" i]'))
   await login('sa@demo.umpesl.in'); const headerLogo = await p.evaluate(() => !!document.querySelector('.sb img[alt*="UMPESL" i], .sb-brand img'))
   const findRoute = re => (SCR.find(s => re.test(s.id)) || {}).route
-  await go(findRoute(/^APP-OP-0[1-5]$/) || '/m/operator', 1200); const opLogo = await p.evaluate(() => !!document.querySelector('.phn-brand img'))
-  await go(findRoute(/^APP-CN-0[1-2]$/) || '/m/consumer', 1200); const cnLogo = await p.evaluate(() => !!document.querySelector('.phn-brand img'))
-  await go(findRoute(/^PTL-0[1-2]$/) || '/portal', 1200); const ptlLogo = await p.evaluate(() => !!document.querySelector('.ptl-brand img, header img[alt*="UMPESL" i]'))
   const rep = SCR.find(s => s.channel === 'print' && /^WEB-M8-1[3-9]$/.test(s.id)) || SCR.find(s => s.channel === 'print')
   await setScope('usr_sa', 'prj_ump', 'ulb_jhs'); await go(rep.route, 1500)
   const repJ = await p.evaluate(() => document.querySelector('.sh-logos [data-logo-from]')?.getAttribute('data-logo-from'))
@@ -108,7 +105,7 @@ const rec = (id, title, steps) => { const pass = steps.every(s => s[1]); results
   if (bill) await go(bill.route, 1500); const billLogo = bill ? await p.evaluate(() => !!document.querySelector('.sh-logos img, .sh-logos svg')) : false
   rec(5, 'Logos: sign-in, header, apps, portal, report and bill; Jhansi report uses its own logo, Lakhimpur the project logo', [
     ['Sign-in page shows the UMPESL logo', loginLogo], ['Header shows the UMPESL logo', headerLogo],
-    ['Operator app', opLogo], ['Consumer app', cnLogo], ['Portal', ptlLogo],
+    // operator app, consumer app and citizen portal removed (D-60)
     ['Jhansi report header uses the Jhansi logo', repJ === 'ulb_jhs', 'from ' + repJ], ['Lakhimpur report header falls back to the project logo', repL === 'prj_ump', 'from ' + repL],
     ['Bill carries logos', billLogo, bill ? bill.id : 'no bill screen'],
   ])
@@ -165,102 +162,6 @@ const rec = (id, title, steps) => { const pass = steps.every(s => s[1]); results
     const r = await p.evaluate(() => ({ nf: document.body.innerText.includes('404 · Page not found'), fb: document.body.innerText.includes('403 · Access denied'), id: !!document.querySelector('[data-screen-id]') }))
     if (r.nf || r.fb || !r.id || errs.length) bad.push(`${s.id} ${r.nf ? '404' : r.fb ? '403' : !r.id ? 'no id' : ''} ${errs[0] || ''}`.trim()) }
   rec(8, `Every screen ID opens without console errors (${SCR.length} screens)`, [['Screens that failed', bad.length === 0, bad.slice(0, 8).join(' | ') || `0 of ${SCR.length}`]])
-
-  // ================================================================ BA v1.1 checks 9-14
-  const flags = body => p.evaluate(async b => (await fetch('/__mock/flags', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) })).json(), body)
-  const has = async sel => !!(await p.$(`[data-testid="${sel}"]`))
-  await reset(); await login('sa@demo.umpesl.in')
-
-  // ---------------------------------------------------------------- 9. Instrument graphs
-  await go('/scada/sites/TW3', 2500); errs = []
-  await p.locator('.lv[data-tag="PIT 301"]').first().click().catch(() => {}); await wait(2200)
-  const drawer = await has('tag-drawer'); const dLive = await p.$('[data-testid=tag-drawer] [data-testid=ig-live]')
-  const dSim = await p.$('[data-testid=tag-drawer] [data-testid=ig-sim], [data-testid=tag-drawer] [data-testid=ig-sim-na]'); const dDs = await p.$('[data-testid=tag-drawer] [data-testid=ig-ds], [data-testid=tag-drawer] [data-testid=ig-ds-na]')
-  await p.keyboard.press('Escape'); await wait(400)
-  const t0 = Date.parse('2026-12-09T13:00:00Z')
-  const s30 = await api(`/admin/wms/instruments/series?id=${encodeURIComponent('ulb_etw:FIT 001')}&from=${t0 - 30 * 864e5}&to=${t0}`)
-  const s6 = await api(`/admin/wms/instruments/series?id=${encodeURIComponent('ulb_etw:FIT 001')}&from=${t0 - 6 * 36e5}&to=${t0}`)
-  const sGap = await api(`/admin/wms/instruments/series?id=${encodeURIComponent('ulb_etw:FIT 001')}&from=${Date.parse('2026-12-07T06:00:00Z')}&to=${Date.parse('2026-12-07T12:00:00Z')}`)
-  const gapZero = sGap.ok && (sGap.r.live || []).some(pt => pt.v === 0 && sGap.r.gaps.some(g => pt.t > g[0] && pt.t < g[1]))
-  await go('/scada/trends', 300); await p.waitForSelector('[data-testid=trends-ws] input[type=checkbox]', { timeout: 8000 }).catch(() => {})
-  const tags = await p.$$('[data-testid=trends-ws] input[type=checkbox]:not(:checked)'); const tStart = Date.now(); await tags[0]?.click()
-  await p.waitForFunction(() => document.querySelectorAll('[data-testid=trends-ws] .ig-three .tsc').length >= 3, null, { timeout: 3000 }).catch(() => {}); const loadMs = Date.now() - tStart
-  const ex = await api('/admin/wms/instruments/export', { method: 'POST', body: { ids: ['ulb_etw:FIT 001'], format: 'csv', from: t0 - 864e5, to: t0, rows: 96 } })
-  const aud = await api('/admin/audit?q=export'); const audHit = JSON.stringify(aud.r || '').includes('FIT 001')
-  rec(9, 'Instrument graphs: tag drawer three graphs, aggregation, gaps never zero, export audited (§8.1–8.2)', [
-    ['Live value on a site page opens the tag drawer', drawer],
-    ['Drawer shows Live, Simulated (or Not available) and Datasheet (or Not available)', !!dLive && !!dSim && !!dDs],
-    ['6 h uses raw data, 30 d uses 15-minute averages with a min–max envelope', s6.ok && s30.ok && /raw/i.test(s6.r.agg_label) && /15/.test(s30.r.agg_label) && (s30.r.live || []).some(x => x.min !== undefined), `${s6.r?.agg_label} · ${s30.r?.agg_label}`],
-    ['Communication gap is returned as a gap, never as zeros', sGap.ok && sGap.r.gaps.length > 0 && !gapZero, `${sGap.r?.gaps?.length} gap(s)`],
-    ['Trends workspace draws a third tag under 3 s after it is picked', tags.length >= 1 && loadMs < 3000, `${loadMs} ms`],
-    ['Export writes an audit entry', ex.ok && audHit, ex.ok ? 'export ok' : ex.msg],
-  ])
-
-  // ---------------------------------------------------------------- 10. Etawah pump three graphs and F-36
-  await go('/energy/web-en-05', 2500)
-  const kw = await p.locator('[data-testid=eq-kw]').innerText().catch(() => '')
-  const three = await has('eq-live') && await has('eq-sim') && await has('eq-ds')
-  await p.getByTestId('eq-view-overlay').click().catch(() => {}); await wait(1200)
-  const ov = await has('eq-overlay'); const dev = await p.locator('[data-testid=eq-dev-ds]').innerText().catch(() => '')
-  await p.getByTestId('eq-view-three').click().catch(() => {}); await wait(600)
-  const curves = await has('eq-qh') && await has('eq-eta')
-  rec(10, 'Etawah pump: Live, Simulated and Datasheet graphs, overlay with deviation, F-36 = 16.815 kW (§8.3–8.4)', [
-    ['Three graphs shown', three], ['Overlay shows deviation %', ov && /%/.test(dev), dev],
-    ['F-36 power from 415 V · 27.5 A · PF 0.85 is 16.815 kW', /16\.815/.test(kw), kw], ['Q–H and efficiency curves (F-34, F-35)', curves],
-  ])
-
-  // ---------------------------------------------------------------- 11. Transformer, servo, DG
-  const eqShot = async id => { await p.getByTestId('eq-' + id).click(); await wait(1500); return { live: await has('eq-live'), simNa: await has('eq-sim-na'), sim: await has('eq-sim'), ds: await has('eq-ds'), dsNa: await has('eq-ds-na'), txt: await text() } }
-  const tr = await eqShot('ETW-TR1'); const sv = await eqShot('ETW-SVS1'); const dg = await eqShot('ETW-DG1'); const jt = await eqShot('JHS-TR1')
-  await flags({ calc_expected: true }); await go('/energy/web-en-05', 2000); const tr2 = await eqShot('ETW-TR1'); await flags({ calc_expected: false })
-  rec(11, 'Transformer, servo stabiliser and DG: Simulated "Not available" by default, Proposed calculated values behind the switch, Datasheet awaited where missing', [
-    ['Transformer: Live and Datasheet graphs, Simulated Not available', tr.live && tr.ds && tr.simNa],
-    ['Servo stabiliser: Live and Datasheet', sv.live && (sv.ds || sv.dsNa) && sv.simNa],
-    ['DG set: Live and Datasheet', dg.live && dg.ds],
-    ['Jhansi transformer: Datasheet Not available (awaited)', jt.dsNa && /awaited/i.test(jt.txt)],
-    ['Demo switch on: transformer Simulated shows "Calculated, not simulated" (Proposed)', tr2.sim && /Calculated, not simulated/.test(tr2.txt)],
-  ])
-
-  // ---------------------------------------------------------------- 12. EN-04 / EN-05 alerts
-  await go('/login', 400)
-  await p.evaluate(async () => { const { now } = await import('/mock/db.ts'); const t = now(); await fetch('/__mock/flags', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ elec_faults: { pf_drop: t, unbalance: t, low_flow: t } }) }) })
-  await go('/alarms', 1500); const a0 = JSON.stringify((await api('/admin/wms/alarms?ulb=ulb_etw')).r || '')
-  await p.evaluate(async () => { const { getDB } = await import('/mock/db.ts'); await fetch('/__mock/flags', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clock_offset_min: (getDB().flags.clock_offset_min || 0) + 31 }) }) })
-  await go('/alarms', 1800); const a1r = await api('/admin/wms/alarms?ulb=ulb_etw'); const a1 = JSON.stringify(a1r.r || '')
-  await go('/energy/web-en-05', 2200); const eqA = await p.locator('[data-testid=eq-alerts]').innerText().catch(() => '')
-  await flags({ elec_faults: {} }); await go('/alarms', 1500); const a2 = JSON.stringify((await api('/admin/wms/alarms?ulb=ulb_etw')).r || '')
-  rec(12, 'Electrical faults raise EN-05 (PF, unbalance) and EN-04 (low flow) alerts after their hold time and clear when fixed (§8.4, §11)', [
-    ['No alert before the hold time', !/EN05-PF-ETW|EN04-Q-ETW/.test(a0)],
-    ['After 30 min: PF, unbalance and low-flow alerts in the Etawah alarm console', /EN05-PF-ETW/.test(a1) && /EN05-IU-ETW/.test(a1) && /EN04-Q-ETW/.test(a1)],
-    ['Equipment page shows the alerts', /PF|unbalance|flow/i.test(eqA), eqA.slice(0, 120)],
-    ['Alerts clear when the faults are removed', !/EN05-PF-ETW|EN04-Q-ETW/.test(a2)],
-  ])
-
-  // ---------------------------------------------------------------- 13. Responsive layout
-  const pages = ['/dashboard', '/alarms', '/meters', '/energy/web-en-05', '/scada/trends', '/settings/energy/datasheets']; const over = []; let drawerOk = true, railOk = true
-  for (const w of [1440, 1280, 1024, 768, 390]) { await p.setViewportSize({ width: w, height: w < 500 ? 844 : 900 })
-    for (const u of pages) { await go(u, 1400); const sx = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (sx > 1) over.push(`${w}px ${u} +${sx}`) }
-    if (w === 768) railOk = await p.evaluate(() => { const sb = document.querySelector('.sb'); return !!sb && sb.getBoundingClientRect().width <= 64 })
-    if (w === 390) { await p.getByTestId('menu-toggle').click().catch(() => {}); await wait(500); drawerOk = await p.evaluate(() => !!document.querySelector('.app.sb-over')) }
-  }
-  await p.setViewportSize({ width: 390, height: 844 }); await go('/meters', 1400); const cards = await p.evaluate(() => { const td = document.querySelector('table.dt-t td[data-label]'); return !!td && getComputedStyle(td).display === 'block' || getComputedStyle(td || document.body).display === 'flex' })
-  const tgt = await p.evaluate(() => [...document.querySelectorAll('.tb button, .tb a')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 44).length)
-  await p.setViewportSize({ width: 1280, height: 800 })
-  rec(13, 'Responsive at 1440, 1280, 1024, 768 and 390 px: no sideways scroll, rail on tablet, drawer on phone, tables as cards, 44 px targets (§9)', [
-    ['No horizontal scroll on 6 pages at 5 widths', over.length === 0, over.slice(0, 5).join(' | ') || '30 of 30 pages fit'],
-    ['Sidebar is a rail at 768', railOk], ['Menu opens as a drawer at 390', drawerOk], ['Tables show as cards at 390', cards], ['Top bar touch targets at least 44 px at 390', tgt === 0, `${tgt} smaller`],
-  ])
-
-  // ---------------------------------------------------------------- 14. Coverage
-  await go('/__coverage', 1800)
-  const gp = await p.locator('[data-testid=cov-gap-PRD]').innerText().catch(() => '?'); const covT = await p.locator('[data-testid=cov-totals]').innerText().catch(() => '')
-  const rows = await p.$$eval('[data-testid=cov-table] tbody tr', r => r.length).catch(() => 0)
-  await go('/settings/parameters', 1500); const par = await text()
-  rec(14, 'Coverage page: every PRD MVP and EXP ID is Interactive or Static; Parameters page lists 15.2 defaults and F-01..F-50 (§10)', [
-    ['PRD MVP/EXP IDs "Not in mock" = 0', gp.trim() === '0', covT.replace(/\n/g, ' ').slice(0, 200)],
-    ['Coverage table lists every PRD ID (SRS on its own tab)', rows >= 336, `${rows} rows`],
-    ['Parameters page shows 15.2 defaults and formula settings', /15\.2/.test(par) && /F-0\d/.test(par) && /F-01 to F-50/.test(par)],
-  ])
 
   const out = { run_at: new Date().toISOString(), base, screens: SCR.length, results }
   fs.writeFileSync(path.join(__dirname, '../../src/wms/dev/checks.json'), JSON.stringify(out, null, 1))

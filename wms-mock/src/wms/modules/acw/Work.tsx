@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Button, Drawer, toast } from '@medusajs/ui'
-import { Page, DataTable, Status, useApi, Loading, ErrorBanner, useUlbQ, useScopeQ } from '../shr/kit'
+import { Page, DataTable, Status, useApi, Loading, ErrorBanner, useUlbQ, useScopeQ, scopeName } from '../shr/kit'
+import { useSession } from '../../auth/session'
 import { LineChart } from '../shr/charts'
 import { api } from '../../lib/api'
 import { fmtDate } from '../../lib/format'
@@ -17,18 +18,18 @@ function OffBanner({ name }: { name: string }) { return <div className="ban info
 function useWo() { const uq = useScopeQ(); return { uq, ...useApi<any>(`/admin/wms/work-orders?${uq}`, [uq]) } }
 
 export function WorkOrders({ screen }: { screen: Screen }) {
-  const nav = useNavigate(); const [sp, setSp] = useSearchParams(); const { uq, data, error } = useWo(); const [st, setSt] = useState('open'); const [type, setType] = useState('')
+  const nav = useNavigate(); const [sp, setSp] = useSearchParams(); const { uq, data, error } = useWo(); const { scope } = useSession(); const scopeLabel = scopeName(scope); const [st, setSt] = useState('open'); const [type, setType] = useState('')
   const from = sp.get('from'); const [open, setOpen] = useState(false); const [f, setF] = useState<any>({}); const [err, setErr] = useState('')
   useEffect(() => { if (from && data?.can_create) { setF({ title: from.startsWith('ALM') ? 'Check alarm cause' : from.startsWith('FLT') ? 'Repair reported fault' : from.startsWith('CMP') ? 'Attend complaint' : from.startsWith('LE') ? 'Repair leak' : 'Maintenance', asset: from.startsWith('AST') ? from : '', type: 'Corrective', wo_type: '', assignee: data.fes[0], due: new Date(now() + 86400e3).toISOString().slice(0, 10), source: from }); setOpen(true) } }, [from, data?.can_create])
   if (!data) return <Page id={screen.id} title={<ExpTitle t="Work orders" />}>{error ? <ErrorBanner e={error} /> : <Loading />}</Page>
   const rows = data.data.filter((r: any) => (st === 'all' || (st === 'open' ? ['assigned', 'in_progress', 'done'].includes(r.status) : r.status === st)) && (!type || r.type === type))
   const create = async () => { setErr(''); try { const r = await api<any>(`/admin/wms/work-orders?${uq}`, { body: f }); toast.success(`${r.work_order.id} raised`, { description: `Assigned to ${r.work_order.assignee}` }); setOpen(false); setSp({}); nav(woLink(r.work_order.id)) } catch (e: any) { setErr(e.message) } }
-  return <Page id={screen.id} title={<ExpTitle t="Work orders" />} sub={`Expansion · ${data.ulb_name} · ${data.data.filter((r: any) => ['assigned', 'in_progress', 'done'].includes(r.status)).length} open`}
+  return <Page id={screen.id} title={<ExpTitle t="Work orders" />} sub={`Expansion · ${data.scoped ? scopeLabel : data.ulb_name} · ${data.data.filter((r: any) => ['assigned', 'in_progress', 'done'].includes(r.status)).length} open · DMA from the work order's scope path (its complaint, fault, loss event or asset)`}
     actions={data.expansion && data.can_create && <Button size="small" onClick={() => { setF({ title: '', asset: '', type: 'Corrective', wo_type: '', assignee: data.fes[0], due: new Date(now() + 86400e3).toISOString().slice(0, 10) }); setOpen(true) }}>New work order</Button>}>
     {!data.expansion ? <OffBanner name="Work orders" /> : <DataTable exportName="work-orders" search="Search" rows={rows} onRow={(r: any) => nav(woLink(r.id))}
       pills={[['open', 'Open'], ['verified', 'Verified'], ['all', 'All']].map(([v, l]) => ({ label: 'Status: ' + l, active: st === v, onClick: () => setSt(v) }))}
       toolbarExtra={<select className="inp" aria-label="Type" value={type} onChange={e => setType(e.target.value)}><option value="">Type: all</option><option>Corrective</option><option>Preventive</option></select>}
-      columns={[{ key: 'id', label: 'WO', render: (r: any) => <span className="mono">{r.id}</span> }, { key: 'title', label: 'Title' }, { key: 'asset', label: 'Asset' }, { key: 'type', label: 'Type' }, { key: 'assignee', label: 'Assignee' },
+      columns={[{ key: 'id', label: 'WO', render: (r: any) => <span className="mono">{r.id}</span> }, { key: 'title', label: 'Title', wrap: true }, { key: 'asset', label: 'Asset', wrap: true, text: (r: any) => r.asset_label, render: (r: any) => r.asset_label }, { key: 'dma', label: 'DMA', text: (r: any) => r.dma_id || '', render: (r: any) => r.dma_id ? 'DMA-' + r.dma_id.split('_')[2] + (r.sub_dma_id ? ' · ' + r.sub_dma_id.split('_')[3].toUpperCase() : '') : <span className="txt s">ULB-level</span> }, { key: 'type', label: 'Type' }, { key: 'assignee', label: 'Assignee' },
         { key: 'due', label: 'Due', text: (r: any) => fmtDate(r.due), render: (r: any) => fmtDate(r.due).slice(0, 5) }, { key: 'status', label: 'Status', text: (r: any) => WST[r.status][1], render: (r: any) => <Status v={WST[r.status][0]} label={WST[r.status][1]} /> }]} />}
     <Drawer open={open} onOpenChange={o => { setOpen(o); if (!o && from) setSp({}) }}><Drawer.Content><Drawer.Header><Drawer.Title>New work order{f.source ? ` from ${f.source}` : ''}</Drawer.Title></Drawer.Header>
       <Drawer.Body className="flex flex-col gap-3 overflow-y-auto">

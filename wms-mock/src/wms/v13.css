@@ -1,0 +1,204 @@
+/* BA prompt v1.3 styles. IWA colours: light tints with dark text (contrast ≥ 7:1 in light and dark themes), never
+   colour alone – every box has its label, every flag an icon and text, not-split boxes are hatched and say so. */
+:root { --iwa-in: #dbe9f8; --iwa-in-b: #2f6db5; --iwa-auth: #dcefd9; --iwa-auth-b: #3c8a3a; --iwa-loss: #fde3cc; --iwa-loss-b: #c4501b; --iwa-rev: #cfe8cc; --iwa-nrw: #f9d6d5; --iwa-nrw-b: #b42318; --iwa-ink: #14181f; }
+.v12 .iwa-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 4px 0 12px; }
+.v12 .iwa-bar label { display: flex; gap: 6px; align-items: center; font-size: 13px; }
+.v12 .seg { display: inline-flex; border: 1px solid var(--border-base); border-radius: 6px; overflow: hidden; }
+.v12 .seg button { padding: 4px 12px; background: var(--bg-base); border: 0; border-right: 1px solid var(--border-base); cursor: pointer; color: var(--fg-subtle); font-size: 13px; }
+.v12 .seg button:last-child { border-right: 0; }
+.v12 .seg button.on { background: var(--bg-highlight); color: var(--fg-base); font-weight: 500; }
+.v12 .iwa-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.v12 .iwa-kpis > div { border: 1px solid var(--border-base); border-radius: 8px; padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; background: var(--bg-base); }
+.v12 .iwa-kpis small, .v12 .iwa-kpis span { color: var(--fg-subtle); font-size: 12px; }
+.v12 .iwa-kpis b { font-size: 18px; font-weight: 600; }
+.v12 .iwa-grid { display: grid; grid-template-columns: 1fr 1.1fr 1.2fr 1.5fr 1fr; grid-template-rows: auto repeat(9, minmax(44px, auto)); gap: 4px; }
+.v12 .iwa-head { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--fg-muted); padding: 0 4px 2px; }
+.v12 .iwa-box { display: flex; flex-direction: column; justify-content: center; gap: 2px; text-align: left; padding: 6px 10px; border-radius: 6px; border: 1px solid; border-left-width: 4px; color: var(--iwa-ink); cursor: pointer; font: inherit; min-width: 0; }
+.v12 .iwa-box:focus-visible { outline: 2px solid var(--fg-interactive); outline-offset: 2px; }
+.v12 .iwa-box .iwa-l { font-size: 12px; font-weight: 600; line-height: 1.25; }
+.v12 .iwa-box .iwa-v { font-size: 15px; font-weight: 600; }
+.v12 .iwa-box small { font-size: 11.5px; color: #39404c; }
+.v12 .iwa-in { background: var(--iwa-in); border-color: var(--iwa-in-b); }
+.v12 .iwa-auth, .v12 .iwa-rev { background: var(--iwa-auth); border-color: var(--iwa-auth-b); }
+.v12 .iwa-rev { background: var(--iwa-rev); }
+.v12 .iwa-loss { background: var(--iwa-loss); border-color: var(--iwa-loss-b); }
+.v12 .iwa-nrw { background: var(--iwa-nrw); border-color: var(--iwa-nrw-b); }
+.v12 .iwa-hatch { background: repeating-linear-gradient(135deg, #eceef1 0 6px, #f7f8f9 6px 12px) !important; border-color: #8a919c !important; border-style: dashed; color: #39404c; }
+.v12 .iwa-ns { font-size: 11.5px; font-style: italic; }
+.v12 .iwa-flags { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 2px; }
+.v12 .iwa-flag { display: inline-flex; gap: 3px; align-items: center; font-size: 10.5px; line-height: 15px; padding: 0 5px; border-radius: 4px; border: 1px solid #6b7280; background: #fff; color: #1f2937; }
+.v12 .iwa-flag.f-indicative, .v12 .iwa-flag.f-cross_check { border-color: #b45309; color: #7c2d12; background: #fff7ed; }
+.v12 .iwa-flag.f-awaiting, .v12 .iwa-flag.f-not_measurable { border-color: #4b5563; color: #1f2937; background: #f3f4f6; }
+.v12 .iwa-legend { display: flex; flex-wrap: wrap; gap: 10px 14px; margin: 12px 0 6px; font-size: 12px; color: var(--fg-subtle); align-items: center; }
+.v12 .iwa-legend i { display: inline-block; width: 14px; height: 12px; border-radius: 3px; border: 1px solid #8a919c; margin-right: 5px; vertical-align: -2px; }
+.v12 .iwa-time svg { width: 100%; max-width: 760px; height: auto; }
+.v12 .iwa-table td.num, .v12 .iwa-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.v12 .iwa-side dl { display: grid; gap: 4px 0; } .v12 .iwa-side dt { font-weight: 600; margin-top: 8px; } .v12 .iwa-side .iwa-v { font-size: 20px; font-weight: 600; }
+.v12 .iwa-compact { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.v12 .iwa-compact .iwa-box { cursor: default; }
+@media (max-width: 1100px) { .v12 .iwa-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .v12 .iwa-compact { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .v12 .iwa-grid { grid-template-columns: 1fr; grid-template-rows: none; }
+  .v12 .iwa-grid .iwa-box { grid-column: auto !important; grid-row: auto !important; }
+  .v12 .iwa-head { display: none; }
+  .v12 .iwa-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media print { .v12 .sb, .v12 .crumbs, .v12 .iwa-bar, .v12 .act { display: none !important; } .v12 .iwa-box { break-inside: avoid; } }
+
+/* ── Audit trail and History (v1.3 §6). Drawers render in a portal, so these are not scoped to .v12. ── */
+.chain { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: 12px; border: 1px solid var(--border-base); color: var(--fg-subtle); white-space: nowrap; }
+.chain.ok { background: #e7f6ec; border-color: #9ad3ad; color: #14532d; }
+.chain.bad { background: #fde8e8; border-color: #f2a5a5; color: #7f1d1d; }
+.aud-body .seg, .hist-body .seg { display: inline-flex; border: 1px solid var(--border-base); border-radius: 6px; overflow: hidden; }
+.aud-body .seg button { padding: 4px 12px; background: var(--bg-base); border: 0; border-right: 1px solid var(--border-base); font-size: 13px; }
+.aud-body .seg button:last-child { border-right: 0; }
+.aud-body .seg button.on { background: var(--bg-highlight); font-weight: 500; }
+.aud-body .kv { display: grid; grid-template-columns: 130px 1fr; gap: 6px 12px; font-size: 13px; }
+.aud-body .kv dt { color: var(--fg-subtle); }
+.aud-body .kv code { word-break: break-all; font-size: 12px; }
+ol.hist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+ol.hist li { border-left: 3px solid var(--border-strong, #cbd5e1); padding: 2px 0 2px 10px; font-size: 13px; }
+ol.hist li.cur { border-left-color: #2563eb; background: #eff6ff; }
+.hist-h { display: flex; justify-content: space-between; gap: 8px; }
+.hist-h b { font-weight: 500; }
+.hist-h span, .hist-m { color: var(--fg-subtle); font-size: 12px; }
+.hist-d { margin-top: 2px; }
+table.hist-diff { width: 100%; margin-top: 6px; border-collapse: collapse; font-size: 12px; }
+table.hist-diff th, table.hist-diff td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--border-base); }
+table.hist-diff del { color: #991b1b; } table.hist-diff ins { color: #166534; text-decoration: none; font-weight: 500; }
+.hist-body { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+.last-changed { font-size: 12px; }
+
+/* ── GIS workspace (v1.3 §7) ── */
+.v12 .lt-row { display: flex; align-items: center; gap: 4px; }
+.v12 .attr-tbl { position: absolute; left: 8px; right: 8px; bottom: 28px; max-height: 42%; display: flex; flex-direction: column; background: var(--bg-base); border: 1px solid var(--border-base); border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.12); z-index: 3; }
+.v12 .attr-h { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-bottom: 1px solid var(--border-base); text-transform: capitalize; }
+.v12 .attr-h b { font-weight: 500; } .v12 .attr-h .inp { margin-left: auto; text-transform: none; }
+.v12 .attr-b { overflow: auto; } .v12 .attr-b table { font-size: 12px; } .v12 .attr-b th { position: sticky; top: 0; background: var(--bg-subtle); white-space: nowrap; }
+.v12 .attr-b tr:hover td { background: var(--bg-highlight); }
+
+/* ── SCADA: WTP drawings and drawing import (v1.3 §5) ── */
+.v12 .wtp-tabs { display: flex; } .v12 .wtp-tabs button { white-space: nowrap; }
+.v12 .wtp-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr); gap: 12px; align-items: start; }
+@media (max-width: 1100px) { .v12 .wtp-grid { grid-template-columns: 1fr; } }
+.v12 .wtp-sheet { margin: 0; padding: 8px; } .v12 .wtp-sheet figcaption { font-size: 12px; margin-top: 6px; }
+.v12 .wtp-img { display: block; width: 100%; border: 0; padding: 0; background: #fff; cursor: zoom-in; overflow: hidden; }
+.v12 .wtp-img img { display: block; width: 100%; height: auto; }
+.v12 .wtp-sheet.zoom .wtp-img { overflow: auto; max-height: 75vh; cursor: zoom-out; } .v12 .wtp-sheet.zoom .wtp-img img { width: 220%; max-width: none; }
+.imp-wiz .imp-steps { display: flex; gap: 6px; list-style: none; padding: 0; margin: 0 0 12px; flex-wrap: wrap; }
+.imp-wiz .imp-steps li { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border-base); color: var(--fg-subtle); }
+.imp-wiz .imp-steps li.on { border-color: #2563eb; color: #1d4ed8; font-weight: 500; } .imp-wiz .imp-steps li.done { color: #166534; }
+.imp-wiz .imp-file { display: flex; gap: 8px; align-items: flex-start; padding: 8px; border: 1px solid var(--border-base); border-radius: 6px; margin-bottom: 6px; font-size: 13px; }
+.imp-wiz .imp-tags { display: grid; grid-template-columns: 1fr; gap: 4px; max-height: 50vh; overflow: auto; font-size: 13px; }
+.imp-wiz .imp-tags label { display: flex; gap: 6px; align-items: baseline; }
+
+/* ---- D-59 DWG import, Site P&IDs viewer and P&ID canvas ---- */
+.dwg-steps { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0 0 12px; padding: 0; }
+.dwg-steps li button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border-base); background: var(--bg-base); color: var(--fg-subtle); font-size: 12.5px; cursor: pointer; }
+.dwg-steps li button:disabled { cursor: default; }
+.dwg-steps li button b { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--bg-subtle); font-size: 11px; }
+.dwg-steps li.on button { border-color: var(--fg-interactive); color: var(--fg-base); font-weight: 500; }
+.dwg-steps li.on button b { background: var(--fg-interactive); color: #fff; }
+.dwg-steps li.done button b { background: var(--tag-green-icon, #16a34a); color: #fff; }
+.dwg-g2 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; }
+@media (max-width: 1100px) { .dwg-g2 { grid-template-columns: 1fr; } }
+.dwg-dz { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 28px 16px; border: 2px dashed var(--border-strong, #cbd5e1); border-radius: 10px; cursor: pointer; text-align: center; margin: 8px 0 12px; }
+.dwg-dz:hover, .dwg-dz:focus-within { border-color: var(--fg-interactive); background: var(--bg-subtle); }
+.dwg-dz.off { opacity: .55; cursor: not-allowed; }
+.dwg-row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.dwg-row .fld { flex: 1; min-width: 180px; }
+.fld { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; margin: 6px 0; }
+.fld > span { color: var(--fg-subtle); }
+.chk { display: inline-flex; gap: 6px; align-items: center; font-size: 12.5px; }
+.inp.sm { padding: 2px 6px; font-size: 12px; height: 28px; }
+.dwg-ol { margin: 6px 0 10px 18px; font-size: 13px; line-height: 1.55; }
+.dwg-prog { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-radius: 8px; background: var(--bg-subtle); margin-bottom: 10px; font-size: 13px; }
+.spin { width: 14px; height: 14px; border: 2px solid var(--border-base); border-top-color: var(--fg-interactive); border-radius: 50%; animation: spin .8s linear infinite; display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } }
+.dwg-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+.dwg-hd .h { margin: 0; }
+.dwg-hd p { margin: 2px 0 0; font-size: 12.5px; }
+.dwg-sheets { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.dwg-sc { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 8px; border: 1px solid var(--border-base); border-radius: 10px; background: var(--bg-base); cursor: pointer; font-size: 12.5px; }
+.dwg-sc img { width: 100%; height: auto; border: 1px solid var(--border-base); border-radius: 6px; background: #fff; margin-bottom: 4px; }
+.dwg-sc.on { border-color: var(--fg-interactive); box-shadow: 0 0 0 2px color-mix(in srgb, var(--fg-interactive) 25%, transparent); }
+.dwg-flag { color: var(--fg-error, #b91c1c); font-size: 11.5px; }
+.dwg-det { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); gap: 12px; min-height: 560px; }
+.dwg-det > *, .dwg-g2 > * { min-width: 0; }
+@media (max-width: 1180px) { .dwg-det { grid-template-columns: minmax(0, 1fr); } }
+.dwg-dwrap { overflow: auto; height: 600px; border: 1px solid var(--border-base); border-radius: 8px; background: #fff; margin-top: 6px; }
+.dwg-side { max-height: 650px; overflow: auto; }
+.dwg-side .dt { margin-top: 8px; }
+.dwg-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+.dwg-kpis > div { border: 1px solid var(--border-base); border-radius: 8px; padding: 8px 10px; }
+.dwg-kpis span { display: block; font-size: 12px; color: var(--fg-subtle); }
+.dwg-kpis b { font-size: 20px; font-weight: 600; }
+@media (max-width: 900px) { .dwg-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pidc { display: flex; flex-direction: column; gap: 6px; }
+.pidc-bar { display: flex; gap: 6px; align-items: center; }
+.pidc-bar .btn { min-width: 32px; }
+.pidc-wrap { overflow: auto; border: 1px solid var(--border-base); border-radius: 8px; background: #F4F6F8; cursor: grab; touch-action: none; }
+.pidc-wrap:active { cursor: grabbing; }
+.pidc-cv { position: relative; }
+.pidc-under { position: absolute; inset: 0; opacity: .32; pointer-events: none; }
+.pidc-pipes { position: absolute; inset: 0; pointer-events: none; }
+.pidc-n { position: absolute; }
+.pidc-sym { display: block; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 6px; }
+.pidc-sym img { display: block; pointer-events: none; }
+.pidc-sym:focus-visible, .pidc-sym.on { outline: 2px solid var(--fg-interactive); outline-offset: 2px; }
+.pidc-v { position: absolute; white-space: nowrap; background: #fff; border: 1px solid #CBD5E1; border-left: 3px solid #10B981; border-radius: 4px; padding: 1px 4px; line-height: 1.2; color: #0f172a; box-shadow: 0 1px 2px rgba(0,0,0,.08); pointer-events: none; }
+.pidc-v b { display: block; font-weight: 600; font-size: .85em; color: #475569; }
+.pidc-v span { font-variant-numeric: tabular-nums; font-weight: 600; }
+.pidc-v small { margin-left: 2px; font-weight: 400; color: #475569; }
+.pidc-v.stale { border-left-color: #94A3B8; color: #64748B; background: #F1F5F9; }
+.pidc-v.alm { border-left-color: #DC2626; background: #FEF2F2; }
+.pidc-v.alm span::after { content: ' ▲'; color: #DC2626; font-size: .8em; }
+.pidc-v.nd { border-left-color: #F59E0B; border-style: dashed; color: #92400E; }
+.pidc-l { position: absolute; white-space: nowrap; color: #334155; pointer-events: none; font-weight: 500; }
+.pid-under { position: relative; pointer-events: none; }
+.pid-under img { position: absolute; inset: 0; opacity: .3; }
+.pid-under svg { position: absolute; inset: 0; }
+.pid-med { display: inline-flex; align-items: center; gap: 4px; }
+.pid-med i { width: 14px; height: 14px; border-radius: 3px; border: 2px solid; display: inline-block; }
+.pid-json { font-size: 11px; background: var(--bg-subtle); padding: 8px; border-radius: 6px; max-height: 70vh; overflow: auto; white-space: pre; }
+/* the map's own controls must not sit on top of the simulation drawer */
+body:has([data-screen-id="WEB-M4-24"]) .maplibregl-control-container { display: none; }
+/* Admin "Add or upload" (opens Settings) sits at the right of the breadcrumb row on main-menu pages. */
+.v12 .crumbs-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 24px; }
+.v12 .crumbs-row .admin-add { margin-top: 8px; display: inline-flex; align-items: center; gap: 4px; height: 28px; font-size: 12px; }
+@media print { .v12 .admin-add { display: none !important; } }
+/* GIS map update (Voltas-main PoC): left-panel tabs, hover tip, print sheet */
+.v12 .gis-tabs { display: flex; gap: 2px; margin-bottom: 8px; border-bottom: 1px solid var(--border-base); }
+.v12 .gis-tabs button { flex: 1; padding: 4px 2px; font-size: 12px; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--fg-subtle); cursor: pointer; }
+.v12 .gis-tabs button[aria-selected="true"] { color: var(--fg-base); border-bottom-color: var(--fg-interactive); font-weight: 500; }
+.gis-tip .maplibregl-popup-content { padding: 4px 8px; font-size: 12px; line-height: 16px; background: var(--bg-base, #fff); color: var(--fg-base, #111); box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+.gis-tip .maplibregl-popup-tip { display: none; }
+.gis-print-wrap { position: fixed; inset: 0; z-index: 60; background: rgba(15,23,42,.55); overflow: auto; padding: 16px; }
+.gis-print-bar { display: flex; gap: 8px; align-items: center; max-width: 1100px; margin: 0 auto 10px; background: var(--bg-base, #fff); padding: 8px 12px; border-radius: 8px; }
+.gis-print-bar b { flex: 1; font-weight: 500; }
+.gis-sheet { background: #fff; color: #111; margin: 0 auto; padding: 10mm; box-shadow: 0 6px 24px rgba(0,0,0,.25); display: flex; flex-direction: column; gap: 4mm; }
+.gis-sheet.a4l { width: 297mm; } .gis-sheet.a4p { width: 210mm; } .gis-sheet.a3l { width: 420mm; } .gis-sheet.a3p { width: 297mm; }
+.gis-sheet .gs-h { display: flex; justify-content: space-between; border-bottom: 1px solid #111; padding-bottom: 2mm; }
+.gis-sheet .gs-t { font-size: 16px; font-weight: 600; } .gis-sheet .gs-s { font-size: 10px; color: #444; }
+.gis-sheet .gs-n { text-align: center; font-size: 12px; font-weight: 600; line-height: 12px; }
+.gis-sheet .gs-map img { width: 100%; display: block; border: 1px solid #999; }
+.gis-sheet .gs-f { display: flex; justify-content: space-between; gap: 8mm; font-size: 11px; }
+.gis-sheet .gs-leg { columns: 2; column-gap: 8mm; flex: 1; }
+.gis-sheet .gs-bar { height: 6px; margin-bottom: 2px; } .gis-sheet .gs-bar span { display: block; height: 6px; background: repeating-linear-gradient(90deg, #111 0 25%, #fff 25% 50%); border: 1px solid #111; }
+@media print { body * { visibility: hidden !important; } .gis-sheet, .gis-sheet * { visibility: visible !important; } .gis-print-wrap { position: absolute; inset: 0; padding: 0; background: none; } .gis-sheet { position: absolute; left: 0; top: 0; box-shadow: none; padding: 0; } .gis-print-bar { display: none; } }
+
+/* v1.4 §3.2 basemap picker */
+.bm-pick { position: relative; }
+.bm-btn { display: flex; align-items: center; gap: 6px; padding: 3px !important; height: auto !important; box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+.bm-btn svg { width: 44px; height: 30px; }
+.bm-btn span { font-size: 12px; padding-right: 6px; }
+.bm-pop { position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 20; width: 300px; background: var(--bg-base, #fff); border: 1px solid var(--border-base); border-radius: 10px; padding: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.18); display: grid; gap: 4px; }
+.bm-opt { display: flex; gap: 8px; align-items: center; text-align: left; padding: 4px; border-radius: 8px; border: 1px solid transparent; background: none; cursor: pointer; }
+.bm-opt:hover { background: var(--bg-subtle, #f4f4f5); }
+.bm-opt.on { border-color: var(--fg-interactive, #3b82f6); }
+.bm-opt span { display: grid; font-size: 12.5px; }
+.bm-opt small { color: var(--fg-subtle, #71717a); font-size: 11px; }
+.bm-lang { border-top: 1px solid var(--border-base); padding-top: 6px; display: grid; gap: 4px; }
+.bm-note { padding: 2px 4px; font-size: 11px; }
+@media print { .bm-pick { display: none; } }

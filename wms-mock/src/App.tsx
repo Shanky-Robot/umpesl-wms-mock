@@ -11,7 +11,8 @@ import { DemoControls } from './wms/dev/DemoControls'
 import { FlowsPage, FlowBar } from './wms/dev/FlowRunner'
 import { InboxPage } from './wms/shell/InboxPage'
 import { ChecksPage } from './wms/dev/ChecksPage'
-import { CoveragePage } from './wms/dev/Coverage'
+import { CoveragePage } from './wms/dev/CoveragePage'
+import { UiGallery } from './wms/ui/Gallery'
 
 function RequireStaff({ children }: { children: JSX.Element }) {
   const { user, loading } = useSession(); const loc = useLocation()
@@ -34,15 +35,16 @@ export default function App() {
       <Route path="/auth/forgot-password-and-reset" element={<Login initial="forgot" />} />
       <Route path="/auth/phone-otp-sign-in-sms-flag" element={<Login initial="phone" />} />
       <Route path="/auth/*" element={<SoloRoute channel="auth" />} />
-      <Route path="/m/operator/*" element={<SoloRoute channel="operator" />} />
-      <Route path="/m/consumer/*" element={<SoloRoute channel="consumer" />} />
-      <Route path="/portal/*" element={<SoloRoute channel="portal" />} />
+      {/* D-60: the operator and consumer apps and the citizen portal are removed from the mock (client decision 14-12-2026). */}
+      <Route path="/m/*" element={<Navigate to="/login" replace />} />
+      <Route path="/portal/*" element={<Navigate to="/login" replace />} />
       <Route path="/print/*" element={<SoloRoute channel="print" />} />
       <Route path="/__screens" element={<ScreensIndex />} />
       <Route path="/__flows" element={<FlowsPage />} />
       <Route path="/__demo" element={<DemoControls />} />
       <Route path="/__checks" element={<ChecksPage />} />
       <Route path="/__coverage" element={<CoveragePage />} />
+      <Route path="/__ui" element={<UiGallery />} />
       <Route path="/inbox" element={<RequireStaff><Shell><InboxPage /></Shell></RequireStaff>} />
       <Route path="*" element={<RequireStaff><Shell><ConsoleRoute /></Shell></RequireStaff>} />
     </Routes>

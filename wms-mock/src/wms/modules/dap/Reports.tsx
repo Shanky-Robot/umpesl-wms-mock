@@ -41,7 +41,7 @@ export function ExportCentre({ screen }: { screen: Screen }) {
   const uq = useUlbQ(); const { data, error, reload } = useApi<any>(`/admin/wms/exports?${uq}`, [uq]); const [open, setOpen] = useState<'' | 'one' | 'full'>(''); const [f, setF] = useState<any>({ source: 'Consumers', format: 'XLSX', filter: '' }); const [err, setErr] = useState('')
   if (!data) return <Page id={screen.id} title="Export centre">{error ? <ErrorBanner e={error} /> : <Loading />}</Page>
   const go = async () => { setErr(''); try { const r = await api<any>(`/admin/wms/exports?${uq}`, { body: open === 'full' ? { full: true } : f }); toast.success(`${r.export.id} started`, { description: 'Runs in the background. Refresh to see progress.' }); setOpen(''); reload() } catch (e: any) { setErr(e.message) } }
-  return <Page id={screen.id} title="Export centre" sub="Your exports · files kept 7 days" actions={<><Button size="small" variant="secondary" onClick={reload}>Refresh</Button>{data.can_full && <Button size="small" variant="secondary" onClick={() => setOpen('full')}>Full ULB export</Button>}<Button size="small" onClick={() => setOpen('one')}>New export</Button></>}>
+  return <Page id={screen.id} title="Export centre" sub="Your exports · files kept 7 days" actions={<><Button size="small" variant="secondary" onClick={() => { reload(); toast.info('Export list refreshed', { description: 'Files are kept 7 days.' }) }}>Refresh</Button>{data.can_full && <Button size="small" variant="secondary" onClick={() => setOpen('full')}>Full ULB export</Button>}<Button size="small" onClick={() => setOpen('one')}>New export</Button></>}>
     <DataTable rows={data.data} empty="You have no exports yet." columns={[{ key: 'id', label: 'Export', render: (r: any) => <span className="mono">{r.id}</span> }, { key: 'source', label: 'Source' }, { key: 'rows', label: 'Rows', render: (r: any) => fmtNum(r.rows) }, { key: 'format', label: 'Format' },
       { key: 'requested', label: 'Requested', text: (r: any) => short(r.requested), render: (r: any) => short(r.requested) }, { key: 'status', label: 'Status', text: (r: any) => r.status, render: (r: any) => <Status v={RST[r.status][0]} label={r.status === 'running' ? `Running ${r.progress} %` : RST[r.status][1]} /> },
       { key: 'file', label: 'File', render: (r: any) => r.status === 'ready' ? <button className="lnk" onClick={() => dl(r.id)}>Download</button> : '—' }]} />
@@ -97,22 +97,3 @@ export function ReportBuilder({ screen }: { screen: Screen }) {
   </Page>
 }
 
-const PST: Record<string, [string, string]> = { published: ['live', 'Published'], draft: ['draft', 'Draft'], pending: ['pending', 'Waiting for approval'] }
-export function PortalContent({ screen }: { screen: Screen }) {
-  const nav = useNavigate(); const uq = useUlbQ(); const { data, error, reload } = useApi<any>(`/admin/wms/portal-content?${uq}`, [uq]); const [open, setOpen] = useState(false); const [f, setF] = useState<any>({ title: '', type: 'Announcement', body_en: '', body_hi: '' }); const [err, setErr] = useState('')
-  if (!data) return <Page id={screen.id} title={<>Portal content <Exp /></>}>{error ? <ErrorBanner e={error} /> : <Loading />}</Page>
-  const create = async () => { setErr(''); try { await api(`/admin/wms/portal-content?${uq}`, { body: f }); toast.success('Draft saved'); setOpen(false); reload() } catch (e: any) { setErr(e.message) } }
-  const submit = async (id: string) => { try { const r = await api<any>(`/admin/wms/portal-content/${id}/submit`, { body: {} }); toast.success('Submitted for approval', { description: r.approval_request.id }); reload() } catch (e: any) { toast.error(e.message) } }
-  return <Page id={screen.id} title={<>Portal content <Exp /></>} sub={`Expansion · ${data.ulb_name}`} actions={data.expansion && data.can_edit && <Button size="small" onClick={() => setOpen(true)}>New announcement</Button>}>
-    {!data.expansion ? <div className="ban info">Portal content is Phase 1 Expansion and is off for this ULB.</div> : <DataTable rows={data.data} columns={[{ key: 'title', label: 'Item' }, { key: 'type', label: 'Type' }, { key: 'lang', label: 'Language' }, { key: 'publish', label: 'Publish', render: (r: any) => r.publish ? fmtDate(r.publish) : '—' },
-      { key: 'status', label: 'Status', text: (r: any) => PST[r.status][1], render: (r: any) => <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}><Status v={PST[r.status][0]} label={PST[r.status][1]} />{r.status === 'draft' && data.can_edit && <Button size="small" variant="secondary" onClick={() => submit(r.id)}>Submit</Button>}{r.status === 'published' && <button className="lnk" onClick={() => nav('/portal')}>View on portal</button>}</span> }]} />}
-    <Drawer open={open} onOpenChange={setOpen}><Drawer.Content><Drawer.Header><Drawer.Title>New announcement</Drawer.Title></Drawer.Header>
-      <Drawer.Body className="flex flex-col gap-3 overflow-y-auto">
-        <label className="fld"><span>Title</span><input className="inp" value={f.title} onChange={e => setF({ ...f, title: e.target.value })} /></label>
-        <label className="fld"><span>Type</span><select className="inp" value={f.type} onChange={e => setF({ ...f, type: e.target.value })}><option>Announcement</option><option>Approved values</option></select></label>
-        <label className="fld"><span>Text (Hindi)</span><textarea className="inp" lang="hi" rows={3} value={f.body_hi} onChange={e => setF({ ...f, body_hi: e.target.value })} /></label>
-        <label className="fld"><span>Text (English)</span><textarea className="inp" rows={3} value={f.body_en} onChange={e => setF({ ...f, body_en: e.target.value })} /></label>
-        <small className="subtle">A second person approves before it appears on the portal.</small>{err && <div className="ban err" role="alert">{err}</div>}
-      </Drawer.Body><Drawer.Footer><Drawer.Close asChild><Button size="small" variant="secondary">Cancel</Button></Drawer.Close><Button size="small" onClick={create}>Save draft</Button></Drawer.Footer></Drawer.Content></Drawer>
-  </Page>
-}

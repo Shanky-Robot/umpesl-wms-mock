@@ -4,6 +4,7 @@
 import { getDB, persist, SEED_CLOCK } from '../db'
 import { consumers } from './consumers'
 import { istIso } from './ops'
+import { meterByEui } from './ami'
 
 const h = (s: string) => { let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619) } x ^= x >>> 16; x = Math.imul(x, 0x85ebca6b); x ^= x >>> 13; return (x >>> 0) / 4294967296 }
 const ago = (hrs: number) => new Date(SEED_CLOCK - hrs * 3600e3).toISOString()
@@ -24,6 +25,9 @@ export interface Outage { id: string; ulb_id: string; area_id: string; area: str
 export interface Fault { id: string; ulb_id: string; dma_id: string; asset: string; title: string; reported_by: string; at: string; status: 'new' | 'reviewed' | 'linked'; note: string; gps: string; photo: string; linked: string[] }
 export interface Asset { id: string; ulb_id: string; type: string; name: string; site: string; dma_id: string | null; installed: number; tags: string[]; condition: string | null; status: string; make?: string; rated?: string; serial?: string; gis?: string }
 export interface WorkOrder { id: string; ulb_id: string; title: string; asset: string; type: 'Corrective' | 'Preventive'; assignee: string; due: string; status: 'assigned' | 'in_progress' | 'done' | 'verified' | 'rejected'; source?: string
+  /** DB Baseline 1.3 work_order.scope_path (tenant/ulb/dma/sub_dma, e.g. UMP/JHS/DMA-02) split into two fields for the mock.
+   *  Filled from the source record or the asset (D-47); a work order with neither is ULB-level. */
+  dma_id?: string | null; sub_dma_id?: string | null
   checklist: { item: string; done: boolean }[]; evidence: { gps?: string; spares?: string; time_on_site?: string; before?: boolean; after?: boolean }; events: { at: string; what: string; who?: string }[] }
 export interface AcwState { complaints: Complaint[]; sla: Record<string, SlaRow[]>; requests: ServiceRequest[]; outages: Outage[]; faults: Fault[]; assets: Asset[]; work: WorkOrder[]; sla_pending?: string }
 
@@ -40,9 +44,9 @@ function seedComplaints(): Complaint[] {
     C({ id: 'CMP-JHS-0821', dma_id: 'dma_jhs_03', category: 'No water', sub: 'Whole area', connection: 'JHS/03/004512', channel: 'App', raised_at: istIso(2026, 12, 9, 6, 52), status: 'in_progress', description: 'No water since morning. Tap dry.', linked: ['ALM-JHS-2301', 'LE-JHS-0412'], location: '25.4512, 78.5698', photo: 'Tap dry 06:51',
       events: [{ at: istIso(2026, 12, 9, 6, 52), what: 'Raised in app', who: 'Consumer' }, { at: istIso(2026, 12, 9, 6, 55), what: 'Auto-linked to burst LE-JHS-0412 (same sub-DMA)' }, { at: istIso(2026, 12, 9, 7, 5), what: 'Assigned', who: 'Amit Verma (CR)' }, { at: istIso(2026, 12, 9, 9, 30), what: 'Update: valves closed; supply after repair, ETA 14:00', who: 'Rakesh Yadav (FE)' }] }),
     C({ id: 'CMP-JHS-0819', dma_id: 'dma_jhs_03', category: 'Low pressure', sub: 'Morning supply only', connection: 'JHS/03/004513', channel: 'Call centre', raised_at: istIso(2026, 12, 9, 6, 10), status: 'assigned', description: 'Pressure too low to reach first floor.' }),
-    C({ id: 'CMP-JHS-0790', dma_id: 'dma_jhs_07', category: 'Leakage', sub: 'On road', connection: null, channel: 'Portal', raised_at: istIso(2026, 12, 5, 11, 40), status: 'in_progress', description: 'Water leaking on road near lane 4.', linked: ['LE-JHS-0404'] }),
+    C({ id: 'CMP-JHS-0790', dma_id: 'dma_jhs_02', category: 'Leakage', sub: 'On road', connection: null, channel: 'Portal', raised_at: istIso(2026, 12, 5, 11, 40), status: 'in_progress', description: 'Water leaking on road near lane 4.', linked: ['LE-JHS-0404'] }),
     C({ id: 'CMP-JHS-0788', dma_id: 'dma_jhs_02', category: 'Dirty water', sub: 'Muddy', connection: cons.find(c => c.dma_id === 'dma_jhs_02')?.consumer_no || null, channel: 'App', raised_at: istIso(2026, 12, 5, 9, 12), status: 'resolved', resolved_at: istIso(2026, 12, 5, 16, 0), description: 'Muddy water after supply restart.' }),
-    C({ id: 'CMP-JHS-0781', dma_id: 'dma_jhs_05', category: 'Billing', sub: 'High bill', connection: 'JHS/05/007781', channel: 'Walk-in', raised_at: istIso(2026, 12, 4, 15, 30), status: 'closed', resolved_at: istIso(2026, 12, 5, 11, 0), closed_at: istIso(2026, 12, 6, 11, 0), description: 'Bill higher than usual; meter faulty.' }),
+    C({ id: 'CMP-JHS-0781', dma_id: 'dma_jhs_02', category: 'Billing', sub: 'High bill', connection: 'JHS/02/007781', channel: 'Walk-in', raised_at: istIso(2026, 12, 4, 15, 30), status: 'closed', resolved_at: istIso(2026, 12, 5, 11, 0), closed_at: istIso(2026, 12, 6, 11, 0), description: 'Bill higher than usual; meter faulty.' }),
   ]
   const cats = DEFAULT_SLA.map(s => s.category); const ch: Complaint['channel'][] = ['App', 'Call centre', 'Walk-in', 'Phone', 'App', 'Portal']
   let open = out.filter(c => !['resolved', 'closed'].includes(c.status)).length
@@ -50,7 +54,7 @@ function seedComplaints(): Complaint[] {
   for (let i = 0; out.length < 140; i++) {
     while (taken.has('CMP-JHS-' + String(nid).padStart(4, '0'))) nid--
     const gid = 'CMP-JHS-' + String(nid--).padStart(4, '0')
-    const dma = 'dma_jhs_' + String(1 + (i * 7) % 15).padStart(2, '0'); const cat = cats[i % 5 === 4 ? 4 : i % 4]; const sla = DEFAULT_SLA.find(s => s.category === cat)!
+    const dma = 'dma_jhs_' + String(1 + (i * 7) % 3).padStart(2, '0'); const cat = cats[i % 5 === 4 ? 4 : i % 4]; const sla = DEFAULT_SLA.find(s => s.category === cat)!
     const isOpen = open < 46 && i % 3 !== 2; const hrs = isOpen ? (i % 9 === 0 ? sla.sla_h + 3 + i % 11 : 1 + (i * 5) % Math.max(2, sla.sla_h - 2)) : 20 + i * 2.3
     const st: CmpStatus = isOpen ? (['new', 'assigned', 'in_progress'] as CmpStatus[])[i % 3] : i % 2 ? 'closed' : 'resolved'
     const c = cons.filter(x => x.dma_id === dma)[i % 20]; const raised = ago(hrs + h('m' + i) * 0.95)
@@ -65,17 +69,22 @@ function seedComplaints(): Complaint[] {
 function seedAssets(): Asset[] {
   const A = (o: Partial<Asset> & Pick<Asset, 'id' | 'type' | 'name' | 'site' | 'installed'>): Asset => ({ ulb_id: 'ulb_jhs', dma_id: null, tags: [], condition: null, status: 'In service', ...o })
   const out: Asset[] = [
-    A({ id: 'AST-PMP-0041', type: 'Pump', name: 'P-1 · 30 kW VT', site: 'TW-04 Gwalior Rd', dma_id: 'dma_jhs_04', installed: 2021, tags: ['RUN 104', 'FIT 104', 'PIT 112', 'KW 104'], condition: 'Good', make: 'KSB · UPA 200-30', rated: '30 kW · 120 m³/h @ 62 m', serial: 'KSB-21-88410', gis: 'N-04-112' }),
-    A({ id: 'AST-PMP-0001', type: 'Pump', name: 'Pump 001 · TW-3', site: 'TW-3 Sipri', dma_id: 'dma_jhs_03', installed: 2024, tags: ['Pump 001.RUN', 'Pump 001.IR', 'FIT 302', 'PIT 301', 'HLT 303'], condition: 'Good', make: 'Kirloskar · KDS 1040', rated: '37 kW · 420 m³/h @ 20 m', serial: 'KBL-24-10233', gis: 'N-03-001' }),
-    A({ id: 'AST-TNK-0007', type: 'Tank (OHT)', name: 'OHT-07 · 1,500 kL', site: 'OHT-07 Civil Lines', dma_id: 'dma_jhs_02', installed: 2019, tags: ['LIT 007', 'FIT 007'], condition: 'Fair', rated: '1,500 kL · 18 m staging' }),
+    A({ id: 'AST-PMP-0041', type: 'Pump', name: 'P-1 · 30 kW VT', site: 'TW-04 Gwalior Rd', dma_id: 'dma_jhs_01', installed: 2021, tags: ['RUN 104', 'FIT 104', 'PIT 112', 'KW 104'], condition: 'Good', make: 'KSB · UPA 200-30', rated: '30 kW · 120 m³/h @ 62 m', serial: 'KSB-21-88410', gis: 'N-04-112' }),
+    A({ id: 'AST-PMP-0001', type: 'Pump', name: 'Pump 001 · TW-3', site: 'TW-3 Lahargird', dma_id: 'dma_jhs_03', installed: 2024, tags: ['Pump 001.RUN', 'Pump 001.IR', 'FIT 302', 'PIT 301', 'HLT 303'], condition: 'Good', make: 'Kirloskar · KDS 1040', rated: '37 kW · 420 m³/h @ 20 m', serial: 'KBL-24-10233', gis: 'N-03-001' }),
+    A({ id: 'AST-PMP-0002', type: 'Pump', name: 'P-2 · 45 kW VT', site: 'BPS-2 (demo site)', dma_id: 'dma_jhs_03', installed: 2018, tags: [], condition: 'Fair', make: 'KSB · UPA 250-45', rated: '45 kW' }),
+    A({ id: 'AST-PMP-0003', type: 'Pump', name: 'HSPS-1 · 110 kW', site: 'Jhansi WTP', dma_id: null, installed: 2016, tags: [], condition: 'Good', rated: '110 kW' }),
+    A({ id: 'AST-PMP-0004', type: 'Pump', name: 'HSPS-2 · 110 kW', site: 'Jhansi WTP', dma_id: null, installed: 2016, tags: [], condition: 'Good', rated: '110 kW' }),
+    A({ id: 'AST-PMP-0005', type: 'Pump', name: 'P-1 · 37 kW', site: 'TW-09 Nandanpura', dma_id: 'dma_jhs_01', installed: 2020, tags: [], condition: 'Good', rated: '37 kW' }),
+    A({ id: 'AST-PMP-0006', type: 'Pump', name: 'P-2 · 37 kW', site: 'TW-09 Nandanpura', dma_id: 'dma_jhs_01', installed: 2020, tags: [], condition: 'Fair', rated: '37 kW' }),
+    A({ id: 'AST-TNK-0007', type: 'Tank (OHT)', name: 'OHT-07 · 1,500 kL', site: 'OHT (Lahargird campus)', dma_id: 'dma_jhs_02', installed: 2019, tags: ['LIT 007', 'FIT 007'], condition: 'Fair', rated: '1,500 kL · 18 m staging' }),
     A({ id: 'AST-VLV-3118', type: 'Valve', name: 'V-03-0118 · DN 150', site: 'DMA-03', dma_id: 'dma_jhs_03', installed: 2012, status: 'Closed', gis: 'V-03-0118' }),
-    A({ id: 'AST-PLC-0012', type: 'PLC panel', name: 'RTU-004', site: 'OHT-07 Civil Lines', dma_id: 'dma_jhs_02', installed: 2025, tags: Array.from({ length: 38 }, (_, i) => `IO-004-${String(i + 1).padStart(2, '0')}`), condition: 'Good', make: 'Siemens S7-1200' }),
-    A({ id: 'AST-FM-0301', type: 'Flow meter', name: 'FIT 301 · EMF DN 300', site: 'DMA-03 inlet', dma_id: 'dma_jhs_03', installed: 2025, tags: ['FIT 301'], condition: 'Calibration due', make: 'Endress+Hauser Promag 10W' }),
-    A({ id: 'AST-PT-0301', type: 'Pressure transmitter', name: 'PIT 301', site: 'DMA-03 inlet', dma_id: 'dma_jhs_03', installed: 2025, tags: ['PIT 301'], condition: 'Good' }),
+    A({ id: 'AST-PLC-0012', type: 'PLC panel', name: 'RTU-004', site: 'OHT (Lahargird campus)', dma_id: 'dma_jhs_02', installed: 2025, tags: Array.from({ length: 38 }, (_, i) => `IO-004-${String(i + 1).padStart(2, '0')}`), condition: 'Good', make: 'Siemens S7-1200' }),
+    A({ id: 'AST-FM-0301', type: 'Flow meter', name: 'FIT 332 · EMF DN 300', site: 'DMA-03 inlet', dma_id: 'dma_jhs_03', installed: 2025, tags: ['FIT 332'], condition: 'Calibration due', make: 'Endress+Hauser Promag 10W' }),
+    A({ id: 'AST-PT-0301', type: 'Pressure transmitter', name: 'PIT 331', site: 'DMA-03 inlet', dma_id: 'dma_jhs_03', installed: 2025, tags: ['PIT 331'], condition: 'Good' }),
   ]
   const types: [string, string, number][] = [['Pump', 'PMP', 40], ['Valve', 'VLV', 300], ['Tank (OHT)', 'TNK', 14], ['Flow meter', 'FM', 30], ['Pressure transmitter', 'PT', 30], ['PLC panel', 'PLC', 20], ['Tubewell', 'TW', 26], ['Pipe segment', 'PIP', 400]]
   for (const [t, code, n] of types) for (let i = 1; i <= n; i++) {
-    const id = `AST-${code}-${String(i + 5000).slice(1)}`; if (out.some(a => a.id === id)) continue; const d = 1 + (i * 7) % 15; const dma = 'dma_jhs_' + String(d).padStart(2, '0')
+    const id = `AST-${code}-${String(i + 5000).slice(1)}`; if (out.some(a => a.id === id)) continue; const d = 1 + (i * 7) % 3; const dma = 'dma_jhs_' + String(d).padStart(2, '0')
     out.push(A({ id, type: t, name: t === 'Valve' ? `V-${String(d).padStart(2, '0')}-${String(100 + i).padStart(4, '0')} · DN ${[100, 150, 200, 300][i % 4]}` : t === 'Pipe segment' ? `P-${String(d).padStart(2, '0')}-${100 + i} · DI DN ${[100, 150, 200][i % 3]}` : `${t} ${i}`,
       site: `DMA-${String(d).padStart(2, '0')}`, dma_id: dma, installed: 2005 + (i * 3) % 21, tags: ['Pump', 'Flow meter', 'Pressure transmitter', 'PLC panel', 'Tank (OHT)'].includes(t) ? [`${t === 'Pump' ? 'RUN' : t === 'Flow meter' ? 'FIT' : t === 'Tank (OHT)' ? 'LIT' : 'PIT'} ${d}${i % 10}`] : [],
       condition: ['Pump', 'Tubewell', 'Tank (OHT)'].includes(t) ? ['Good', 'Fair', 'Poor'][i % 3] : null, status: t === 'Valve' && i % 9 === 0 ? 'Closed' : 'In service' }))
@@ -90,7 +99,7 @@ function seedWork(): WorkOrder[] {
     W({ id: 'WO-JHS-0024', title: 'Pump P-1 quarterly check', asset: 'AST-PMP-0041', type: 'Preventive', assignee: 'Rakesh Kumar', due: '2026-12-05', status: 'done', checklist: ['Vibration within limit', 'Gland leakage none', 'Panel tightness', 'Insulation resistance > 2 MΩ', 'Area clean'].map(item => ({ item, done: true })),
       evidence: { gps: 'At site (6 m)', spares: 'Gland packing × 1', time_on_site: '1 h 20 min', before: true, after: true }, events: [{ at: istIso(2026, 12, 5, 11, 40), what: 'Marked done', who: 'Rakesh Kumar (FE)' }] }),
   ]
-  const gen = Array.from({ length: 18 }, (_, k) => 29 - k).filter(n => n !== 24); for (let i = 0; i < 15; i++) out.push(W({ id: 'WO-JHS-' + String(gen[i]).padStart(4, '0'), title: ['Valve exercise', 'Leak repair', 'Chamber cleaning', 'Meter replacement', 'Panel inspection'][i % 5], asset: `V-${String(1 + i % 15).padStart(2, '0')}-${String(120 + i).padStart(4, '0')}`, type: i % 2 ? 'Preventive' : 'Corrective', assignee: ['Amit Kumar', 'Rakesh Kumar', 'Sunil Verma'][i % 3], due: `2026-12-${String(10 + (i % 15)).padStart(2, '0')}`, status: i % 4 === 0 ? 'in_progress' : 'assigned', checklist: [{ item: 'On site', done: false }, { item: 'Work done', done: false }, { item: 'Photo after', done: false }] }))
+  const gen = Array.from({ length: 18 }, (_, k) => 29 - k).filter(n => n !== 24); for (let i = 0; i < 15; i++) out.push(W({ id: 'WO-JHS-' + String(gen[i]).padStart(4, '0'), title: ['Valve exercise', 'Leak repair', 'Chamber cleaning', 'Meter replacement', 'Panel inspection'][i % 5], asset: `V-${String(1 + i % 3).padStart(2, '0')}-${String(120 + i).padStart(4, '0')}`, type: i % 2 ? 'Preventive' : 'Corrective', assignee: ['Amit Kumar', 'Rakesh Kumar', 'Sunil Verma'][i % 3], due: `2026-12-${String(10 + (i % 15)).padStart(2, '0')}`, status: i % 4 === 0 ? 'in_progress' : 'assigned', checklist: [{ item: 'On site', done: false }, { item: 'Work done', done: false }, { item: 'Photo after', done: false }] }))
   return out
 }
 /** Second demo project (zones only): illustrative complaints. */
@@ -108,25 +117,39 @@ export function acw(): AcwState {
         { id: 'SR-JHS-0211', ulb_id: 'ulb_jhs', type: 'Meter shifting', connection: 'JHS/03/004633', raised_at: istIso(2026, 12, 7, 10, 0), step: 1, steps: ['Received', 'Site visit', 'Approval', 'Done'], status: 'in_progress', via: 'Consumer app', reason: 'House extension' },
         { id: 'SR-JHS-0208', ulb_id: 'ulb_jhs', type: 'Name change', connection: 'JHS/02/002240', raised_at: istIso(2026, 12, 5, 12, 0), step: 1, steps: ['Received', 'Documents check', 'Approval', 'Done'], status: 'waiting', via: 'Walk-in', reason: 'Property sold', note: 'Sale deed copy missing' },
         { id: 'SR-JHS-0199', ulb_id: 'ulb_jhs', type: 'New connection', connection: null, raised_at: istIso(2026, 12, 1, 11, 0), step: 3, steps: ['Received', 'Site visit', 'Approved', 'Done'], status: 'completed', via: 'Walk-in', reason: 'New house' },
-        ...Array.from({ length: 24 }, (_, i): ServiceRequest => ({ id: 'SR-JHS-' + String(207 - i).padStart(4, '0'), ulb_id: 'ulb_jhs', type: ['New connection', 'Meter shifting', 'Name change', 'Disconnection', 'Reconnection', 'Meter testing'][i % 6], connection: i % 6 === 0 ? null : `JHS/${String(1 + i % 15).padStart(2, '0')}/00${4600 + i}`,
+        ...Array.from({ length: 24 }, (_, i): ServiceRequest => ({ id: 'SR-JHS-' + String(207 - i - (207 - i <= 199 ? 1 : 0)).padStart(4, '0') /* skip 0199, a fixed row above */, ulb_id: 'ulb_jhs', type: ['New connection', 'Meter shifting', 'Name change', 'Disconnection', 'Reconnection', 'Meter testing'][i % 6], connection: i % 6 === 0 ? null : `JHS/${String(1 + i % 15).padStart(2, '0')}/00${4600 + i}`,
           raised_at: ago(12 + i * 9), step: i % 3, steps: ['Received', i % 2 ? 'Site visit' : 'Documents check', 'Approval', 'Done'], status: i < 21 ? (i % 4 === 1 ? 'waiting' : 'in_progress') : 'completed', via: ['Consumer app', 'Walk-in', 'Portal'][i % 3], reason: '—' })),
       ],
       outages: [
         { id: 'OUT-JHS-0044', ulb_id: 'ulb_jhs', area_id: 'dma_jhs_03_a', area: 'SDMA-03A North', connections: 214, reason: 'Repair of burst main', from: istIso(2026, 12, 9, 9, 30), to: istIso(2026, 12, 9, 20, 0), message_en: 'Supply off till 20:00 for repair of a burst main.', message_hi: 'मुख्य पाइप की मरम्मत के कारण 20:00 तक पानी आपूर्ति बाधित।', channels: ['App', 'SMS'], published: true, created_by: 'Amit Verma', published_by: 'Sanjay Tiwari' },
-        { id: 'OUT-JHS-0043', ulb_id: 'ulb_jhs', area_id: 'dma_jhs_05', area: 'DMA-05 Sadar Bazar', connections: 331, reason: 'Valve replacement', from: istIso(2026, 12, 10, 10, 0), to: istIso(2026, 12, 10, 13, 0), message_en: 'Supply off 10:00–13:00 for valve replacement.', message_hi: 'वाल्व बदलने हेतु 10:00–13:00 पानी आपूर्ति बंद।', channels: ['App'], published: true, created_by: 'Amit Verma', published_by: 'Sanjay Tiwari' },
-        { id: 'OUT-JHS-0041', ulb_id: 'ulb_jhs', area_id: 'dma_jhs_02', area: 'DMA-02 Civil Lines', connections: 298, reason: 'Tank cleaning', from: istIso(2026, 12, 2, 8, 0), to: istIso(2026, 12, 2, 11, 0), message_en: 'Supply off 08:00–11:00 for OHT-07 cleaning.', message_hi: 'टंकी सफाई हेतु 08:00–11:00 आपूर्ति बंद।', channels: ['App'], published: true, created_by: 'Amit Verma', published_by: 'Sanjay Tiwari' },
+        { id: 'OUT-JHS-0043', ulb_id: 'ulb_jhs', area_id: 'dma_jhs_02', area: 'DMA-02', connections: 331, reason: 'Valve replacement', from: istIso(2026, 12, 10, 10, 0), to: istIso(2026, 12, 10, 13, 0), message_en: 'Supply off 10:00–13:00 for valve replacement.', message_hi: 'वाल्व बदलने हेतु 10:00–13:00 पानी आपूर्ति बंद।', channels: ['App'], published: true, created_by: 'Amit Verma', published_by: 'Sanjay Tiwari' },
+        { id: 'OUT-JHS-0041', ulb_id: 'ulb_jhs', area_id: 'dma_jhs_02', area: 'DMA-02', connections: 298, reason: 'Tank cleaning', from: istIso(2026, 12, 2, 8, 0), to: istIso(2026, 12, 2, 11, 0), message_en: 'Supply off 08:00–11:00 for OHT-07 cleaning.', message_hi: 'टंकी सफाई हेतु 08:00–11:00 आपूर्ति बंद।', channels: ['App'], published: true, created_by: 'Amit Verma', published_by: 'Sanjay Tiwari' },
       ],
       faults: [
         { id: 'FLT-JHS-0102', ulb_id: 'ulb_jhs', dma_id: 'dma_jhs_03', asset: 'Pipe P-03-118', title: 'P-03-118 burst', reported_by: 'Rakesh Yadav', at: istIso(2026, 12, 8, 7, 5), status: 'new', note: 'Road flooded near Sipri chowk; main burst', gps: '25.4510, 78.5699 ± 5 m', photo: 'Burst photo · 07:04', linked: [] },
         { id: 'FLT-JHS-0101', ulb_id: 'ulb_jhs', dma_id: 'dma_jhs_03', asset: 'Meter 70B3D5E75E01A410', title: 'Meter A410 display blank', reported_by: 'Rakesh Yadav', at: istIso(2026, 12, 8, 10, 40), status: 'linked', note: 'Display blank, no reading since 05-12', gps: '25.4515, 78.5702 ± 4 m', photo: 'Meter photo · 10:39', linked: ['WO-JHS-0030'] },
-        { id: 'FLT-JHS-0098', ulb_id: 'ulb_jhs', dma_id: 'dma_jhs_05', asset: 'Valve V-05-0240', title: 'V-05-0240 gland leak', reported_by: 'Sunil Verma', at: istIso(2026, 12, 7, 16, 20), status: 'reviewed', note: 'Gland leaking, chamber full', gps: '25.4471, 78.5644 ± 6 m', photo: 'Chamber photo · 16:18', linked: [] },
-        { id: 'FLT-JHS-0097', ulb_id: 'ulb_jhs', dma_id: 'dma_jhs_06', asset: 'OHT-09 Prem Nagar', title: 'OHT-09 ladder corroded', reported_by: 'Pooja Pal', at: istIso(2026, 12, 7, 9, 0), status: 'new', note: 'Safety risk', gps: '25.4430, 78.5801 ± 8 m', photo: 'Ladder photo', linked: [] },
-        { id: 'FLT-JHS-0095', ulb_id: 'ulb_jhs', dma_id: 'dma_jhs_10', asset: 'Valve V-10-0133', title: 'Valve chamber cover missing', reported_by: 'Amit Kumar', at: istIso(2026, 12, 6, 12, 30), status: 'new', note: 'Open chamber on road', gps: '25.4602, 78.5711 ± 5 m', photo: 'Chamber photo', linked: [] },
+        { id: 'FLT-JHS-0098', ulb_id: 'ulb_jhs', dma_id: 'dma_jhs_02', asset: 'Valve V-05-0240', title: 'V-05-0240 gland leak', reported_by: 'Sunil Verma', at: istIso(2026, 12, 7, 16, 20), status: 'reviewed', note: 'Gland leaking, chamber full', gps: '25.4471, 78.5644 ± 6 m', photo: 'Chamber photo · 16:18', linked: [] },
+        { id: 'FLT-JHS-0097', ulb_id: 'ulb_jhs', dma_id: 'dma_jhs_01', asset: 'OHT-09 Prem Nagar', title: 'OHT-09 ladder corroded', reported_by: 'Pooja Pal', at: istIso(2026, 12, 7, 9, 0), status: 'new', note: 'Safety risk', gps: '25.4430, 78.5801 ± 8 m', photo: 'Ladder photo', linked: [] },
+        { id: 'FLT-JHS-0095', ulb_id: 'ulb_jhs', dma_id: 'dma_jhs_02', asset: 'Valve V-10-0133', title: 'Valve chamber cover missing', reported_by: 'Amit Kumar', at: istIso(2026, 12, 6, 12, 30), status: 'new', note: 'Open chamber on road', gps: '25.4602, 78.5711 ± 5 m', photo: 'Chamber photo', linked: [] },
       ],
       assets: seedAssets(), work: seedWork() }
+    for (const w of s.work) Object.assign(w, woDma(s, w.asset, w.source))
     db.records.acw = s as any; persist()
   }
   return s
+}
+/** DMA of a work order (UI review Q5, D-47): a corrective work order inherits the DMA of its complaint, fault or loss
+ *  event; otherwise the DMA comes from its asset, pipe (P-dd-…), valve (V-dd-…) or meter. */
+export function woDma(s: Pick<AcwState, 'complaints' | 'faults' | 'assets'>, asset: string, source?: string): { dma_id: string | null; sub_dma_id: string | null } {
+  if (source) {
+    const c = s.complaints.find(x => x.id === source); if (c) return { dma_id: c.dma_id, sub_dma_id: (c as any).sub_dma_id ?? null }
+    const f = s.faults.find(x => x.id === source); if (f) return { dma_id: f.dma_id, sub_dma_id: null }
+    const le = (getDB().records.ops as any)?.loss?.find((x: any) => x.id === source); if (le) return { dma_id: le.dma_id, sub_dma_id: null }
+  }
+  const a = s.assets.find(x => x.id === asset); if (a) return { dma_id: a.dma_id, sub_dma_id: null }
+  const m = /^(?:Pipe |Valve )?[PV]-(\d{2})-/.exec(asset); if (m) return { dma_id: 'dma_jhs_' + m[1], sub_dma_id: null }
+  const eui = /^Meter ([0-9A-F]{16})$/.exec(asset); if (eui) { const m = meterByEui(eui[1]); if (m) return { dma_id: m.dma_id, sub_dma_id: m.sub_dma_id } }
+  return { dma_id: null, sub_dma_id: null }
 }
 export function slaOf(c: Complaint, ms: number) {
   const row = (acw().sla[c.ulb_id] || DEFAULT_SLA).find(s => s.category === c.category) || DEFAULT_SLA[0]

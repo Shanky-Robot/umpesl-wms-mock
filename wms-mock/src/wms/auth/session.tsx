@@ -22,7 +22,7 @@ export function defaultScope(u: StaffUser): Scope {
   const s: Scope = { circle: null, ulb: null, dma: null, sub: null }
   if (!n || n.kind === 'project') {
     const pid = n?.id || projectFor(u)
-    if (pid === 'prj_ump') return { ...s, circle: 'cir_bun', ulb: 'ulb_jhs' } // v1.2 default view: Bundelkhand · Jhansi
+    if (pid === 'prj_ump') return { ...s, circle: 'cir_jhn', ulb: 'ulb_jhs' } // default view: Jhansi circle · Jhansi
     const first = db.org.find(x => x.kind === 'ulb' && projectOfNode(x.id) === pid) // zones-only project: first zone
     return { ...s, ulb: first?.id || null }
   }

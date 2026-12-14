@@ -2,4 +2,4 @@
 @tailwind components;
 @tailwind utilities;
 html, body, #root { height: 100%; }
-body { margin: 0; font-family: Inter, 'Noto Sans Devanagari', system-ui, sans-serif; }
+body { margin: 0; font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, sans-serif; }

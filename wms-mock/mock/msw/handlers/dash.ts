@@ -12,7 +12,7 @@ import { expFeaturesOn, projectOfNode } from '../../projects'
 
 const DAY = 86400e3
 const hsh = (s: string) => { let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619) } return ((x >>> 0) % 10000) / 10000 }
-type Q = { source: string; measure: string; period: string; scope?: string; tag?: string; formula?: { op: '-' | '+' | '/' | '*'; b: Omit<Q, 'formula'> } }
+type Q = { source: string; measure: string; period: string; scope?: string; dma?: string; sub?: string; tag?: string; formula?: { op: '-' | '+' | '/' | '*'; b: Omit<Q, 'formula'> } }
 const PERIOD_DAYS: Record<string, number> = { today: 1, '7d': 7, '30d': 30, custom: 14 }
 export const SOURCES = [
   { key: 'scada', label: 'SCADA tag', measures: ['latest', 'average', 'min', 'max'] },
@@ -27,32 +27,39 @@ function evalQ(u: any, q: Omit<Q, 'formula'>, ulb: string) {
   const days = PERIOD_DAYS[q.period] || 7; const t = now(); const from = t - days * DAY
   const series = (base: number, key: string, n = Math.min(days, 14)) => Array.from({ length: n }, (_, i) => +(base * (0.9 + hsh(key + i) * 0.2)).toFixed(2))
   const agg = (vals: number[], m: string) => m === 'sum' ? vals.reduce((a, b) => a + b, 0) : m === 'min' ? Math.min(...vals) : m === 'max' ? Math.max(...vals) : m === 'count' ? vals.length : m === 'latest' ? vals[vals.length - 1] : vals.reduce((a, b) => a + b, 0) / (vals.length || 1)
+  const dma = q.dma || null; const inDma = (r: { dma_id?: string | null }) => !dma || r.dma_id === dma || (r.dma_id || '').startsWith(dma + '_')
   if (q.source === 'scada') {
     const tag = tagById.get(q.tag || 'PIT 301') || TAGS[0]
     const pts = Array.from({ length: 24 }, (_, i) => +valueAt(tag, t - (23 - i) * (days * DAY / 24)).toFixed(tag.dec))
-    const age = ageAt(tag, t); return { value: agg(pts, q.measure), unit: tag.unit, series: pts, data_to: new Date(t - age * 1000).toISOString(), stale: age > tag.interval_s * 3, live: q.measure === 'latest', label: `${tag.id} ${tag.label}` }
+    const age = ageAt(tag, t); return { value: agg(pts, q.measure), unit: tag.unit, series: pts, data_to: new Date(t - age * 1000).toISOString(), stale: age > tag.interval_s * 3, live: q.measure === 'latest', label: `${tag.id} ${tag.label}`, ulb_level: !!dma }
   }
   if (q.source === 'meters') {
     // Smart-meter data arrives in batches (about 12 h old): never "live".
     const base = (ULB_HEAD[ulb]?.mld || 5) * 780; const s = series(base, ulb + 'mtr')
     const at = new Date(t - ((t + 19800e3) % DAY) + 6 * 3600e3 - 19800e3); const dataTo = at.getTime() > t ? at.getTime() - DAY : at.getTime()
-    return { value: q.measure === 'count' ? 10212 : agg(s, q.measure), unit: q.measure === 'count' ? 'meters' : 'kL', series: s, data_to: new Date(dataTo).toISOString(), live: false, batch: true, label: 'Billed consumption (smart meters)' }
+    return { value: q.measure === 'count' ? 10212 : agg(s, q.measure), unit: q.measure === 'count' ? 'meters' : 'kL', series: s, data_to: new Date(dataTo).toISOString(), live: false, batch: true, label: 'Billed consumption (smart meters)', ulb_level: !!dma }
+  }
+  // Scope bar DMA / Sub-DMA (UI review §5, UI-15): complaints, alarms and the water balance follow it; SCADA, meters and
+  // energy stay ULB-level figures and say so (ulb_level).
+  if (q.source === 'balance' && dma && dmaWeeks()[dma.replace(/_[a-z]$/, '')]) {
+    const w = dmaWeeks()[dma.replace(/_[a-z]$/, '')]
+    return { value: q.measure === 'sum' ? Math.round(w.nrw || 0) : w.nrw_pct, unit: q.measure === 'sum' ? 'm³ lost' : '%', series: w.days.map(d => d.siv ? +((d.siv - d.billed - d.unbilled) / d.siv * 100).toFixed(1) : 0), data_to: new Date(t - ((t + 19800e3) % DAY)).toISOString(), estimated: !w.complete, label: `NRW (water balance) · ${w.code}` }
   }
   if (q.source === 'balance') {
     const w = ulbWeek(ulb); const pct = w.pct ?? ULB_HEAD[ulb]?.nrw ?? null
     return { value: q.measure === 'sum' ? Math.round(w.nrw || 0) : pct, unit: q.measure === 'sum' ? 'm³ lost' : '%', series: w.trend.map(x => x.pct ?? 0), data_to: new Date(t - ((t + 19800e3) % DAY)).toISOString(), estimated: !w.dmas || w.complete < w.dmas, label: 'NRW (water balance)' }
   }
   if (q.source === 'complaints') {
-    const rows = acw().complaints.filter(c => c.ulb_id === ulb && Date.parse(c.raised_at) >= from)
+    const rows = acw().complaints.filter(c => c.ulb_id === ulb && inDma(c) && Date.parse(c.raised_at) >= from)
     return { value: rows.length, unit: 'complaints', series: Array.from({ length: Math.min(days, 14) }, (_, i) => rows.filter(c => Math.floor((t - Date.parse(c.raised_at)) / DAY) === Math.min(days, 14) - 1 - i).length), data_to: new Date(t).toISOString(), label: 'Complaints raised' }
   }
   if (q.source === 'alarms') {
-    const rows = ops().alarms.filter(a => a.ulb_id === ulb && Date.parse(a.raised_at) >= from)
+    const rows = ops().alarms.filter(a => a.ulb_id === ulb && inDma(a) && Date.parse(a.raised_at) >= from)
     return { value: rows.length, unit: 'alarms', series: Array.from({ length: Math.min(days, 14) }, (_, i) => rows.filter(a => Math.floor((t - Date.parse(a.raised_at)) / DAY) === Math.min(days, 14) - 1 - i).length), data_to: new Date(t).toISOString(), label: 'Alarms raised' }
   }
   if (q.source === 'energy') {
     const s = ENERGY_DAILY.map(v => v * 1000 * (ULB_HEAD[ulb]?.mld || 5) / 42.6)
-    return { value: agg(s.slice(-Math.min(days, 7)), q.measure), unit: 'kWh', series: s.map(v => Math.round(v)), data_to: new Date(t - ((t + 19800e3) % DAY)).toISOString(), label: 'Pump energy' }
+    return { value: agg(s.slice(-Math.min(days, 7)), q.measure), unit: 'kWh', series: s.map(v => Math.round(v)), data_to: new Date(t - ((t + 19800e3) % DAY)).toISOString(), label: 'Pump energy', ulb_level: !!dma }
   }
   return null
 }

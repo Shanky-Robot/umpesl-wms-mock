@@ -7,3 +7,5 @@ dist-file
 test-results/
 playwright-report/
 tests/tmp/
+tests/out/
+scripts/v13/out/

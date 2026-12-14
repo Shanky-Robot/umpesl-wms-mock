@@ -2,7 +2,7 @@
 import { http, HttpResponse, delay } from 'msw'
 import { getDB } from '../../db'
 import { persist, audit, now } from '../../db'
-import { sendError, currentUser, paginate, scopeIds, canSeePersonal, maskName } from '../util'
+import { sendError, currentUser, paginate, scopeIds, canSeePersonal, maskName, scopeMatch } from '../util'
 import { makerChecker, ON_APPROVE } from './governance'
 import { consumers } from '../../seed/consumers'
 import { meters, meterByEui, dailyUse, exceptions, ami, bills, CYCLES, isIssued, compute, slabsValid, type Tariff } from '../../seed/ami'
@@ -109,7 +109,7 @@ export const amiHandlers = [
     const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
     const cy = CYCLES.find(c => c.id === params.id); if (!cy) return sendError('NOT_FOUND', 'Billing cycle not found.')
     const step = cy.id === '2611' ? 5 : ami().cycle_step; const bs = bills(cy.id)
-    const held = [{ connection: 'JHS/03/004633', reason: 'Spike exception open', kl: '41.2 kL', action: 'Open exception' }, { connection: 'JHS/05/007781', reason: 'Meter replaced in cycle', kl: '2 links', action: 'Review' }, ...bs.filter(b => b.state === 'held').slice(0, 3).map(b => ({ connection: b.connection, reason: 'No tariff for category "Institutional"', kl: b.kl + ' kL', action: 'Open tariff' }))]
+    const held = [{ connection: 'JHS/03/004633', reason: 'Spike exception open', kl: '41.2 kL', action: 'Open exception' }, { connection: 'JHS/02/007781', reason: 'Meter replaced in cycle', kl: '2 links', action: 'Review' }, ...bs.filter(b => b.state === 'held').slice(0, 3).map(b => ({ connection: b.connection, reason: 'No tariff for category "Institutional"', kl: b.kl + ' kL', action: 'Open tariff' }))]
     return HttpResponse.json({ cycle: { ...cy, issued: step >= 5, step, step_label: STEPS[step - 1], steps: STEPS }, connections: consumers().length, no_meter: consumers().length - bs.length, computed: step >= 3 ? bs.filter(b => b.state !== 'held').length : 0, estimated: step >= 3 ? bs.filter(b => b.estimated).length : 0,
       held: step >= 3 && step < 5 ? held : [], amount: step >= 3 ? bs.reduce((a, b) => a + b.amount, 0) : 0, can_run: BILLING.includes(u.role) })
   }),
@@ -130,7 +130,7 @@ export const amiHandlers = [
     const q = new URL(request.url).searchParams; const cy = q.get('cycle') || '2611'; const s = (q.get('q') || '').toLowerCase(); const state = q.get('state'); const est = q.get('estimated')
     const issued = isIssued(cy)
     if (!issued) return HttpResponse.json({ data: [], count: 0, next_cursor: null, issued: false })
-    let rows = bills(cy).filter(b => inScope(u, b.dma_id) && b.state !== 'held')
+    let rows = bills(cy).filter(b => inScope(u, b.dma_id) && b.state !== 'held' && scopeMatch(q, { dma_id: b.dma_id, sub_dma_id: consumers().find(c => c.id === b.consumer_id)?.sub_dma_id ?? null }, true))
     if (state) rows = rows.filter(b => b.state === state); if (est === '1') rows = rows.filter(b => b.estimated)
     if (s) rows = rows.filter(b => (b.id + ' ' + b.connection + (canSeePersonal(u) ? ' ' + b.name : '')).toLowerCase().includes(s))
     const page = paginate(rows, new URL(request.url)) as any; page.data = page.data.map((b: any) => ({ ...b, name: canSeePersonal(u) ? b.name : maskName(b.name) }))

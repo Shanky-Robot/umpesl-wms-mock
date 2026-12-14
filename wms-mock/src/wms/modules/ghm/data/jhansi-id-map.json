@@ -1,0 +1,128 @@
+{
+ "changed_link_ids": {
+  "P-5(1)": {
+   "new_id": "P-5",
+   "distance_m": 0.2,
+   "type": "pipe"
+  },
+  "P-5(2)": {
+   "new_id": "P-5",
+   "distance_m": 0.0,
+   "type": "pipe"
+  },
+  "TCV&FM-3C": {
+   "new_id": "TCV&FM-3D",
+   "distance_m": 0.0,
+   "type": "TCV"
+  }
+ },
+ "old_source": "src/wms/modules/ghm/data/jhansi.json + jhansi.model.json (built from Jhansi_HM_simu.inp)",
+ "new_source": "Jhansi/INP Files Jhansi/Jhansi_SourceToEnd.inp + Jhansi GIS shapefiles",
+ "old_nodes": 562,
+ "old_nodes_kept": 562,
+ "old_pipes": 663,
+ "old_pipes_kept": 661,
+ "old_model_nodes": 562,
+ "old_model_nodes_kept": 562,
+ "old_model_links": 676,
+ "old_model_links_kept": 673,
+ "old_model_links_missing": [
+  "P-5(1)",
+  "P-5(2)",
+  "TCV&FM-3C"
+ ],
+ "new_nodes_not_in_old": 29,
+ "new_pipes_not_in_old": 28,
+ "nodes_moved_over_2m": [
+  {
+   "id": "J-529",
+   "moved_m": 35.6
+  }
+ ],
+ "nodes_moved_over_2m_count": 1,
+ "watch_list": [
+  {
+   "old_id": "J-368",
+   "in_old_gis": true,
+   "in_old_model": true,
+   "in_new": true,
+   "in_new_model": true,
+   "new_id": "J-368",
+   "nearest_new_node": "J-368",
+   "distance_m": 0.0,
+   "moved_m": 0.0
+  },
+  {
+   "old_id": "J-451",
+   "in_old_gis": true,
+   "in_old_model": true,
+   "in_new": true,
+   "in_new_model": true,
+   "new_id": "J-451",
+   "nearest_new_node": "J-451",
+   "distance_m": 0.0,
+   "moved_m": 0.0
+  },
+  {
+   "old_id": "J-206",
+   "in_old_gis": true,
+   "in_old_model": true,
+   "in_new": true,
+   "in_new_model": true,
+   "new_id": "J-206",
+   "nearest_new_node": "J-206",
+   "distance_m": 0.0,
+   "moved_m": 0.0
+  },
+  {
+   "old_id": "J-140",
+   "in_old_gis": true,
+   "in_old_model": true,
+   "in_new": true,
+   "in_new_model": true,
+   "new_id": "J-140",
+   "nearest_new_node": "J-140",
+   "distance_m": 0.0,
+   "moved_m": 0.0
+  },
+  {
+   "old_id": "FCV&FM-01",
+   "in_old_gis": false,
+   "in_old_model": true,
+   "in_new": true,
+   "in_new_model": true,
+   "new_id": "FCV&FM-01",
+   "new_valve_label": "FCV & FM-01"
+  },
+  {
+   "old_id": "FCV&FM-02",
+   "in_old_gis": false,
+   "in_old_model": true,
+   "in_new": true,
+   "in_new_model": true,
+   "new_id": "FCV&FM-02",
+   "new_valve_label": "FCV & FM-02"
+  },
+  {
+   "old_id": "FCV&FM-03",
+   "in_old_gis": false,
+   "in_old_model": true,
+   "in_new": true,
+   "in_new_model": true,
+   "new_id": "FCV&FM-03",
+   "new_valve_label": "FCV & FM-03"
+  },
+  {
+   "old_id": "OHT",
+   "in_old_gis": true,
+   "in_old_model": true,
+   "in_new": true,
+   "in_new_model": true,
+   "new_id": "OHT",
+   "nearest_new_node": "OHT",
+   "distance_m": 0.0,
+   "moved_m": 0.0
+  }
+ ],
+ "changed_node_ids": {}
+}

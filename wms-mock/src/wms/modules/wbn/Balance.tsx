@@ -1,4 +1,5 @@
 // WEB-M5-01 NRW overview · WEB-M5-02 DMA water balance (IWA) · WEB-M5-03 Sub-DMA balance · WEB-M5-04 Minimum night flow.
+import { IwaCompactCard } from '../v13/Iwa'
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Button, toast } from '@medusajs/ui'
@@ -25,6 +26,7 @@ export function NrwOverview({ screen }: { screen: Screen }) {
   const rows = [...data.data].sort((a: any, b: any) => (b.nrw_pct ?? -1) - (a.nrw_pct ?? -1))
   return <Page id={screen.id} title={`NRW overview – ${data.ulb_name}`} sub={`Last full week ${data.period.label} · meter data up to ${fmtDateTime(data.period.data_up_to)}`}
     actions={data.can_set_target && (tgt === null ? <Button size="small" variant="secondary" onClick={() => setTgt(String(data.target))}>Set target</Button> : <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}><label className="fld" style={{ margin: 0 }}><span className="sr-only">NRW target %</span><input className="inp" aria-label="NRW target %" style={{ width: 70 }} value={tgt} onChange={e => setTgt(e.target.value)} /></label>%<Button size="small" onClick={saveTarget}>Save</Button><Button size="small" variant="transparent" onClick={() => setTgt(null)}>Cancel</Button></span>)}>
+    <div className="subnav" aria-label="Related pages (old menu place of WEB-M5-14 and WEB-M5-15)"><button className="fpill" onClick={() => nav('/water-balance/web-m5-14')}>Demand forecast</button><button className="fpill" onClick={() => nav('/gis/web-m5-15')}>Time-slider playback</button></div>
     <div className="kpis">
       <Kpi label="ULB NRW (7 days)" value={pct(data.nrw_pct)} sub={<>target {data.target} % · {d === null ? '' : d <= 0 ? `▼ ${Math.abs(d)} pt vs last week` : `▲ ${d} pt vs last week`}</>} />
       <Kpi label="Real losses" value={<>{fmtNum(data.real)} <u>m³/day</u></>} sub="estimate (IWA split, CA-14 method)" />
@@ -62,14 +64,8 @@ export function DmaBalance({ screen }: { screen: Screen }) {
     {w.siv === null && <div className="ban warn" style={{ marginBottom: 12 }}>Not measurable: this DMA has no inlet flow meter, so system input and NRW are not computed (shown as “—”, never 0).</div>}
     {data.nrw_hidden && <div className="ban info" style={{ marginBottom: 12 }}>NRW volumes, percentages and loss cost are hidden for your role (AR-05).</div>}
     <div className="g2">
-      <div className="card" style={{ padding: 16 }}><h3 className="h">IWA water balance · 7 days</h3>
-        <div className="iwa" style={{ gridTemplateAreas: '"siv auth billed rev" "siv auth unb nrw" "siv loss app nrw" "siv loss real nrw"' }}>
-          {box('System input volume', w.siv, `7 days · ${w.code}`, '', 'siv')}{box('Authorised consumption', auth, undefined, '', 'auth')}{box('Billed authorised', w.billed, undefined, '', 'billed')}
-          <div style={{ gridArea: 'rev' }}><small>Revenue water</small><b>{fmtNum(w.billed)} m³</b><small>{w.siv ? (w.billed / w.siv * 100).toFixed(1) + ' %' : ''}</small></div>
-          {box('Unbilled authorised', w.unbilled, 'fire, flushing (logged)', '', 'unb')}
-          {!data.nrw_hidden && <>{box('Water losses', losses, undefined, '', 'loss')}{box('Apparent losses', w.apparent, 'meter error, theft · Estimate', '', 'app')}{box('Real losses', w.real, 'leaks, bursts, overflows', '', 'real')}
-            <div className="nrw" style={{ gridArea: 'nrw' }}><small>Non-revenue water</small><b>{w.nrw === null ? '—' : fmtNum(w.nrw) + ' m³'}</b><small>{pct(w.nrw_pct)}{data.loss_cost_day ? ` · ₹ ${fmtNum(data.loss_cost_day)}/day at ₹ ${data.rate}/kL` : ''}</small></div></>}
-        </div>
+      <div className="card" style={{ padding: 16 }}>
+        {data.nrw_hidden ? <p className="muted">NRW and loss boxes are hidden for your role.</p> : <IwaCompactCard dma={dma} />}
         <div style={{ marginTop: 16 }}><LineChart title="Daily input vs billed (m³)" labels={w.days.map((x: any) => dd(x.day))} series={[{ name: 'Input (SIV)', values: w.days.map((x: any) => x.siv) }, { name: 'Billed', values: w.days.map((x: any) => x.billed), color: 2, dashed: true }]} unit="m³" zero /></div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>

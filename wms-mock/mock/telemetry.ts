@@ -40,5 +40,3 @@ export function trend(id: string, fromMs: number, toMs: number, points = 288) {
   for (let m = fromMs; m <= toMs; m += step) out.push([m, +valueAt(tag, m).toFixed(tag.dec)])
   return out
 }
-/** Noise-free expected value (what the model expects): base plus the daily cycle. */
-export function expectedAt(tag: TagDef, ms: number): number { if (tag.kind === 'run' || tag.kind === 'dead' || tag.kind === 'tot') return valueAt(tag, ms); const span = tag.hi - tag.lo; return Math.min(tag.hi, Math.max(tag.lo, tag.base + Math.sin((ms / 1000 / 86400) * 2 * Math.PI - 1.2) * span * 0.25)) }

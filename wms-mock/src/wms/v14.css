@@ -1,0 +1,107 @@
+/* v1.4 · Hydraulic model workspace (header strip, tabs, Model map, inspector, tables, panels). */
+.v12 .hyd-head { margin-bottom: 10px; }
+.v12 .hyd-strip { display: grid; grid-template-columns: 150px repeat(6, minmax(0, 1fr)); gap: 10px; padding: 10px 12px; border: 1px solid var(--border-base); border-radius: 10px; background: var(--bg-subtle); font-size: 12px; }
+.v12 .hyd-strip > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.v12 .hyd-strip .k { color: var(--fg-muted); font-size: 11px; }
+.v12 .hyd-strip b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v12 .hyd-ulb { display: flex; flex-direction: column; gap: 2px; color: var(--fg-muted); font-size: 11px; }
+.v12 .hyd-tabs { display: flex; gap: 2px; align-items: flex-end; border-bottom: 1px solid var(--border-base); margin: 10px 0 8px; overflow-x: auto; }
+.v12 .hyd-tabs a { padding: 7px 14px; font-size: 13px; color: var(--fg-subtle); border-bottom: 2px solid transparent; text-decoration: none; white-space: nowrap; }
+.v12 .hyd-tabs a.on { color: var(--fg-base); border-bottom-color: var(--fg-interactive); font-weight: 500; }
+.v12 .hyd-tabs a:focus-visible { outline: 2px solid var(--fg-interactive); outline-offset: -2px; }
+.v12 .model-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11px; background: rgba(13, 148, 136, .1); color: #0f766e; border: 1px dashed #0d9488; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.dark .v12 .model-chip { color: #5eead4; }
+.v12 .live-chip { display: inline-block; padding: 0 6px; border-radius: 999px; font-size: 10px; font-weight: 600; background: #16a34a; color: #fff; }
+.v12 .fld-inline { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--fg-muted); }
+.v12 .fld-inline .inp { max-width: 300px; }
+.v12 .mm-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.v12 .mm-bar .sp, .v12 .mm-tbar .sp { flex: 1; }
+.v12 .mm-grid { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 10px; }
+.v12 .mm-grid.with-insp { grid-template-columns: 270px minmax(0, 1fr) 340px; }
+.v12 .mm-side { padding: 8px 10px; max-height: 640px; overflow: auto; font-size: 12px; }
+.v12 .mm-h { display: block; margin: 10px 0 4px; font-size: 12px; font-weight: 600; color: var(--fg-base); }
+.v12 .mm-lay { display: flex; align-items: center; gap: 4px; }
+.v12 .mm-lay label { display: flex; align-items: center; gap: 6px; flex: 1; padding: 2px 0; cursor: pointer; }
+.v12 .mm-lay label small { margin-left: auto; color: var(--fg-muted); font-variant-numeric: tabular-nums; }
+.v12 .mm-lay.empty { opacity: .5; }
+.v12 .mm-lbl { font-size: 10px; padding: 0 5px; border: 1px solid var(--border-base); border-radius: 4px; background: none; color: var(--fg-muted); cursor: pointer; }
+.v12 .mm-lbl.on { background: var(--fg-interactive); color: #fff; border-color: var(--fg-interactive); }
+.v12 .mm-op { display: flex; align-items: center; gap: 6px; color: var(--fg-muted); margin-top: 2px; }
+.v12 .mm-op input { flex: 1; }
+.v12 .mm-chk { display: flex; align-items: center; gap: 6px; margin: 6px 0; font-size: 12px; }
+.v12 .mm-legend { margin: 6px 0; }
+.v12 .mm-leg-row { display: flex; align-items: center; gap: 6px; margin: 2px 0; font-size: 12px; }
+.v12 .mm-leg-row i { width: 22px; height: 10px; border-radius: 2px; flex: none; }
+.v12 .mm-leg-row input { width: 64px; padding: 1px 4px; font-size: 12px; }
+.v12 .mm-leg-row small { color: var(--fg-muted); }
+.v12 .mm-hits { list-style: none; padding: 0; margin: 6px 0; max-height: 220px; overflow: auto; }
+.v12 .mm-hits button { background: none; border: 0; text-align: left; width: 100%; padding: 3px 4px; cursor: pointer; color: var(--fg-interactive); font-size: 12px; }
+.v12 .mm-hits button:hover { background: var(--bg-subtle-hover); }
+.v12 .mm-query { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.v12 .mm-tools { display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
+.v12 .mm-tools .fpill { text-align: left; }
+.v12 .mm-off { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.v12 .mm-mapwrap { position: relative; min-height: 640px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border-base); }
+.v12 .mm-map { position: absolute; inset: 0; }
+.v12 .mm-drag { position: absolute; z-index: 4; border: 2px dashed #f59e0b; background: rgba(245, 158, 11, .12); pointer-events: none; }
+.v12 .mm-note { position: absolute; left: 8px; right: 60px; top: 52px; z-index: 3; margin: 0; font-size: 12px; }
+.v12 .mm-time { position: absolute; left: 8px; right: 8px; bottom: 30px; z-index: 3; display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 10px; background: var(--bg-base); border: 1px solid var(--border-base); box-shadow: 0 2px 8px rgba(0,0,0,.12); flex-wrap: wrap; }
+.v12 .mm-time input[type=range] { flex: 1; min-width: 120px; }
+.v12 .mm-time .btn { padding: 2px 8px; min-width: 30px; }
+.v12 .mm-clock { font-variant-numeric: tabular-nums; min-width: 92px; }
+.v12 .mm-tlabel { flex-basis: 100%; }
+@media (min-width: 1200px) { .v12 .mm-tlabel { flex-basis: auto; } }
+.v12 .mm-insp { padding: 0; max-height: 640px; display: flex; flex-direction: column; font-size: 12px; }
+.v12 .mm-insp-h { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 10px 12px 6px; }
+.v12 .mm-insp-h b { font-size: 14px; font-weight: 600; }
+.v12 .mm-insp .gis-tabs { padding: 0 8px; margin-bottom: 0; }
+.v12 .mm-insp-b { padding: 6px 12px 12px; overflow: auto; }
+.v12 .mm-dl { margin: 0; }
+.v12 .mm-dl > div { display: grid; grid-template-columns: 46% 1fr; gap: 6px; padding: 3px 0; border-bottom: 1px dashed var(--border-base); }
+.v12 .mm-dl dt { color: var(--fg-muted); }
+.v12 .mm-dl dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.v12 .mm-dl dd small { color: var(--fg-muted); }
+.v12 .mm-links { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.v12 .mm-pump { margin: 8px 0 0; }
+.v12 .mm-tables { margin-top: 10px; padding: 8px 10px; }
+.v12 .mm-tbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.v12 .mm-tbar .gis-tabs { flex: 1 1 100%; }
+.v12 .mm-tnote { margin: 6px 0; }
+.v12 .mm-t th.num, .v12 .mm-t td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.v12 .mm-t tr.sel td, .v12 .t tr.sel td { background: rgba(245, 158, 11, .14); }
+.v12 .th-sort { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: inherit; display: inline-flex; gap: 4px; align-items: baseline; }
+.v12 .th-sort .vk { font-size: 10px; }
+.v12 .mm-chooser { position: absolute; right: 0; top: 30px; z-index: 20; background: var(--bg-base); border: 1px solid var(--border-base); border-radius: 8px; padding: 8px 10px; box-shadow: 0 6px 18px rgba(0,0,0,.15); display: flex; flex-direction: column; gap: 3px; min-width: 220px; max-height: 320px; overflow: auto; font-size: 12px; }
+.v12 .mm-pager { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 6px; }
+.v12 .mm-panels { margin-top: 10px; }
+.v12 .mm-panels .gis-tabs button { flex: none; padding: 4px 12px; }
+.v12 .code { font: 11px var(--font-mono, monospace); white-space: pre-wrap; background: var(--bg-subtle); padding: 6px 8px; border-radius: 6px; margin: 2px 0; }
+.v12 .tbl-wrap { overflow-x: auto; }
+@media (max-width: 1100px) {
+  .v12 .hyd-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .v12 .mm-grid, .v12 .mm-grid.with-insp { grid-template-columns: minmax(0, 1fr); }
+  .v12 .mm-side { max-height: none; }
+  .v12 .mm-mapwrap { min-height: 480px; }
+  .v12 .mm-insp { max-height: none; }
+}
+@media (max-width: 600px) { .v12 .hyd-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } .v12 .mm-mapwrap { min-height: 380px; } }
+@media print { .v12 .mm-side, .v12 .mm-time, .v12 .hyd-tabs, .v12 .mm-bar { display: none !important; } }
+/* Simulations */
+.v12 .sim-tanks { grid-column: 1 / -1; border: 1px solid var(--border-base); border-radius: 8px; padding: 6px 10px; display: flex; flex-direction: column; gap: 2px; }
+.v12 .sim-tanks legend { font-size: 12px; color: var(--fg-muted); padding: 0 4px; }
+.v12 .sim-tanks .mm-chk { margin: 2px 0; display: flex; flex-direction: row; align-items: center; justify-content: flex-start; text-align: left; }
+.v12 .sim-prog { display: block; width: 110px; height: 6px; margin-top: 3px; }
+.v12 .sim-timebar { position: relative; margin: 10px 0; }
+.v12 .sim-timebar .mm-time { position: static; box-shadow: none; }
+.v12 .sim-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin: 8px 0; }
+.v12 .sim-kpi { border: 1px solid var(--border-base); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.v12 .sim-kpi .k { color: var(--fg-muted); font-size: 11px; }
+.v12 .sim-kpi b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.v12 .sim-kpi.warn { border-color: #f59e0b; background: rgba(245, 158, 11, .08); }
+.v12 .sim-series .fpill { display: inline-flex; gap: 4px; align-items: center; font-size: 12px; }
+.v12 .sim-adv ul { margin: 4px 0 6px 18px; font-size: 13px; }
+.v12 .sim-adv li { margin: 4px 0; }
+.v12 .sim-adv i { color: var(--fg-subtle); }
+.v12 .sim-warn summary { cursor: pointer; font-size: 12px; font-weight: 600; margin-top: 8px; }
+.v12 .dmap svg { background: var(--bg-subtle); border-radius: 8px; }
+@media print { body.wms-print-sim .v12 > *:not(.sim-res) { display: none; } .v12 .sim-printing .btn, .v12 .sim-printing button { display: none !important; } }

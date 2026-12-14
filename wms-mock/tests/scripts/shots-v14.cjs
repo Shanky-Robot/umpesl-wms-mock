@@ -1,0 +1,25 @@
+// BA prompt v1.4 §8.4: screenshots of the Hydraulic model workspace into docs/v14/screenshots/ (1440 × 900; 768 and 390 for responsive).
+//   BASE=http://localhost:5199 node tests/scripts/shots-v14.cjs
+const fs = require('fs'), path = require('path'); const L = require('./v13-lib.cjs')
+const OUT = path.join(__dirname, '..', '..', 'docs/v14/screenshots'); fs.mkdirSync(OUT, { recursive: true })
+const snap = (p, name) => p.screenshot({ path: path.join(OUT, name + '.jpg'), type: 'jpeg', quality: 72 })
+const mapReady = p => p.waitForFunction(() => document.querySelector('.mm-map')?.__map?.loaded?.(), null, { timeout: 20000 }).catch(() => {})
+;(async () => {
+  const { b, p } = await L.open(1440, 900, 'DE')
+  for (const t of ['jhansi', 'bareilly', 'lakhimpur', 'farrukhabad', 'etawah']) { await L.go(p, `/hydraulic-model?town=${t}`, 500); await mapReady(p); await p.waitForTimeout(1500); await snap(p, `G-model-map-${t}`) }
+  await L.go(p, '/hydraulic-model?town=jhansi&el=PMP-2', 500); await mapReady(p); await p.waitForTimeout(1500); await snap(p, 'G-inspector-pump-curve')
+  await L.go(p, '/hydraulic-model?town=jhansi', 500); await mapReady(p); await p.click('[data-testid="mm-tables"]'); await p.waitForTimeout(800); await snap(p, 'G-tables')
+  await L.go(p, '/hydraulic-model?town=jhansi&run=R-JHS-0412', 500); await mapReady(p); await p.waitForTimeout(6000); await p.click('[data-testid="mm-panel-style"]').catch(() => {}); await p.waitForTimeout(500); await snap(p, 'G-run-on-map')
+  await L.go(p, '/hydraulic-model/elements?town=lakhimpur', 3000); await snap(p, 'G-elements')
+  await L.go(p, '/gis/web-m4-11?town=jhansi', 2500); await snap(p, 'G-run-setup')
+  await L.go(p, '/hydraulic-model/runs?town=jhansi', 2500); await p.locator('[data-testid="sim-runs"] tbody tr').first().click().catch(() => {}); await p.waitForTimeout(5000); await snap(p, 'G-run-results')
+  await L.go(p, '/gis/web-m4-08?town=lakhimpur', 4000); await p.locator('[data-testid="version-compare"]').scrollIntoViewIfNeeded(); await snap(p, 'G-version-compare')
+  await L.go(p, '/gis/web-m4-08?town=etawah', 4000); await p.locator('[data-testid="etawah-note"]').scrollIntoViewIfNeeded().catch(() => {}); await snap(p, 'G-etawah-note')
+  await L.go(p, '/gis/web-m4-08?town=lakhimpur&panel=upload', 2500); await p.click('[data-testid="sample-lakhimpur"]'); await p.waitForTimeout(5000); await p.locator('[data-testid="upload-check"]').scrollIntoViewIfNeeded(); await snap(p, 'G-upload-check')
+  await L.go(p, '/gis/web-m4-07?town=jhansi', 2500); await snap(p, 'G-validation')
+  await L.go(p, '/gis/web-m4-13?town=jhansi', 3500); await snap(p, 'G-recommendations')
+  await L.go(p, '/gis?town=jhansi', 4000); await snap(p, 'G-gis-streets')
+  await p.setViewportSize({ width: 768, height: 1024 }); await L.go(p, '/hydraulic-model?town=jhansi', 500); await mapReady(p); await p.waitForTimeout(1200); await snap(p, 'G-768-model-map')
+  await p.setViewportSize({ width: 390, height: 844 }); await L.go(p, '/hydraulic-model?town=jhansi', 500); await mapReady(p); await p.waitForTimeout(1200); await snap(p, 'G-390-model-map')
+  console.log('shots-v14:', fs.readdirSync(OUT).length, 'files'); await b.close()
+})()

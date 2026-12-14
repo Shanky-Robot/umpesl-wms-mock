@@ -19,7 +19,7 @@ function findScreenByLabel(label: string, s: Screen): Screen | undefined {
 const GOVERNED = /(rule|threshold|tariff|role|escalation|session|policy|approval|sla|template|lookup|toggle|config)/i
 
 export function csvFromTable(t: HTMLTableElement): string {
-  return [...t.querySelectorAll('tr')].map(tr => [...tr.querySelectorAll('th,td:not(.dt-more)')].map(td => '"' + (td.textContent || '').trim().replace(/"/g, '""') + '"').join(',')).join('\n')
+  return [...t.querySelectorAll('tr')].map(tr => [...tr.querySelectorAll('th,td')].map(td => '"' + (td.textContent || '').trim().replace(/"/g, '""') + '"').join(',')).join('\n')
 }
 export function download(name: string, text: string, type = 'text/csv') {
   try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 500); return true } catch { return false }

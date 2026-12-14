@@ -56,3 +56,22 @@ pnpm build        # static build in wms-mock/dist (or: pnpm build:mock)
 - The delivered **Jhansi network** (pipes, valves, tanks, DMA boundaries, consumers) via its decoder, converted to GeoJSON at build time (step 5).
 - MapLibre map patterns: offline-first basemap tiers ("no basemap" is a first-class choice), layer legend, feature panel, trace highlighting, run playback.
 - epanet-js is **not** run; EPS results are precomputed JSON (brief rule).
+
+## v1.2 additions (BA prompt v1.2, 13-12-2026)
+
+Inspection before building (§0.1): the mock is the Vite 6 + React 18.3 + TypeScript app above, with `@medusajs/ui` 4.2.14, Tailwind 3, react-router-dom 6 (BrowserRouter, HashRouter on `file://`, MemoryRouter in a sandboxed iframe), an MSW mock API (or an in-page fetch patch where a service worker cannot run), MapLibre GL 5, ECharts 6, `@xyflow/react`, and `epanet-js` and `vite-plugin-singlefile` as dev dependencies. The screen registry is `mock/screens.json` (271 v1.2 screens), plus `mock/screens-added.json` and `mock/screens-overrides.json`. `REACT_SCREENS` in `src/wms/modules/registry.ts` maps screen IDs to React pages; the rest render v1.2 content through the generic interaction layer.
+
+No new runtime dependency was added. Everything below uses packages that were already installed.
+
+| Area | Where | Notes |
+|---|---|---|
+| Gap audit | `scripts/gap-audit.ts` (`npm run gap-audit`), `scripts/prompt-v12-items.json`, `mock/req-screen-map.json` | Parses PRD/SRS text from `inputs/`. Writes `docs/GAP_REPORT.md`, `docs/gap.csv` (first run also `docs/gap-before.csv`) and `src/wms/dev/coverage.json`. |
+| Twin data | `scripts/make-twin-data.mjs` → `src/wms/modules/dtw/data/twin.json` | epanet-js at build time: Jhansi v3 and v2, 48 h EPS from 08-12-2026 06:00 IST, 15-min steps. Lazy-loaded. |
+| Hydraulic model (HYD) | `src/wms/modules/hyd/Hyd.tsx`, `mock/hyd.ts` | Model versions, simulation runs (queued → running → done), calibration through maker-checker, settings. |
+| Digital Twin (DTW) | `src/wms/modules/dtw/{Dtw,TwinMap,twin}.tsx/ts`, `mock/v12.ts` | Shared MapLibre map, same Blob-worker set-up as GisMap, no network basemap. Demo state is in `db.records.v12`. |
+| Graphs | `src/wms/modules/graphs/*` | ECharts core with the SVG renderer. `TagChart` handles presets, aggregation, gaps, bands, multi-axis and CSV/Excel export. Also: three graphs and overlay, pump curves, datasheet library, tag drawer. |
+| Batch E pages | `src/wms/modules/v12/*` | Static v1.2 screens made interactive; ADD-07 pump schedule. |
+| Responsive | `src/wms/v12.css` | Breakpoints 1280 / 1024 / 768 / 420. Viewport preview in Demo controls (iframe). |
+| Dev pages | `/__coverage` (`CoveragePage.tsx`), `/__checks` (v1.2 section), `/__demo` (`V12Controls.tsx`) | |
+| Tests | `tests/scripts/smoke-v12.cjs` (`npm run smoke`), `tests/scripts/checks-v12.cjs`, `tests/scripts/ba.cjs` | Run against the dev server on port 5199. Playwright 1.63 with the cached Chromium. |
+| Single file | `npm run build` → `dist/` + `dist-file/index.html` → `dist/UMPESL_WMS_Mock_v1.2.html` | `scripts/copy-single-file.mjs`. |

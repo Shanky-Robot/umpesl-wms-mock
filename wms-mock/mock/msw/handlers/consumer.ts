@@ -24,7 +24,7 @@ const owns = (c: Login, no: string | null) => !!no && c.connections.includes(no)
 const nodeName = (id: string) => org().find(n => n.id === id)?.name || id
 const code = (id: string) => org().find(n => n.id === id)?.code || id
 /** Mock assumption (OP-51): supply timings per DMA; the SRS names the screen but no data source. */
-export const SUPPLY: Record<string, { morning: string; evening: string }> = { default: { morning: '05:30–08:00', evening: '17:30–19:30' }, dma_jhs_05: { morning: '06:00–08:30', evening: '18:00–20:00' }, dma_jhs_02: { morning: '05:00–07:30', evening: '17:00–19:00' } }
+export const SUPPLY: Record<string, { morning: string; evening: string }> = { default: { morning: '05:30–08:00', evening: '17:30–19:30' }, dma_jhs_02: { morning: '06:00–08:30', evening: '18:00–20:00' } }
 const supplyFor = (dma: string) => SUPPLY[dma] || SUPPLY.default
 const outageStatus = (o: { from: string; to: string }) => now() < Date.parse(o.from) ? 'scheduled' : now() <= Date.parse(o.to) ? 'live' : 'ended'
 const outagesFor = (ulb: string, dma?: string) => acw().outages.filter(o => o.published && o.ulb_id === ulb && (!dma || o.area_id.startsWith(dma) || dma.startsWith(o.area_id)) && outageStatus(o) !== 'ended')

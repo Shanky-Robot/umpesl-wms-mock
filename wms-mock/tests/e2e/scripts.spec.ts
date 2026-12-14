@@ -1,7 +1,7 @@
 // Runs each check script in tests/scripts (one browser per script, mock data reset at start) and fails on any FAIL line.
 import { test, expect } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
-const SCRIPTS = ['crawl', 'step2', 'step3', 'step4', 'step5', 'step6', 'decisions', 'step7', 'step7b', 'step7c', 'step8', 'ba']
+const SCRIPTS = ['crawl', 'step2', 'step3', 'step4', 'step5', 'step6', 'decisions', 'step7', 'step7b', 'step7c', 'step8']
 for (const s of SCRIPTS) {
   test(`check script ${s}`, async () => {
     let out = ''

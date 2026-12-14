@@ -33,7 +33,7 @@ export function Approvals({ screen }: { screen: Screen }) {
       pills={[{ label: 'Waiting for me', active: tab === 'me', onClick: () => setTab('me') }, { label: 'Mine', active: tab === 'mine', onClick: () => setTab('mine') }, { label: 'Stale or expired', active: tab === 'stale', onClick: () => setTab('stale') }, { label: 'All', active: tab === 'all', onClick: () => setTab('all') }]}
       columns={[{ key: 'title', label: 'Request' }, { key: 'type', label: 'Type', text: a => a.type_label || a.kind, render: a => a.type_label || a.kind[0].toUpperCase() + a.kind.slice(1).replace(/_/g, ' ') },
         { key: 'maker', label: 'Maker', text: a => a.maker_name, render: a => a.maker_id === user?.id ? 'You' : a.maker_name }, { key: 'created_at', label: 'Submitted', render: a => short(a.created_at) },
-        { key: 'expires', label: 'Expires', render: a => a.expires_at ? short(a.expires_at) : '—' }, { key: 'status', label: 'State', text: state, render: a => <Status v={state(a)} /> }]}
+        { key: 'expires', label: 'Expires', render: a => a.expires_at ? <>{short(a.expires_at)}{a.expiry_set_by ? <span className="subtle" title={`Custom expiry · ${a.expiry_set_by}`}> · custom</span> : null}</> : '—' }, { key: 'status', label: 'State', text: state, render: a => <Status v={state(a)} /> }]}
       rows={rows} empty={tab === 'me' ? 'Nothing is waiting for you.' : 'No requests.'} />}
     <Drawer open={!!sel} onOpenChange={o => !o && setSel(null)}>
       <Drawer.Content>

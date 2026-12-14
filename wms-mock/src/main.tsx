@@ -6,13 +6,22 @@ import './styles.css'
 import './wms/spec/generated/kit.css'
 import './wms/wms.css'
 import './wms/ba.css'
+import './wms/v12.css'
+import './wms/v13.css'
+import './wms/v14.css'
+// v1.5: Figma token layer and self-hosted Plus Jakarta Sans (OFL-1.1), loaded last so it wins.
+import '@fontsource/plus-jakarta-sans/latin-400.css'
+import '@fontsource/plus-jakarta-sans/latin-500.css'
+import '@fontsource/plus-jakarta-sans/latin-600.css'
+import '@fontsource/plus-jakarta-sans/latin-700.css'
+import './wms/theme/tokens.css'
 import App from './App'
 import { screenFor } from './wms/spec/registry'
 import { startMocks } from '@mock/msw/start'
 
 // Router: history API in normal tabs; hash URLs when opened from file://; memory when history is blocked (sandboxed iframe).
 function isAppPath(p: string) {
-  return p === '/' || /^\/(login|auth|m|portal|print|__screens|__flows|__demo|__checks|__coverage)(\/|$)/.test(p) || !!screenFor(p, '')
+  return p === '/' || /^\/(login|auth|inbox|m|portal|print|__screens|__flows|__demo|__checks|__coverage|__ui)(\/|$)/.test(p) || !!screenFor(p, '')
 }
 function pickRouter() {
   if (location.protocol === 'file:') return HashRouter

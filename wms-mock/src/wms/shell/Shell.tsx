@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { DropdownMenu, Drawer, Badge, Button, Tooltip, toast, Popover, Text } from '@medusajs/ui'
-import { M2DATA, NAV_ROUTE, screenFor, SCREENS } from '../spec/registry'
+import { M2DATA, NAV_ROUTE, screenFor, SCREENS, V13_GROUP_CODE } from '../spec/registry'
 import { KitIcon } from './icons'
 import { useSession } from '../auth/session'
-import { useUi, ui, VIEWPORTS } from '../lib/ui-state'
+import { useUi, ui } from '../lib/ui-state'
 import { EXP_KEYS, NRW_KEYS, PHASE2_ITEMS, M2_NAV } from '@mock/access'
 import { ScopePicker } from './ScopePicker'
 import { SearchPalette } from './SearchPalette'
@@ -12,13 +12,18 @@ import { api } from '../lib/api'
 import { fmtDateTime } from '../lib/format'
 import { getDB } from '@mock/db'
 import { IdleWarning } from './IdleWarning'
-import { TagDrawerHost } from '../modules/inst/Pages'
 import { projects, projectById, saReadOnly, expFeaturesOn } from '@mock/projects'
 import { onDB as getDBListen, now } from '@mock/db'
 import { ScopeLogo, PlatformLogo } from '../brand/Logo'
 import { NotesPanel } from './NotesPanel'
+import { TagDrawer } from '../modules/graphs/InstrumentGraphs'
+// Module codes shown in the menu (prompt v1.2 §9.2: GIS, HYD and DTW replace GHM; Proposed).
+const MOD_CODE: Record<string, string> = { map: 'GIS', hyd: 'HYD', uploads: 'GIS', layers: 'GIS', hydmodels: 'HYD', simdefaults: 'HYD', calset: 'HYD', twinset: 'DTW' }
+const GROUP_CODE: Record<string, string> = { 'Digital Twin': 'DTW', GIS: 'GIS', 'Hydraulic model': 'HYD' }
 import { DataLiveBanner } from './DataLiveBanner'
+import { AdminAdd } from './AdminAdd'
 import { relabel, relabelPairs } from '../lib/levels'
+import { Icon, type IconName } from '../ui/Icon'
 
 const PARENT: Record<string, string> = { site: 'live', plant: 'live', 'site-detail': 'sites', builder: 'diagrams', dwg: 'diagrams' }
 
@@ -29,17 +34,36 @@ export function useActiveNav() {
   const loc = useLocation()
   return useMemo(() => {
     const s = screenFor(loc.pathname, loc.search)
+    if (!s && loc.pathname === '/inbox') return { key: 'inbox', settings: false, screen: undefined }
     if (!s) return { key: '', settings: loc.pathname.startsWith('/settings'), screen: undefined }
-    const key = s.m2page ? (PARENT[s.m2page] || s.m2page) : s.nav
+    let key = s.m2page ? (PARENT[s.m2page] || s.m2page) : s.nav
+    // One screen, two menu places (prompt v1.2 §9.3): the .inp tab of uploads and the calibration tab of model settings.
+    if (s.id === 'WEB-M4-05' && /tab=inp/.test(loc.search)) key = 'hydmodels'
+    if (s.id === 'ADD-06' && /tab=cal/.test(loc.search)) key = 'calset'
+    if (loc.pathname === '/inbox') key = 'inbox'
+    // v1.3 (D-49): a page that is itself a menu item lights that item, not the parent it opens from (e.g. Meter health under Meters).
+    const here = loc.pathname + loc.search; const own = Object.entries(NAV_ROUTE).find(([k, r]) => r === here && k !== key) || (!loc.search ? Object.entries(NAV_ROUTE).find(([k, r]) => r === loc.pathname && k !== key && !NAV_ROUTE[key]?.startsWith(loc.pathname + '?')) : undefined)
+    if (own && NAV_ROUTE[key] !== here) key = own[0]
     return { key, settings: s.side === 'settings', screen: s }
   }, [loc.pathname, loc.search])
 }
 
+/** v1.5: Figma group icons (Material Symbols); the v1.3 grouping and names stay (D-83). */
+function groupIcon(g: string): IconName {
+  const n = g.replace(/^\d+ · /, '').toLowerCase()
+  return /general/.test(n) ? 'tune' : /project/.test(n) ? 'folder_open' : /access/.test(n) ? 'shield_person' : /notif/.test(n) ? 'notifications' : /scada/.test(n) ? 'schema' : /gis|model|map/.test(n) ? 'map'
+    : /bill|meter/.test(n) ? 'receipt_long' : /consumer/.test(n) ? 'group' : /operation/.test(n) ? 'engineering' : /monitor|log/.test(n) ? 'monitoring' : /citizen|portal/.test(n) ? 'public' : /data/.test(n) ? 'database' : 'settings'
+}
 function Sidebar() {
   const { user, perms, scope } = useSession()
   const nav = useNavigate()
   const { key, settings } = useActiveNav()
-  const [open, setOpen] = useState<Record<string, boolean>>({})
+  // v1.3 §2: the sidebar remembers which groups are open (per menu side) and keeps the active item in view.
+  const memKey = 'wms-mock-sb-open:' + (settings ? 'set' : 'main')
+  const [open, setOpenRaw] = useState<Record<string, boolean>>(() => { try { return JSON.parse(localStorage.getItem(memKey) || '{}') } catch { return {} } })
+  useEffect(() => { try { setOpenRaw(JSON.parse(localStorage.getItem(memKey) || '{}')) } catch { setOpenRaw({}) } }, [memKey])
+  const setOpen = (o: Record<string, boolean>) => { setOpenRaw(o); try { localStorage.setItem(memKey, JSON.stringify(o)) } catch { /* private mode */ } }
+  useEffect(() => { const t = setTimeout(() => document.querySelector('.sb .sb-it.on')?.scrollIntoView({ block: 'nearest' }), 50); return () => clearTimeout(t) }, [key])
   const expOn = expFeaturesOn(scope.ulb || 'prj_ump')
   const groups: [string, [string, string, string?, number?][]][] = settings ? M2DATA.NAVSET : M2DATA.NAVMAIN
   const lvl = (k: string) => perms?.menus[k] || '-'
@@ -52,10 +76,12 @@ function Sidebar() {
     const go = () => { if (isExp && !expOn) { toast.info('EXP features are off for this project', { description: 'Phase 1 Expansion (milestone 6) is switched on project-wide by a feature flag (CA-07). Turn it on in Demo controls.' }); return } nav(NAV_ROUTE[id] || '/') }
     return (
       <div key={id} role="link" tabIndex={0} className={'sb-it ' + (key === id ? 'on' : '')} onClick={go} onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && go()} data-menu={id}>
-        {icon && <KitIcon name={icon} />}{label}{isExp && <span className="exptag">EXP</span>}{lvl(id) === 'V' && <span className="sr-only">(view only)</span>}
+        {icon && <KitIcon name={icon} />}{label}{id === 'inbox' && <InboxCount />}{MOD_CODE[id] && <span className="mcode" title="Module code (prompt v1.2 §9, Proposed)">{MOD_CODE[id]}</span>}{isExp && <span className="exptag">EXP</span>}{lvl(id) === 'V' && <span className="sr-only">(view only)</span>}
       </div>)
   }
-  const visibleGroups = groups.map(([g, items]) => [g, items, items.map(item).filter(Boolean)] as const).filter(([, , els]) => els.length)
+  const [q, setQ] = useState('')
+  const hit = (label: string, g: string) => !settings || !q.trim() || label.toLowerCase().includes(q.trim().toLowerCase()) || g.toLowerCase().includes(q.trim().toLowerCase())
+  const visibleGroups = groups.map(([g, items]) => [g, items, items.filter(x => hit(x[1], g)).map(item).filter(Boolean)] as const).filter(([, , els]) => els.length)
   const userBlock = (
     <DropdownMenu>
       <DropdownMenu.Trigger asChild><button className="sb-user" style={{ width: '100%', background: 'none', border: 0, borderTop: '1px solid var(--border-base)', textAlign: 'left', cursor: 'pointer', color: 'inherit' }} data-testid="user-menu"><span className="u">{user?.name[0]}</span><b>{user?.name}</b><KitIcon name="EllipsisHorizontal" /></button></DropdownMenu.Trigger>
@@ -63,10 +89,12 @@ function Sidebar() {
     </DropdownMenu>)
   if (settings) return (
     <aside className="sb" aria-label="Settings menu">
-      <div className="sb-back" role="link" tabIndex={0} onClick={() => nav(NAV_ROUTE.dash)} onKeyDown={e => e.key === 'Enter' && nav(NAV_ROUTE.dash)}><KitIcon name="ArrowLeft" />Settings</div>
+      <div className="sb-back" role="link" tabIndex={0} onClick={() => nav(NAV_ROUTE.dash)} onKeyDown={e => e.key === 'Enter' && nav(NAV_ROUTE.dash)}><Icon name="arrow_back" size={18} />Settings</div>
+      <div className="sb-find"><Icon name="search" size={16} /><input aria-label="Search settings" placeholder="Search settings" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Escape' && setQ('')} /></div>
       <div style={{ overflowY: 'auto', flex: 1 }}>
-        {visibleGroups.map(([g, items, els]) => { const has = items.some(x => x[0] === key); const isOpen = open[g] ?? has; return (
-          <div className="sb-sec" key={g}><div className="sb-grp col" role="button" tabIndex={0} aria-expanded={isOpen} onClick={() => setOpen({ ...open, [g]: !isOpen })} onKeyDown={e => e.key === 'Enter' && setOpen({ ...open, [g]: !isOpen })}>{g}<span className="gi">{isOpen ? '—' : '+'}</span></div>{isOpen && els}</div>) })}
+        {visibleGroups.map(([g, items, els]) => { const has = items.some(x => x[0] === key); const isOpen = q.trim() ? true : open[g] ?? has; return (
+          <div className="sb-sec" key={g}><div className="sb-grp col" title={V13_GROUP_CODE[g] ? `Module code ${V13_GROUP_CODE[g]}` : undefined} role="button" tabIndex={0} aria-expanded={isOpen} onClick={() => setOpen({ ...open, [g]: !isOpen })} onKeyDown={e => e.key === 'Enter' && setOpen({ ...open, [g]: !isOpen })}><Icon name={groupIcon(g)} size={18} className="gic" />{g}{GROUP_CODE[g] && <span className="mcode">{GROUP_CODE[g]}</span>}<span className="gi" aria-hidden><Icon name={isOpen ? 'keyboard_arrow_down' : 'chevron_right'} size={16} /></span></div>{isOpen && <div className="sb-kids">{els}</div>}</div>) })}
+        {!visibleGroups.length && <p className="sb-none">No settings match “{q}”.</p>}
       </div>
       {userBlock}
     </aside>)
@@ -75,10 +103,10 @@ function Sidebar() {
     <aside className="sb" aria-label="Main menu">
       <div className="sb-brand"><PlatformLogo h={40} /><span className="bdg b-orange" title="Demo build: mock data only">Demo build</span></div>
       <ProjectSwitcher />
-      <div className="sb-sec"><div className={'sb-it ' + (key === 'inbox' ? 'on' : '')} role="link" tabIndex={0} onClick={() => nav('/inbox')}><KitIcon name="InboxSolid" />Inbox<InboxCount /></div></div>
       <div style={{ overflowY: 'auto', flex: 1 }}>
         {visibleGroups.map(([g, items, els], k) => { const has = items.some(x => x[0] === key); const isOpen = open[g] ?? (has || (!anyActive && k < 3)); return (
-          <div className="sb-sec" key={g}><div className="sb-grp col" role="button" tabIndex={0} aria-expanded={isOpen} onClick={() => setOpen({ ...open, [g]: !isOpen })} onKeyDown={e => e.key === 'Enter' && setOpen({ ...open, [g]: !isOpen })}>{g}<span className="gi">{isOpen ? '—' : '+'}</span></div>{isOpen && els}</div>) })}
+          <div className="sb-sec" key={g}><div className="sb-grp col" title={V13_GROUP_CODE[g] ? `Module code ${V13_GROUP_CODE[g]}` : undefined} role="button" tabIndex={0} aria-expanded={isOpen} onClick={() => setOpen({ ...open, [g]: !isOpen })} onKeyDown={e => e.key === 'Enter' && setOpen({ ...open, [g]: !isOpen })}><Icon name={groupIcon(g)} size={18} className="gic" />{g}{GROUP_CODE[g] && <span className="mcode">{GROUP_CODE[g]}</span>}<span className="gi" aria-hidden><Icon name={isOpen ? 'keyboard_arrow_down' : 'chevron_right'} size={16} /></span></div>{isOpen && <div className="sb-kids">{els}</div>}</div>) })}
+        {!visibleGroups.length && <p className="sb-none">No settings match “{q}”.</p>}
       </div>
       {perms && Object.keys(perms.menus).some(k => ['cfg', 'users', 'sources', 'audit', 'esc', 'log', 'uploads'].includes(k) && perms.menus[k] !== '-') &&
         <div className="sb-sec" style={{ border: 0, borderTop: '1px solid var(--border-base)' }}><div className="sb-it" role="link" tabIndex={0} onClick={() => nav(firstSettings(perms.menus))}><KitIcon name="CogSixTooth" />Settings</div></div>}
@@ -159,21 +187,29 @@ function Topbar() {
   const [notes, setNotes] = useState<any[]>([])
   const [unread, setUnread] = useState(0)
   const nav = useNavigate(); const u = useUi()
-  const [nk, setNk] = useState('all'); const [scopeSheet, setScopeSheet] = useState(false)
+  const [nk, setNk] = useState('all')
   const load = () => api('/admin/wms/notifications').then(r => { setNotes(r.data); setUnread(r.unread) }).catch(() => {})
   useEffect(() => { load() }, [])
   return (
     <div className="tb" role="banner">
-      <button className="tg tb-ham" aria-label="Menu" data-testid="menu-toggle" style={{ background: 'none', border: 0, cursor: 'pointer' }} onClick={() => ((document.querySelector('.v12') as HTMLElement)?.clientWidth || innerWidth) < 1024 ? window.dispatchEvent(new Event('wms:sb')) : ui.set({ sidebar: !u.sidebar })}><KitIcon name="SidebarLeft" /></button>
-      <div className="scope-inline"><ScopePicker /></div>
-      <button className="btn btn-secondary scope-btn" onClick={() => setScopeSheet(true)} data-testid="scope-btn">Scope</button>
-      <Drawer open={scopeSheet} onOpenChange={setScopeSheet}><Drawer.Content className="scope-sheet"><Drawer.Header><Drawer.Title>Scope</Drawer.Title></Drawer.Header><Drawer.Body className="scope-sheet-b"><ScopePicker /></Drawer.Body><Drawer.Footer><Button onClick={() => setScopeSheet(false)}>Done</Button></Drawer.Footer></Drawer.Content></Drawer>
+      <button className="tg" aria-label="Toggle sidebar" style={{ background: 'none', border: 0, cursor: 'pointer' }} onClick={() => ui.set({ sidebar: !u.sidebar })}><KitIcon name="SidebarLeft" /></button>
+      <ScopePicker />
       <span className="sp" />
       <SearchPalette />
       <button className={'tg np-toggle' + (u.notes ? ' on' : '')} aria-pressed={u.notes} aria-label="Screen notes" title="Screen notes: ID, phase, roles, requirements, disagreements" onClick={() => ui.set({ notes: !u.notes })} data-testid="notes-toggle">Notes</button>
       <Popover>
         <Popover.Trigger asChild><button aria-label="Help" className="tg" style={{ background: 'none', border: 0, cursor: 'pointer', fontSize: 14 }}>?</button></Popover.Trigger>
-        <Popover.Content className="w-[300px] p-3"><Text size="small" weight="plus">Help</Text><Text size="small" className="text-ui-fg-subtle mt-1">This is a clickable mock with demo data (Jhansi, 08–09 Dec 2026). Every screen carries its v1.2 screen ID; turn on “Show screen IDs” in the user menu. Guided tours are under Flows.</Text><div className="mt-2 flex gap-2"><Button size="small" variant="secondary" onClick={() => nav('/__flows')}>Flows and tours</Button><Button size="small" variant="secondary" onClick={() => nav('/__screens')}>Screen index</Button></div></Popover.Content>
+        <Popover.Content className="w-[340px] p-3"><Text size="small" weight="plus">Help</Text><Text size="small" className="text-ui-fg-subtle mt-1">This is a clickable mock with demo data (Jhansi, 08–09 Dec 2026). Every screen carries its v1.2 screen ID; turn on “Show screen IDs” in the user menu. Guided tours are under Flows.</Text>
+          {/* One place that explains every badge used in the mock (UI-33). */}
+          <div className="mt-2" aria-label="Badges"><Text size="small" weight="plus">Badges</Text>
+            <dl className="badge-legend">
+              <dt><span className="exptag">EXP</span></dt><dd>Phase 1 Expansion (milestone 6); switched on per project by a feature flag (CA-07).</dd>
+              <dt><span className="exptag" style={{ background: 'var(--bg-component)', color: 'var(--fg-muted)', borderColor: 'var(--border-base)' }}>Ph 2</span> / Not in Phase 1</dt><dd>Phase 2: shown greyed, never usable.</dd>
+              <dt><span className="proposed-badge">Proposed</span></dt><dd>Not in PRD v2.4.1; needs a change request.</dd>
+              <dt><span className="bdg b-orange">Demo build</span></dt><dd>Mock data only; nothing is sent to a real system.</dd>
+              <dt><span className="bdg b-grey">Read-only</span></dt><dd>Telemetry is never edited and no command is sent (SEC-01, SEC-19).</dd>
+              <dt><span className="mcode">GIS</span> <span className="mcode">HYD</span> <span className="mcode">DTW</span></dt><dd>Module codes (Proposed).</dd>
+            </dl></div><div className="mt-2 flex gap-2"><Button size="small" variant="secondary" onClick={() => nav('/__flows')}>Flows and tours</Button><Button size="small" variant="secondary" onClick={() => nav('/__screens')}>Screen index</Button></div></Popover.Content>
       </Popover>
       <button className="tg" aria-label={`Notifications, ${unread} unread`} style={{ background: 'none', border: 0, cursor: 'pointer', position: 'relative' }} onClick={() => { setInbox(true); load() }} data-testid="bell"><KitIcon name="BellAlert" />{unread > 0 && <span style={{ position: 'absolute', top: -4, right: -6, fontSize: 10, background: 'var(--tag-red-icon)', color: '#fff', borderRadius: 8, padding: '0 4px' }}>{unread}</span>}</button>
       <Drawer open={inbox} onOpenChange={setInbox}>
@@ -205,29 +241,40 @@ function useRelabel(project: string, epoch: number) {
     mo.observe(root, { subtree: true, childList: true, characterData: true }); return () => mo.disconnect()
   }, [project, epoch])
 }
+/** v1.3 §2: breadcrumb Module › Page › Record on every console page (menu group › menu item › sub-page › record). */
+function Crumbs() {
+  const { key, screen } = useActiveNav(); const loc = useLocation()
+  if (!key || !screen && key !== 'inbox') return null
+  let grp = '', item = '', side = 'main'
+  for (const [sd, gs] of [['main', M2DATA.NAVMAIN], ['set', M2DATA.NAVSET]] as [string, [string, [string, string][]][]][]) for (const [g, items] of gs) for (const it of items) if (it[0] === key) { grp = g; item = it[1]; side = sd }
+  if (!grp) return null
+  const landing = NAV_ROUTE[key]?.split('?')[0] === loc.pathname
+  const rec = new URLSearchParams(loc.search).get('id') || (screen?.m2page && /^\/(scada|settings\/scada)\/(sites|plants|diagrams)\/([^/]+)/.exec(loc.pathname)?.[3]) || ''
+  return (<div className="crumbs-row"><nav className="crumbs" aria-label="Breadcrumb"><ol>
+    {side === 'set' && <li>Settings</li>}<li>{grp.replace(/^\d · /, '')}</li>
+    <li>{landing && !rec ? <span aria-current="page">{item}</span> : <Link to={NAV_ROUTE[key]}>{item}</Link>}</li>
+    {!landing && screen && <li>{rec ? <Link to={loc.pathname}>{screen.title.replace(/ [–-] .*$/, '')}</Link> : <span aria-current="page">{screen.title.replace(/ [–-] .*$/, '')}</span>}</li>}
+    {rec && <li><span aria-current="page">{rec}</span></li>}
+  </ol></nav>{side === 'main' && <AdminAdd navKey={key} />}</div>)
+}
 export function Shell({ children }: { children: React.ReactNode }) {
   const u = useUi(); const { user, epoch, project } = useSession()
   const nav = useNavigate()
   useRelabel(project, epoch)
   useEffect(() => { const f = (e: Event) => nav((e as CustomEvent).detail); document.addEventListener('wms-nav', f); return () => document.removeEventListener('wms-nav', f) }, [nav])
-  // Responsive (BA prompt v1.1 §9): under 1024 px the sidebar is an icon rail (tablet) or hidden (phone); the menu button opens it as an overlay.
-  const [over, setOver] = useState(false); const loc = useLocation()
-  useEffect(() => { const f = () => setOver(o => !o); window.addEventListener('wms:sb', f); return () => window.removeEventListener('wms:sb', f) }, [])
-  useEffect(() => setOver(false), [loc.pathname])
+  // Phone (prompt §11): the sidebar is a drawer, closed by default and after each navigation.
+  const loc = useLocation()
+  useEffect(() => { if (window.innerWidth < 768 && ui.get().sidebar) ui.set({ sidebar: false }) }, [loc.pathname, loc.search])
   return (
-    <div className={'v12' + (VIEWPORTS[u.viewport] ? ' vp-framed' : '')} style={VIEWPORTS[u.viewport] ? { width: VIEWPORTS[u.viewport]! } : undefined} data-viewport={u.viewport}>
-      {VIEWPORTS[u.viewport] && <div className="vp-bar">Viewport {u.viewport} · {VIEWPORTS[u.viewport]} px <button className="lnk" onClick={() => ui.set({ viewport: 'off' })}>Exit</button></div>}
-      <div className={'app' + (over ? ' sb-over' : '')}>
-      {(u.sidebar || over) && <Sidebar />}
-      {over && <div className="sb-scrim" onClick={() => setOver(false)} aria-hidden />}
+    <div className="v12"><div className="app">
+      {u.sidebar && <Sidebar />}{u.sidebar && <div className="sb-scrim" aria-hidden onClick={() => ui.set({ sidebar: false })} />}
       <div className="mn">
         <Topbar />
         {user?.role === 'SUP' && <div className="ban warn" role="status" style={{ margin: '8px 24px 0' }}>Support access · ticket {user.support_ticket} · read-only · expires {fmtDateTime(user.support_expires_at!)}</div>}
         <AccessBanner />
         <DataLiveBanner />
-        <div className="shell-body" key={epoch}><div className="shell-main">{children}</div><NotesPanel /></div>
+        <div className="shell-body" key={epoch}><div className="shell-main"><Crumbs />{children}</div><NotesPanel /><TagDrawer /></div>
       </div>
       <IdleWarning />
-      <TagDrawerHost />
     </div></div>)
 }

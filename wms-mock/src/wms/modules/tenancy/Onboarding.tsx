@@ -6,6 +6,7 @@ import { Page, DataTable, Status, useApi, Loading, ErrorBanner } from '../shr/ki
 import { api } from '../../lib/api'
 import { useSession } from '../../auth/session'
 import { fmtDate, fmtINR } from '../../lib/format'
+import { Icon, type IconName, UiButton, Heading, Section, Field, TextInput, SelectInput, Note, Dialog, Layer } from '../../ui/kit'
 import { byId, pathOf, type Screen } from '../../spec/registry'
 
 const STEPS = ['Project details', 'Levels and labels', 'Hierarchy', 'Logos', 'Users and roles', 'Files', 'Data sources', 'SCADA pages', 'Review and go-live']
@@ -16,32 +17,69 @@ const route = (n: number, id: string) => pathOf(byId.get(STEP_SCREEN[n - 1])!) +
 export function Projects({ screen }: { screen: Screen }) {
   const nav = useNavigate(); const { user, project, switchProject } = useSession()
   const { data, error, loading } = useApi<any>('/admin/tenancy/tenants')
+  const { data: appr } = useApi<any>('/admin/me/pending-approvals')
+  const [tab, setTab] = useState<'all' | 'live' | 'setup' | 'draft'>('all')
   const create = async () => { try { const r = await api<any>('/admin/tenancy/tenants/drafts', { method: 'POST', body: {} }); toast.success('Draft created', { description: r.project.code }); nav(route(1, r.project.id)) } catch (e: any) { toast.error(e.message) } }
-  return (<Page id={screen.id} title={user?.role === 'SA' ? 'All projects (platform)' : 'Projects'} sub="Each Project is a separate tenant: its own hierarchy, users, data and branding"
-    actions={user?.role === 'SA' && <Button size="small" onClick={create}>New Project</Button>}>
+  const open = (p: any) => p.status !== 'live' ? nav(route(p.status === 'draft' ? p.step : Math.min(p.step, 9), p.id)) : nav(pathOf(byId.get('WEB-M1-33')!) + '?project=' + p.id)
+  const isSA = user?.role === 'SA'
+  const rows = (data?.data || []) as any[]
+  const count = (k: string) => rows.filter(p => p.status === k).length
+  // "Needs you" (Figma S-06): failed checks on Projects in set-up, and invitations waiting for this person's approval.
+  const needs = [
+    ...rows.filter(p => p.status !== 'live' && (p.checks || []).some((c: any) => c.state === 'failed')).map(p => { const c = p.checks.find((x: any) => x.state === 'failed')
+      return { key: p.id, icon: 'error' as IconName, title: `${c.label} failed a check`, meta: `${p.name} · Step 6, Files · ${c.note}`, sub: 'Go-live is on hold', when: p.end ? fmtDate(p.end) : '', act: 'Review check', go: () => nav(route(6, p.id)) } }),
+    ...((appr?.data || []) as any[]).filter(a => a.kind === 'user_creation' || a.kind === 'user_creation_bulk').map(a => ({ key: a.id, icon: 'person_add' as IconName, title: `${a.title.replace(/^Invite /, '')} needs your approval`, meta: `${a.id} · Sent by ${a.maker_name}`, sub: 'They can’t join yet', when: '', act: 'Review', go: () => nav('/approvals') })),
+  ]
+  const view = rows.filter(p => tab === 'all' || p.status === tab)
+  return (<Page id={screen.id} icon="folder_open" title="Projects" sub="Set up Projects and follow each one to go-live."
+    actions={isSA && <Button onClick={create} data-testid="create-project"><Icon name="add" size={16} />Create project</Button>}>
     {loading && <Loading />}{error && <ErrorBanner e={error} />}
-    {data && <DataTable exportName="projects" search="Search Project or code" onRow={(p: any) => p.status !== 'live' ? nav(route(p.status === 'draft' ? p.step : Math.min(p.step, 9), p.id)) : nav(pathOf(byId.get('WEB-M1-33')!) + '?project=' + p.id)}
-      columns={[{ key: 'name', label: 'Project' }, { key: 'code', label: 'Code' }, { key: 'client', label: 'Client' },
-        { key: 'status', label: 'State', render: (p: any) => <Status v={p.status === 'setup' ? 'pending' : p.status} label={p.status === 'live' ? 'Live' : p.status === 'setup' ? `Set-up · step ${p.step} of 9` : `Draft · step ${p.step}`} /> },
-        { key: 'ownership', label: 'Ownership', render: (p: any) => p.ownership === 'umpesl' ? 'UMPESL-run' : 'Client-owned' },
-        { key: 'ulbs_live', label: 'ULBs live', render: (p: any) => p.ulbs_live || '—' },
-        ...(data.budget_visible ? [{ key: 'budget_inr', label: 'Budget', render: (p: any) => p.budget_inr ? fmtINR(p.budget_inr) : '—' }] : []),
-        { key: 'act', label: '', render: (p: any) => p.status === 'live' ? (user?.role === 'SA' && p.id !== project ? <Button size="small" variant="secondary" onClick={async e => { e.stopPropagation(); await switchProject(p.id); toast.success(`Switched to ${p.name}`); nav('/dashboard') }}>Switch to</Button> : <span className="lnk">{p.id === project ? 'Current · access' : 'Open'}</span>) : <span className="lnk">Resume</span> }]} rows={data.data} />}
-    {user?.role === 'SA' && <p className="txt s" style={{ marginTop: 8 }}>Platform view (Super Admin): every project on the platform with its status (Setup or Live, M1-19) and ownership mode (M1-16). Only Super Admin starts a project (M1-17).</p>}
+    {data && rows.length === 0 && <div className="ui-card" style={{ padding: 24 }} data-testid="projects-empty"><Heading level={2} title="No Projects yet." sub="Set up the first one. Onboarding takes 9 steps in 4 parts. You can save at any step and come back later." />
+      <div className="ui-tiles" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', marginTop: 16 }}>{[['Steps 1–4', 'Your Project', 'Client and state, dates, the zone or local body list, and the logos.'], ['Step 5', 'Your team', 'Names, emails and roles of your staff.'], ['Steps 6–8', 'Your data', 'GIS layers, master files and live feeds.'], ['Step 9', 'Go-live', 'Pass the checks, choose who runs it.']].map(([k, t, d]) =>
+        <div key={t} className="ui-tile" style={{ flexDirection: 'column', alignItems: 'flex-start', cursor: 'default' }}><span className="ui-hint">{k}</span><b style={{ fontWeight: 600 }}>{t}</b><small className="ui-hint">{d}</small></div>)}</div></div>}
+    {data && rows.length > 0 && <>
+      <section aria-label="Needs you" style={{ marginBottom: 24 }}>
+        <h2 className="sec-h">Needs you {needs.length > 0 && <span className="ui-pill">{needs.length}</span>}</h2>
+        {needs.length ? <div className="needs">{needs.map(n => <div key={n.key} className="ui-card needs-it"><span className="ic"><Icon name={n.icon} size={18} /></span>
+          <div className="tx"><b>{n.title}</b><small>{n.meta}</small></div><div className="wh"><b>{n.sub}</b><small>{n.when}</small></div><Button variant="secondary" size="small" onClick={n.go}>{n.act}</Button></div>)}</div>
+          : <div className="ui-card" style={{ padding: 16, display: 'flex', gap: 12, alignItems: 'center' }} data-testid="caught-up"><Icon name="task_alt" size={20} /><div><b style={{ fontWeight: 500 }}>You’re all caught up</b><div className="ui-hint">Failed checks, approvals and expired invitations show up here as they happen.</div></div></div>}
+      </section>
+      <h2 className="sec-h">All Projects <span className="ui-pill">{rows.length}</span></h2>
+      <DataTable exportName="projects" search="Search Projects" onRow={open} pageSize={10}
+        toolbarExtra={<div className="ui-seg" role="group" aria-label="Status">{([['all', `All ${rows.length}`], ['live', `Live ${count('live')}`], ['setup', `In set-up ${count('setup')}`], ['draft', `Drafts ${count('draft')}`]] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div>}
+        columns={[{ key: 'name', label: 'Project', text: (p: any) => `${p.name} ${p.code}`, render: (p: any) => <span className="person"><span><b>{p.name}</b><small>{p.code} · {p.ownership === 'umpesl' ? 'UMPESL-run' : p.ownership === 'client' ? 'Client-owned' : 'Ownership not set'}</small></span></span> },
+          { key: 'status', label: 'Status', render: (p: any) => <Status v={p.status === 'setup' ? 'pending' : p.status === 'draft' ? 'draft' : p.status} label={p.status === 'live' ? 'Live' : p.status === 'setup' ? 'In set-up' : 'Draft'} /> },
+          { key: 'progress', label: 'Progress', text: (p: any) => `Step ${p.step}`, render: (p: any) => { const failed = (p.checks || []).filter((c: any) => c.state !== 'passed').length
+            return p.status === 'live' ? <span className="person"><span><b style={{ fontWeight: 400 }}>{p.ulbs_live ? `${p.ulbs_live} local bodies live` : 'Live'}</b><small>All mandatory checks passed</small></span></span>
+              : <span className="person"><span><b style={{ fontWeight: 400 }}>Step {p.step} of 9 · {STEPS[Math.min(p.step, 9) - 1]}</b><small>{failed ? `${failed} of ${(p.checks || []).length} checks not passed` : `${(p.checks || []).length} of ${(p.checks || []).length} checks passed`}</small></span></span> } },
+          { key: 'pa', label: 'Project Admin', text: (p: any) => (p.people || []).find((x: any) => x.role === 'PA')?.name || '', render: (p: any) => { const pa = (p.people || []).find((x: any) => x.role === 'PA'); return pa ? <span className="person"><span className="av32" aria-hidden><span>{pa.name[0]}</span></span>{pa.name}</span> : <span className="ui-hint">Not invited yet</span> } },
+          { key: 'end', label: 'Go-live', render: (p: any) => p.end ? fmtDate(p.end) : <span className="ui-hint">Not set</span> },
+          ...(data.budget_visible ? [{ key: 'budget_inr', label: 'Value', render: (p: any) => p.budget_inr ? fmtINR(p.budget_inr) : '—' }] : []),
+          { key: 'act', label: '', render: (p: any) => p.status === 'live' ? (isSA && p.id !== project ? <Button size="small" variant="secondary" onClick={async e => { e.stopPropagation(); await switchProject(p.id); toast.success(`Switched to ${p.name}`); nav('/dashboard') }}>Switch to</Button> : <span className="lnk">Open</span>) : <span className="lnk">{p.status === 'draft' ? 'Continue' : 'Resume'}</span> }]}
+        rows={view} />
+      {isSA && <p className="txt s" style={{ marginTop: 8 }}>Platform view (Super Admin): every project on the platform with its status (Setup or Live, M1-19) and ownership mode (M1-16). Only Super Admin starts a project (M1-17).</p>}
+    </>}
   </Page>)
 }
+
+/** HH:MM in IST, for "Draft saved 21:14". */
+const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' })
+const GROUPS: [string, number[]][] = [['Your Project', [1, 2, 3, 4]], ['Your team', [5]], ['Your data', [6, 7, 8]], ['Go-live', [9]]]
+const RAIL = ['Project details', 'Levels and labels', 'Hierarchy', 'Logos', 'Users and roles', 'Files (data gate)', 'Data sources', 'SCADA pages', 'Review and go-live']
+const HEAD = ['Tell us about the Project', 'What does this Project call each level?', 'Which zones make up the Project?', 'Which logo should each level show?', 'Who will run the Project?', 'Upload the data files', 'Where does live data come from?', 'Which SCADA pages are ready?', 'Ready to go live?']
+const ICONS: IconName[] = ['description', 'label', 'account_tree', 'image', 'group', 'upload_file', 'sensors', 'schema', 'rocket_launch']
 
 export function Onboarding({ screen }: { screen: Screen }) {
   const [sp] = useSearchParams(); const nav = useNavigate(); const { user } = useSession()
   const pid = sp.get('project') || 'prj_lko'
   const step = Number(sp.get('step')) || SCREEN_STEP[screen.id] || 1
   const { data, error, loading, reload } = useApi<any>(`/admin/tenancy/tenants/drafts/${pid}`, [pid])
-  const [p, setP] = useState<any>(null); const [errs, setErrs] = useState<Record<string, string>>({}); const [busy, setBusy] = useState(false)
+  const [p, setP] = useState<any>(null); const [errs, setErrs] = useState<Record<string, string>>({}); const [busy, setBusy] = useState(false); const [savedAt, setSavedAt] = useState<string>('')
   useEffect(() => { if (data) setP(structuredClone(data.project)) }, [data])
   const go = (n: number) => { setErrs({}); nav(route(n, pid)) }
   const save = async (next?: number) => {
     setBusy(true); setErrs({})
-    try { const r = await api<any>(`/admin/tenancy/tenants/drafts/${pid}/steps/${step}`, { method: 'PUT', body: p }); setP(r.project); toast.success('Saved as draft', { description: `Step ${step}: ${STEPS[step - 1]}` }); if (next) go(next) }
+    try { const r = await api<any>(`/admin/tenancy/tenants/drafts/${pid}/steps/${step}`, { method: 'PUT', body: p }); setP(r.project); setSavedAt(fmtTime(new Date().toISOString())); toast.success('Saved as draft', { description: `Step ${step}: ${STEPS[step - 1]}` }); if (next) go(next) }
     catch (e: any) { if (e.details?.field) setErrs({ [e.details.field]: e.message }); toast.error(e.message, { description: 'Request ID ' + e.requestId }) }
     finally { setBusy(false) }
   }
@@ -49,27 +87,25 @@ export function Onboarding({ screen }: { screen: Screen }) {
   const set = (k: string, v: any) => setP({ ...p, [k]: v })
   const topLbl: string = (p.levels.find((l: any) => l.on !== false) || {}).en || 'Zone'
   const live = p.status === 'live'
-  return (<Page id={screen.id} title={`Set up ${p.name || 'Project'}`} sub={`${p.code} · Draft saves after each step · only Super Admin can take it live`}
-    banner={live ? <div className="ban ok" role="status">This Project is live. The wizard is read-only.</div> : undefined}
-    actions={<Button size="small" variant="secondary" onClick={() => nav(pathOf(byId.get('WEB-M1-06')!))}>Back to Projects</Button>}>
-    <div style={{ display: 'grid', gridTemplateColumns: '220px 1fr', gap: 16 }}>
-      <ol className="card" aria-label="Set-up steps" style={{ padding: 8, listStyle: 'none', margin: 0, alignSelf: 'start' }}>
-        {STEPS.map((s, i) => <li key={s}><button className={'fpill ' + (step === i + 1 ? 'on' : '')} aria-current={step === i + 1 ? 'step' : undefined} style={{ width: '100%', textAlign: 'left', margin: '2px 0' }} onClick={() => go(i + 1)}>
-          {i === 5 && p.checks.some((c: any) => c.state !== 'passed') && !live ? '! ' : i + 1 < p.step || live ? '✓ ' : `${i + 1}. `}{s}{i === 5 && p.checks.some((c: any) => c.state !== 'passed') && !live ? <span className="sr-only"> (checks not passed)</span> : null}</button></li>)}
-      </ol>
-      <div className="card" style={{ padding: 16 }}>
-        <h2 style={{ fontSize: 15, fontWeight: 500, marginBottom: 12 }}>{step}. {STEPS[step - 1]}</h2>
-        <fieldset disabled={live || busy} style={{ border: 0, padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {step === 1 && <>
-            <F label="Project name" err={errs.name}><Input value={p.name} onChange={e => set('name', e.target.value)} /></F>
-            <F label="Code (used in IDs)" err={errs.code}><Input value={p.code} onChange={e => set('code', e.target.value.toUpperCase())} /></F>
-            <F label="Client"><Input value={p.client} onChange={e => set('client', e.target.value)} /></F>
-            <F label="State"><Input value={p.state_name} onChange={e => set('state_name', e.target.value)} /></F>
-            <div style={{ display: 'flex', gap: 12 }}><F label="Start date"><Input type="date" value={p.start} onChange={e => set('start', e.target.value)} /></F><F label="End date" err={errs.end}><Input type="date" value={p.end} onChange={e => set('end', e.target.value)} /></F></div>
-            {data.budget_visible ? <F label="Contract value (₹) · Super Admin only"><Input type="number" value={p.budget_inr ?? ''} onChange={e => set('budget_inr', e.target.value ? Number(e.target.value) : null)} /><Text size="xsmall" className="text-ui-fg-muted">{p.budget_inr ? fmtINR(p.budget_inr) : ''}</Text></F>
-              : <Text size="small" className="text-ui-fg-muted">Contract value is visible to Super Admin only.</Text>}
-            <F label="Copy set-up from"><Select value={p.copy_from || 'none'} onValueChange={v => set('copy_from', v === 'none' ? undefined : v)}><Select.Trigger><Select.Value /></Select.Trigger><Select.Content><Select.Item value="none">Start empty</Select.Item><Select.Item value="UMP-AMR">UMPESL AMRUT 2.0 (levels, roles, alarm rules, report templates)</Select.Item></Select.Content></Select></F>
-          </>}
+  const attn = (i: number) => !live && ((i === 6 && p.checks.some((c: any) => c.state !== 'passed')) || (i === 5 && !p.people.some((x: any) => x.role === 'PA') && p.step > 5))
+  const exit = () => nav(pathOf(byId.get('WEB-M1-06')!))
+  return (<Layer><div className="ui-wz" data-screen-id={screen.id} role="dialog" aria-modal="true" aria-label={`Set up ${p.name || 'Project'}`}>
+    <nav className="ui-wz-rail" aria-label="Set-up steps">
+      <div className="top"><span className="logo" aria-hidden><Icon name="water_drop" size={18} /></span><UiButton size="sm" onClick={exit}>{live ? 'Back to Projects' : 'Save and exit'}</UiButton></div>
+      <div><h2>Set up your Project</h2><small>{p.name || 'New Project'} · {p.code}</small></div>
+      {GROUPS.map(([g, ns]) => <div key={g}><div className="grp">{g}</div>
+        {ns.map(n => { const done = n < p.step || live; return <button key={n} className={'ui-wz-step' + (done && !attn(n) ? ' done' : '') + (attn(n) ? ' attn' : '')} aria-current={step === n ? 'step' : undefined} onClick={() => go(n)}>
+          <span className="st" aria-hidden>{attn(n) ? <Icon name="priority_high" size={12} /> : done && step !== n ? <Icon name="check" size={12} /> : null}</span>{RAIL[n - 1]}{attn(n) && <span className="sr-only"> (needs attention)</span>}</button> })}</div>)}
+      <span style={{ flex: 1 }} />
+      <p className="ui-hint" style={{ margin: 0 }}>Draft saves after each step. Only Super Admin can take a Project live.</p>
+    </nav>
+    <div className="ui-wz-main">
+      <div className="ui-wz-head"><Icon name={ICONS[step - 1]} size={20} />{STEPS[step - 1]}</div>
+      <div className="ui-wz-body"><div className="ui-fp-col">
+        {live && <Note tone="ok">This Project is live. The wizard is read-only.</Note>}
+        <Heading title={HEAD[step - 1]} sub={step === 1 ? 'Saved as a draft when you continue. You can leave and resume later.' : step === 9 ? 'Go-live is possible when every mandatory check has passed.' : undefined} />
+        <fieldset disabled={live || busy} className="wz-fs" style={{ border: 0, padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
+          {step === 1 && <Step1 p={p} set={set} errs={errs} budget={data.budget_visible} />}
           {step === 2 && <><Text size="small" className="text-ui-fg-subtle">Rename each level for this client. Labels show in menus, filters and reports, in English and Hindi.</Text>
             {errs.levels && <div className="ban err" role="alert">{errs.levels}</div>}
             <table className="t" data-testid="wizard-levels"><thead><tr><th>Level</th><th>Used</th><th>English label</th><th>English plural</th><th>Hindi label</th></tr></thead><tbody>
@@ -102,13 +138,33 @@ export function Onboarding({ screen }: { screen: Screen }) {
             <p>{p.scada_pages} page{p.scada_pages === 1 ? '' : 's'} drafted.</p><Button size="small" variant="secondary" onClick={() => nav('/settings/scada/diagrams')}>Open P&ID builder</Button></>}
           {step === 9 && <GoLive p={p} pid={pid} onDone={reload} role={user?.role || ''} />}
         </fieldset>
-        {!live && step < 9 && <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 16 }}>
-          {step > 1 && <Button size="small" variant="secondary" onClick={() => go(step - 1)}>Back</Button>}
-          <Button size="small" variant="secondary" isLoading={busy} onClick={() => save()}>Save draft</Button>
-          <Button size="small" isLoading={busy} onClick={() => save(step + 1)}>Save and continue</Button></div>}
-      </div>
+      </div></div>
+      <div className="ui-wz-foot"><div className="ui-wz-prog" role="progressbar" aria-label="Set-up progress" aria-valuenow={step} aria-valuemin={1} aria-valuemax={9}><i style={{ width: `${(step / 9) * 100}%` }} /></div>
+        <div className="row"><div>{step > 1 && <UiButton size="wz" onClick={() => go(step - 1)}>Back</UiButton>}</div>
+          <span className="mid">Step {step} of 9{savedAt ? ` · Draft saved ${savedAt}` : ''}</span>
+          <div className="r">{!live && <UiButton size="wz" busy={busy} onClick={() => save()}>Save draft</UiButton>}
+            {!live && step < 9 && <UiButton size="wz" kind="pri" busy={busy} onClick={() => save(step + 1)}>Save and continue</UiButton>}</div></div></div>
     </div>
-  </Page>)
+  </div></Layer>)
+}
+function Step1({ p, set, errs, budget }: { p: any; set: (k: string, v: any) => void; errs: Record<string, string>; budget: boolean }) {
+  return <>
+    <Section title="Name and code" desc="How the Project shows across WMS. The short code cannot change after you save.">
+      <Field label="Project name" htmlFor="wz-n" error={errs.name}><TextInput id="wz-n" value={p.name} onChange={e => set('name', e.target.value)} invalid={!!errs.name} /></Field>
+      <Field label="Short code" htmlFor="wz-c" error={errs.code} hint="Letters, digits and hyphen."><TextInput id="wz-c" value={p.code} onChange={e => set('code', e.target.value.toUpperCase())} invalid={!!errs.code} /></Field>
+    </Section>
+    <Section title="Client and dates" desc="Who the Project is for, and when it starts and goes live.">
+      <Field label="Client" htmlFor="wz-cl"><TextInput id="wz-cl" value={p.client} onChange={e => set('client', e.target.value)} /></Field>
+      <Field label="State" htmlFor="wz-st"><TextInput id="wz-st" value={p.state_name} onChange={e => set('state_name', e.target.value)} /></Field>
+      <Field label="Start date" htmlFor="wz-sd"><TextInput id="wz-sd" type="date" value={p.start} onChange={e => set('start', e.target.value)} /></Field>
+      <Field label="Target go-live" htmlFor="wz-ed" error={errs.end}><TextInput id="wz-ed" type="date" value={p.end} onChange={e => set('end', e.target.value)} invalid={!!errs.end} /></Field>
+    </Section>
+    <Section title="Optional" desc="Both can stay empty. Copying never brings data, users or credentials.">
+      {budget ? <Field label="Project value (₹)" htmlFor="wz-b" hint={p.budget_inr ? `${fmtINR(p.budget_inr)} · seen only by Super Admin, never exported.` : 'Seen only by Super Admin, never exported.'}><TextInput id="wz-b" type="number" value={p.budget_inr ?? ''} onChange={e => set('budget_inr', e.target.value ? Number(e.target.value) : null)} /></Field>
+        : <Field label="Project value (₹)" htmlFor="wz-b" hint="Visible to Super Admin only."><TextInput id="wz-b" value="—" readOnly /></Field>}
+      <Field label="Copy set-up from" htmlFor="wz-cp" hint="Copies roles, features and alarm rules."><SelectInput id="wz-cp" value={p.copy_from || 'none'} onChange={v => set('copy_from', v === 'none' ? undefined : v)} options={[['none', 'None'], ['UMP-AMR', 'UMPESL AMRUT 2.0']]} /></Field>
+    </Section>
+  </>
 }
 function F({ label, err, children }: { label: string; err?: string; children: React.ReactNode }) {
   return <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: 1 }}><Label size="small">{label}</Label>{children}{err && <Text size="xsmall" className="text-ui-fg-error" role="alert">{err}</Text>}</div>
@@ -126,21 +182,28 @@ function Checks({ p, pid, onFix }: { p: any; pid: string; onFix: () => void }) {
     <td>{c.state === 'failed' && <Button size="small" variant="secondary" onClick={() => fix(c.key)}>Upload fixed file</Button>}{c.state === 'missing' && <Button size="small" variant="secondary" onClick={() => fix(c.key)}>Upload</Button>}</td></tr>)}</tbody></table>
 }
 function GoLive({ p, pid, onDone, role }: { p: any; pid: string; onDone: () => void; role: string }) {
-  const [mode, setMode] = useState(p.ownership); const [busy, setBusy] = useState(false); const [err, setErr] = useState<string>('')
+  const [mode, setMode] = useState(p.ownership); const [busy, setBusy] = useState(false); const [err, setErr] = useState<string>(''); const [ask, setAsk] = useState(false)
   const bad = p.checks.filter((c: any) => c.state !== 'passed'); const noPA = !p.people.some((x: any) => x.role === 'PA')
-  const goLive = async () => { setBusy(true); setErr(''); try { if (mode !== p.ownership) await api(`/admin/tenancy/tenants/${pid}/ownership-mode`, { method: 'PUT', body: { mode } }); const r = await api<any>(`/admin/tenancy/tenants/${pid}/go-live`, { method: 'POST' }); toast.success(r.message); onDone() } catch (e: any) { setErr(e.message + ' · Request ID ' + e.requestId) } finally { setBusy(false) } }
+  const total = p.checks.length + 1; const passed = total - bad.length - (noPA ? 1 : 0); const blocked = bad.length > 0 || noPA
+  const pa = p.people.find((x: any) => x.role === 'PA')
+  const goLive = async () => { setAsk(false); setBusy(true); setErr(''); try { if (mode !== p.ownership) await api(`/admin/tenancy/tenants/${pid}/ownership-mode`, { method: 'PUT', body: { mode } }); const r = await api<any>(`/admin/tenancy/tenants/${pid}/go-live`, { method: 'POST' }); toast.success(r.message); onDone() } catch (e: any) { setErr(e.message) } finally { setBusy(false) } }
+  const live = p.status === 'live'
   return <>
+    {!live && (blocked ? <Note tone="warn" title="Go-live is blocked.">{passed} of {total} mandatory checks passed. Fix the rest in step 6 (Files) or step 5 (Users and roles).</Note>
+      : <Note tone="ok">Every mandatory check has passed. Choose the ownership mode, then go live.</Note>)}
+    <div className="ui-card" style={{ overflow: 'hidden' }}><div className="ui-card-h"><b>Mandatory checks <span className="ui-hint">· {passed} of {total} passed</span></b></div>
+      <table className="ui-tbl" data-testid="golive-checks"><tbody>{p.checks.map((c: any) => <tr key={c.key}><td>{c.label}<small>{c.state === 'passed' ? 'Passed' : c.note}</small></td><td style={{ width: 160 }}><Status v={c.state === 'passed' ? 'passed' : c.state === 'missing' ? 'pending' : 'failed'} label={c.state === 'passed' ? 'Passed' : c.state === 'missing' ? 'Not uploaded' : 'Check failed'} /></td></tr>)}
+        <tr><td>Project Admin<small>{noPA ? 'None added. A Project Admin is required before go-live.' : `${pa.name} · invited at go-live`}</small></td><td><Status v={noPA ? 'failed' : 'passed'} label={noPA ? 'Missing' : 'Passed'} /></td></tr></tbody></table></div>
     <dl className="kv"><dt>Project</dt><dd>{p.name} ({p.code})</dd><dt>Client</dt><dd>{p.client || '—'}, {p.state_name || '—'}</dd><dt>Dates</dt><dd>{p.start ? fmtDate(p.start) : '—'} to {p.end ? fmtDate(p.end) : '—'}</dd>
       <dt>Levels</dt><dd>{p.levels.map((l: any) => l.en).join(' → ')}</dd><dt>Hierarchy</dt><dd>{p.hierarchy.join(', ') || '—'}</dd><dt>People</dt><dd>{p.people.length} invited at go-live</dd></dl>
-    <h3 style={{ fontWeight: 500, marginTop: 8 }}>Checks</h3>
-    <ul style={{ margin: 0, paddingLeft: 0, listStyle: 'none' }}>{p.checks.map((c: any) => <li key={c.key}>{c.state === 'passed' ? '✓ ' : '✕ '}{c.label}: {c.state === 'passed' ? 'passed' : c.note}</li>)}
-      <li>{noPA ? '✕ Project Admin: none added' : '✓ Project Admin added'}</li></ul>
-    <fieldset style={{ border: 0, padding: 0 }}><legend style={{ fontWeight: 500, margin: '8px 0' }}>Ownership mode</legend>
-      <label style={{ display: 'block' }}><input type="radio" name="own" checked={mode === 'umpesl'} onChange={() => setMode('umpesl')} disabled={role !== 'SA'} /> UMPESL-run (UMPESL staff operate; client has view access)</label>
-      <label style={{ display: 'block' }}><input type="radio" name="own" checked={mode === 'client'} onChange={() => setMode('client')} disabled={role !== 'SA'} /> Client-owned (client admins run it; UMPESL needs a write grant)</label></fieldset>
+    <div><b style={{ fontWeight: 600, display: 'block', marginBottom: 8 }}>Ownership mode <span className="ui-hint">· required</span></b>
+      <div className="ui-choice" role="radiogroup" aria-label="Ownership mode">
+        {([['umpesl', 'UMPESL-run', 'Super Admin keeps write access; Project Admin is notified of every change.'], ['client', 'Client-owned', 'Super Admin is read-only unless the Project Admin grants time-bound write access.']] as const).map(([k, t, d]) =>
+          <button key={k} type="button" role="radio" aria-checked={mode === k} aria-pressed={mode === k} disabled={role !== 'SA' || live} onClick={() => setMode(k)}><Icon name={mode === k ? 'check_circle' : 'radio_button_unchecked'} size={18} /><span><b>{t}</b><small>{d}</small></span></button>)}</div></div>
     {err && <div className="ban err" role="alert">{err}</div>}
-    {(bad.length > 0 || noPA) && <div className="ban warn" role="status">Go-live stays blocked until every check passes. Fix them in step 6 or step 5.</div>}
-    <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}><Button size="small" variant="secondary" onClick={() => toast.success('Saved as draft')}>Save draft</Button>
-      <Button size="small" isLoading={busy} disabled={role !== 'SA'} onClick={goLive}>{role === 'SA' ? 'Go live' : 'Go live (Super Admin only)'}</Button></div>
+    {!live && <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+      <UiButton size="wz" kind="pri" busy={busy} disabled={role !== 'SA' || busy} onClick={() => blocked ? goLive() : setAsk(true)}>{role === 'SA' ? 'Go live' : 'Go live (Super Admin only)'}</UiButton></div>}
+    {ask && <Dialog title={`Put ${p.name} live?`} onClose={() => setAsk(false)} testid="golive-confirm" footer={<><UiButton size="sm" onClick={() => setAsk(false)}>Cancel</UiButton><UiButton size="sm" kind="pri" onClick={goLive}>Go live</UiButton></>}>
+      <p>Go-live can’t be undone. The Project becomes Live with your name and today’s date{pa ? `, and ${pa.name} (Project Admin) is notified` : ''}.</p></Dialog>}
   </>
 }

@@ -5,6 +5,10 @@ import { fmtDateTime, fmtNum } from '../../lib/format'
 import { api } from '../../lib/api'
 import type { Card, CardDef, Ctx } from './DashEditor'
 import { Sparkline } from './Spark'
+import { loadTwin, health, agreementPct, tomorrow, ULB_DEMAND, SENSORS, liveAt, modelAt } from '../dtw/twin'
+import { useV12, v12, READY_DAYS } from '@mock/v12'
+import { now } from '@mock/db'
+import { pumpLabel } from '@mock/master'
 
 const V = ({ v, u, cls }: { v: React.ReactNode; u?: string; cls?: string }) => <div className={'dc-v ' + (cls || '')}>{v}{u && <small style={{ fontSize: 12, marginLeft: 4 }}>{u}</small>}</div>
 const Foot = ({ ctx, at, tags }: { ctx: Ctx; at?: string; tags?: React.ReactNode }) => ctx.showDate ? <div className="dc-f">{at && <span>Data up to {fmtDateTime(at)}</span>}{tags}</div> : null
@@ -28,8 +32,28 @@ function Recent() {
   return <ul style={{ listStyle: 'none', padding: 0, margin: 0, fontSize: 12.5 }}>{r.data.map((a: any) => <li key={a.id} style={{ padding: '3px 0', borderBottom: '1px solid var(--border-base)' }}>{a.action} · <span className="txt s">{a.actor} · {fmtDateTime(a.at)}</span></li>)}</ul>
 }
 
+// BA prompt v1.2 §5/§10.4: Digital Twin and forecast cards (data from the precomputed run; never "live" for model values).
+function ForecastCard({ ctx }: { ctx: Ctx }) {
+  const ulb = (ctx as any).ulb || 'ulb_jhs'; const t = tomorrow(ULB_DEMAND[ulb] ? ulb : 'ulb_jhs')
+  return <div data-feature="card-forecast">{t.ready ? <><V v={`${t.ml} ML ± ${t.band} %`} /><div className="txt s">Tomorrow · {t.method} · MAPE {t.mape} %</div><div className="dc-f"><span className="bdg b-purple">Forecast</span><span>Run 02:00 IST</span></div></>
+    : <div className="txt s" role="note">Forecast not yet available: insufficient history ({t.days} of {READY_DAYS} days).</div>}{go(ctx, '/water-balance/web-m5-14')}</div>
+}
+function ModelLiveCard({ ctx }: { ctx: Ctx }) {
+  const [d, setD] = useState<any>(null); useEffect(() => { loadTwin().then(setD) }, []); useV12()
+  if (!d) return <div className="txt s">Loading…</div>; const hs = health(d.twin); const ag = agreementPct(hs); const drift = hs.filter(h => h.driftH >= 2)
+  return <div data-feature="card-model-live"><V v={ag == null ? '—' : ag + ' %'} /><div className="txt s">Model agreement · {hs.filter(h => h.ok).length} of {hs.filter(h => h.ok != null).length} sensors{drift.length ? ` · drift at ${drift.map(h => h.s.tag).join(', ')}` : ''}</div><div className="dc-f"><span className="bdg b-grey">Model {v12().run}</span></div>{go(ctx, '/twin/model-health')}</div>
+}
+function NetworkStateCard({ ctx }: { ctx: Ctx }) {
+  const [d, setD] = useState<any>(null); useEffect(() => { loadTwin().then(setD) }, [])
+  if (!d) return <div className="txt s">Loading…</div>; const s = SENSORS[3]; const L = liveAt(d.twin, s, now()).v, M = modelAt(d.twin, s, now())
+  return <div data-feature="card-network-state"><V v={L == null ? '—' : L} u="m" /><div className="txt s">DMA-03 critical point (PIT 339) · Model {M ?? '—'} m</div><div className="dc-f"><span className="bdg b-grey">Live vs Model</span></div>{go(ctx, '/twin/network')}</div>
+}
+
 /** Shared cards (any dashboard). */
 const COMMON: CardDef[] = [
+  { type: 'twin_forecast', group: 'Digital Twin', title: 'Demand forecast (tomorrow)', size: 'S', help: 'TP-12 forecast tile; shows readiness when history is short', render: (c, ctx) => <ForecastCard ctx={ctx} /> },
+  { type: 'twin_model_live', group: 'Digital Twin', title: 'Model vs live', size: 'S', help: 'Agreement of the approved model with live sensors', render: (c, ctx) => <ModelLiveCard ctx={ctx} /> },
+  { type: 'twin_network', group: 'Digital Twin', title: 'Network state', size: 'S', help: 'Critical-point pressure, live beside model', render: (c, ctx) => <NetworkStateCard ctx={ctx} /> },
   { type: 'scada_value', group: 'SCADA', title: 'SCADA live value', size: 'S', help: 'One tag, refreshed every 15 s', render: c => <LiveTag tag={c.cfg?.tag || 'PIT 301'} /> },
   { type: 'recent', group: 'Other', title: 'Recent activity', size: 'M', help: 'Latest audit entries in your project', render: () => <Recent /> },
   { type: 'note', group: 'Other', title: 'Text or link note', size: 'S', help: 'Free text set in card settings', render: (c, ctx) => <><p style={{ fontSize: 13 }}>{c.cfg?.text || 'Shift handover: check OHT-03 level before 06:00 supply.'}</p>{go(ctx, '/inbox')}</> },
@@ -53,7 +77,7 @@ export const ULB_CARDS: CardDef[] = [
   { type: 'chart_hours', group: 'Charts', title: 'Supply hours, last 7 days (trend)', size: 'M', render: (c, ctx) => <><Sparkline values={ctx.data.hours7} label="Supply hours per day" /><div className="txt s">Latest {ctx.data.hours7[6]} h/day</div><Foot ctx={ctx} at={ctx.data.data_to} /></> },
   { type: 'chart_rank_cmp', group: 'Charts', title: 'Complaints by category (bar ranking)', size: 'L', render: (c, ctx) => <><BarList title="Last 7 days" unit="" rows={ctx.data.complaints.by_category.map((x: any) => ({ key: x.label, label: x.label, value: x.value }))} onClick={() => ctx.nav('/complaints')} /><Foot ctx={ctx} at={ctx.data.data_to} /></> },
   { type: 'chart_sub_balance', group: 'Charts', title: 'NRW by Sub-DMA', size: 'L', nrw: true, level: 'sub', render: (c, ctx) => { const b = ctx.data.sub_balance; if (!b || !b.rows.length) return <NoData />
-    return <><div className="txt s" style={{ marginBottom: 6 }}>{b.dma_code} · 7 days</div><table className="t"><thead><tr><th>Sub-DMA</th><th>NRW %</th></tr></thead><tbody>{b.rows.map((r: any) => <tr key={r.id} style={b.sub === r.id ? { fontWeight: 600 } : undefined}><td>{r.name}</td><td>{r.measurable && r.nrw_pct != null ? <span className={r.nrw_pct > 20 ? 'band-warn' : 'band-ok'}>{fmtNum(r.nrw_pct, 1)} %</span> : <span className="txt s" title={r.reason || ''}>not measurable{r.reason ? ' · ' + r.reason : ''}</span>}</td></tr>)}</tbody></table>
+    return <><div className="txt s" style={{ marginBottom: 6 }}>{b.dma_code} · 7 days</div><table className="t" style={{ tableLayout: 'fixed', width: '100%' }}><thead><tr><th style={{ width: '40%' }}>Sub-DMA</th><th>NRW %</th></tr></thead><tbody>{b.rows.map((r: any) => <tr key={r.id} style={b.sub === r.id ? { fontWeight: 600 } : undefined}><td>{r.name}</td><td style={{ whiteSpace: 'normal' }}>{r.measurable && r.nrw_pct != null ? <span className={r.nrw_pct > 20 ? 'band-warn' : 'band-ok'}>{fmtNum(r.nrw_pct, 1)} %</span> : <span className="txt s" title={r.reason || ''}>not measurable{r.reason ? ' · ' + r.reason : ''}</span>}</td></tr>)}</tbody></table>
       <Foot ctx={ctx} at={ctx.data.data_to} tags={go(ctx, '/water-balance/web-m5-03?dma=' + b.dma_id)} /></> } },
   { type: 'chart_rank_nrw', group: 'Charts', title: 'NRW by DMA (bar ranking)', size: 'L', nrw: true, level: 'dma', render: (c, ctx) => !ctx.data.nrw_by_dma?.length ? <NoData /> : <><BarList title="NRW %" target={20} rows={ctx.data.nrw_by_dma.map((r: any) => ({ ...r, over: r.value > 20 }))} onClick={() => ctx.nav('/water-balance')} /><Foot ctx={ctx} at={ctx.data.data_to} tags={<Est />} /></> },
   { type: 'chart_balance', group: 'Charts', title: 'Water balance (7 days)', size: 'M', nrw: true, render: (c, ctx) => { const b = ctx.data.balance; if (!b) return <NoData />; const billed = b.siv - b.nrw
@@ -66,12 +90,12 @@ export const ULB_CARDS: CardDef[] = [
 ]
 export function ulbDefaults(role: string, has: (k: 'dma' | 'sub') => boolean): Card[] {
   const c = (type: string, size: Card['size'] = 'S'): Card => ({ id: type, type, size })
-  const base = [c('kpi_siv'), c('kpi_hours'), c('kpi_alarms'), c('kpi_nrw'), c('kpi_complaints'), has('dma') ? c('kpi_dma') : c('kpi_uptime'), has('dma') ? c('chart_inflow', 'L') : c('chart_hours', 'L'), ...(has('dma') && has('sub') ? [c('chart_sub_balance', 'L')] : []), c('tbl_tanks', 'L'), c('alarm_list', 'L'), c('chart_rank_cmp', 'L'), c('wq', 'M')]
+  const base = [c('kpi_siv'), c('kpi_hours'), c('kpi_alarms'), c('kpi_nrw'), c('kpi_complaints'), c('twin_forecast'), has('dma') ? c('kpi_dma') : c('kpi_uptime'), has('dma') ? c('chart_inflow', 'L') : c('chart_hours', 'L'), ...(has('dma') && has('sub') ? [c('chart_sub_balance', 'L')] : []), c('tbl_tanks', 'L'), c('alarm_list', 'L'), c('chart_rank_cmp', 'L'), c('wq', 'M')]
   if (role === 'VW') return base.filter(x => x.type !== 'kpi_nrw')
   if (role === 'CR') return [c('kpi_alarms'), c('scada_value'), c('kpi_tanks_low'), c('kpi_complaints'), c('alarm_list', 'L'), c('tbl_tanks', 'L'), ...(has('dma') ? [c('chart_inflow', 'F')] : [])]
   return base
 }
-/** Operator app home (APP-OP-01): narrow, one column. */
+/** Narrow, one-column card layout (formerly the operator app home). */
 export function opDefaults(role: string): Card[] { const c = (type: string): Card => ({ id: type, type, size: 'F' }); return [c('kpi_alarms'), c('kpi_tanks_low'), c('scada_value'), c('note')] }
 
 /** Executive dashboard (WEB-M8-09, EXP) — data from GET /admin/wms/dashboard/executive. */
@@ -80,7 +104,7 @@ export const EXEC_CARDS: CardDef[] = [
   { type: 'x_hours', group: 'KPI tiles', title: 'Avg supply hours', size: 'S', render: (c, ctx) => <><V v={ctx.data.kpi.hours} u="h" /><Foot ctx={ctx} at={ctx.data.data_to} /></> },
   { type: 'x_nrw', group: 'KPI tiles', title: 'NRW (7 d)', size: 'S', nrw: true, render: (c, ctx) => nd(ctx.data.kpi.nrw) ? <NoData /> : <><V v={ctx.data.kpi.nrw} u="%" /><div className="txt s">supply-weighted</div><Foot ctx={ctx} at={ctx.data.data_to} tags={<Est />} /></> },
   { type: 'x_sla', group: 'KPI tiles', title: 'Complaints over SLA', size: 'S', render: (c, ctx) => <><V v={ctx.data.kpi.over_sla} /><div className="txt s">of {ctx.data.kpi.open} open</div><Foot ctx={ctx} at={ctx.data.data_to} /></> },
-  { type: 'x_energy', group: 'KPI tiles', title: 'Energy (today)', size: 'S', exp: true, render: (c, ctx) => <><V v={ctx.data.kpi.mwh} u="MWh" /><Foot ctx={ctx} at={ctx.data.data_to} /></> },
+  { type: 'x_energy', group: 'KPI tiles', title: 'Energy today (all pilot ULBs)', size: 'S', exp: true, render: (c, ctx) => <><V v={ctx.data.kpi.mwh} u="MWh" /><div className="txt s" data-feature="energy-top-pump">Largest pump sets: {pumpLabel('HSPS-1')}, {pumpLabel('HSPS-2')} (110 kW each)</div><Foot ctx={ctx} at={ctx.data.data_to} /></> },
   { type: 'x_uptime', group: 'KPI tiles', title: 'Data uptime (TP-49)', size: 'S', render: (c, ctx) => <><V v={ctx.data.kpi.data_pct} u="%" /><div className="txt s">tags reporting</div><Foot ctx={ctx} at={ctx.data.data_to} /></> },
   { type: 'x_rank_nrw', group: 'Charts', title: 'NRW by ULB (bar ranking)', size: 'L', nrw: true, render: (c, ctx) => <><BarList title="NRW % vs target 20 %" target={20} rows={ctx.data.rows.map((r: any) => ({ key: r.ulb_id, label: r.name, value: r.nrw, over: r.nrw > 20 }))} onClick={() => ctx.nav('/water-balance')} /><Foot ctx={ctx} at={ctx.data.data_to} /></> },
   { type: 'x_hours7', group: 'Charts', title: 'Supply hours by ULB (7 days)', size: 'L', render: (c, ctx) => <><LineChart title="h/day" labels={['01', '02', '03', '04', '05', '06', '07']} series={ctx.data.hours7} unit="h" dec={1} height={160} /><Foot ctx={ctx} at={ctx.data.data_to} /></> },

@@ -1,6 +1,6 @@
 // WEB-M3-01 Meter register · WEB-M3-02 Meter detail · WEB-M3-09 Manual reading (photo, GPS, approval) · WEB-M3-07 Meter health.
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Button, Drawer, toast } from '@medusajs/ui'
 import { Page, DataTable, Status, Kpi, useApi, Loading, ErrorBanner } from '../shr/kit'
 import { api } from '../../lib/api'
@@ -16,7 +16,7 @@ export function Meters({ screen }: { screen: Screen }) {
   const nav = useNavigate(); const { scope } = useSession(); const [st, setSt] = useState(''); const [q, setQ] = useState('')
   const dma = scope.sub || scope.dma || ''
   const { data, error, loading } = useApi<any>(`/admin/wms/meters?limit=200${st ? '&status=' + st : ''}${dma ? '&dma=' + dma : ''}${q ? '&q=' + encodeURIComponent(q) : ''}`, [st, dma, q])
-  const [sel, setSel] = useState<string | null>(screen.id === 'WEB-M3-02' ? '70B3D5E75E01A410' : null)
+  const [sp] = useSearchParams(); const [sel, setSel] = useState<string | null>(sp.get('eui') || (screen.id === 'WEB-M3-02' ? '70B3D5E75E01A410' : null))
   const [man, setMan] = useState<string | null>(screen.id === 'WEB-M3-09' ? '70B3D5E75E01A410' : null)
   const s = data?.summary; const tot = data?.total_all || 1
   return (<Page id={screen.id === 'WEB-M3-09' ? 'WEB-M3-01' : screen.id} title="Meters" sub={data ? `${fmtNum(data.total_all)} meters in your scope · data up to 08-12-2026 06:00 IST · smart meters report twice a day` : '…'}
@@ -29,8 +29,8 @@ export function Meters({ screen }: { screen: Screen }) {
     {data && <DataTable exportName="meters" search="Filter this page by DevEUI, serial, connection" onRow={(m: any) => setSel(m.dev_eui)}
       toolbarExtra={<input className="inp" aria-label="Search all meters" placeholder="Search all: DevEUI, serial, connection" style={{ width: 240 }} onKeyDown={e => e.key === 'Enter' && setQ((e.target as HTMLInputElement).value)} />}
       pills={Object.entries(ST).map(([k, [, l]]) => ({ label: l, active: st === k, onClick: () => setSt(st === k ? '' : k) }))}
-      columns={[{ key: 'dev_eui', label: 'DevEUI', render: (m: any) => <span className="mono">{m.dev_eui}</span> }, { key: 'serial', label: 'Serial no.' }, { key: 'vendor', label: 'Vendor / model', text: (m: any) => m.vendor + ' · ' + m.model, render: (m: any) => `${m.vendor} · ${m.model}` }, { key: 'dn', label: 'DN' },
-        { key: 'connection', label: 'Connection', render: (m: any) => m.connection || '—' }, { key: 'consumer', label: 'Consumer' }, { key: 'dma_id', label: 'DMA', text: (m: any) => dmaLbl(m.dma_id), render: (m: any) => dmaLbl(m.dma_id) }, { key: 'sub_dma_id', label: 'Sub-DMA', text: (m: any) => subLbl(m.sub_dma_id), render: (m: any) => subLbl(m.sub_dma_id) },
+      columns={[{ key: 'dev_eui', label: 'DevEUI', render: (m: any) => <span className="mono">{m.dev_eui}</span> }, { key: 'serial', label: 'Serial no.' }, { key: 'vendor', label: 'Vendor / model', wrap: true, text: (m: any) => m.vendor + ' · ' + m.model, render: (m: any) => `${m.vendor} · ${m.model}` }, { key: 'dn', label: 'DN' },
+        { key: 'connection', label: 'Connection', render: (m: any) => m.connection || '—' }, { key: 'consumer', label: 'Consumer', wrap: true }, { key: 'dma_id', label: 'DMA', text: (m: any) => dmaLbl(m.dma_id), render: (m: any) => dmaLbl(m.dma_id) }, { key: 'sub_dma_id', label: 'Sub-DMA', text: (m: any) => subLbl(m.sub_dma_id), render: (m: any) => subLbl(m.sub_dma_id) },
         { key: 'installed', label: 'Installed', render: (m: any) => m.installed ? fmtDate(m.installed) : '—' }, { key: 'status', label: 'Status', text: (m: any) => ST[m.status][1], render: (m: any) => <Status v={ST[m.status][0]} label={ST[m.status][1]} /> },
         { key: 'last_read', label: 'Last read', render: (m: any) => short(m.last_read) }]} rows={data.data} />}
     <MeterDrawer id={sel} onClose={() => setSel(null)} onManual={() => { setMan(sel); setSel(null) }} />

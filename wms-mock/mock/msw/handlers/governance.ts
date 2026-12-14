@@ -19,7 +19,7 @@ export function makerChecker(u: StaffUser, kind: string, title: string, entity: 
   db.approvals.unshift(req)
   db.notifications.unshift({ id: 'NTF-' + Date.now(), at: req.created_at, title: 'Approval needed', body: `${title} · by ${u.name}`, kind: 'approval', read: false, link: '/approvals', scope_id })
   audit(u, 'submit_for_approval', entity, `${id} ${title}`); persist()
-  return HttpResponse.json({ approval_request: { id, status: 'pending' }, message: 'Saved. Waiting for approval by a second person.' }, { status: 202 })
+  return HttpResponse.json({ approval_request: { id, status: 'pending', entity_id }, message: 'Saved. Waiting for approval by a second person.' }, { status: 202 })
 }
 
 /** Pending requests past their expiry become "expired" (checked whenever requests are read or acted on). */

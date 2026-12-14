@@ -1,0 +1,207 @@
+/* =============================================================================
+   v1.5 token layer (BA prompt v1.5, 14-12-2026).
+   Light: the Figma "WMS" file. Its variables are the Medusa UI variables, so the names
+   below are the same ones @medusajs/ui, Tailwind (ui-preset) and the v1.2 kit read.
+   Dark: derived – no dark design in Figma (V15-Q2). Kept from DS v1.0 dark, adjusted
+   where a Figma light value changed.
+   Load order: after kit.css and v12–v14.css, so these win. Never edit kit.css (generated).
+   ============================================================================= */
+
+:root {
+  /* type – Plus Jakarta Sans (OFL-1.1, self-hosted via @fontsource) */
+  --font-sans: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
+  --font-weight-regular: 400; --font-weight-medium: 500; --font-weight-semibold: 600;
+  --type-body: 14px; --type-body-lh: 20px; --type-small: 12px; --type-small-lh: 16px;
+  --type-title: 24px; --type-title-lh: 32px; --type-title-track: -0.24px;
+  --type-numeral: 32px;
+
+  /* colours that differ from DS v1.0 (Figma wins) */
+  --bg-component: #fafafa;
+  --button-inverted: #27272a;
+  --button-inverted-hover: #3f3f46;
+  --fg-error: #e11d48;
+  --border-alpha: #00000014;           /* Figma: button and field outline */
+  --bg-row-hover: #f4f4f5;
+  --button-danger: #e11d48; --ui-overlay: rgba(24, 24, 27, .4);
+  --fg-placeholder: #85858e /* Figma #a1a1aa is 2.5:1 on #fafafa; darkened to 3.2:1 (D-84) */;
+
+  /* space / radius (Figma spacing-4…40, radius-6/8/12/full) */
+  --spacing-40: 40px;
+  --radius-6: 6px; --radius-8: 8px; --radius-12: 12px; --radius-pill: 999px;
+  --radius-card: 12px; --radius-nav: 8px;
+  --control-h: 36px; --control-h-sm: 28px; --control-h-form: 40px;
+  --shadow-pop: 0 4px 16px rgba(24, 24, 27, .08), 0 0 0 1px var(--border-base);
+
+  /* IWA water balance (no longer hard-coded in Iwa.tsx) */
+  --iwa-revenue: #3c8a3a; --iwa-unbilled: #7fb77e; --iwa-apparent: #e0a03a; --iwa-loss: #c4501b;
+
+  /* print and PDF always stay light */
+  color-scheme: light;
+}
+
+.dark, [data-theme="dark"] {
+  --bg-component: #262626;
+  --button-inverted: #e5e5e5;
+  --button-inverted-hover: #d4d4d4;
+  --fg-error: #fb7185;
+  --border-alpha: rgba(255, 255, 255, .12);
+  --bg-row-hover: rgba(255, 255, 255, .06);
+  --fg-placeholder: #71717a;
+  --shadow-pop: 0 0 0 1px var(--border-base);
+  --iwa-revenue: #5fb35c; --iwa-unbilled: #8fc78e; --iwa-apparent: #f0b44c; --iwa-loss: #f07a45;
+  color-scheme: dark;
+}
+
+/* ---------- base ---------- */
+body { font-family: var(--font-sans); }
+:is(.v12, [role=dialog], [role=alertdialog]) { font-family: var(--font-sans); }
+.v12 { font-size: var(--type-body); line-height: var(--type-body-lh); }
+
+/* ---------- shell (Figma 277:7274) ---------- */
+.v12 .app { background: var(--bg-base); }
+.v12 .mn { background: var(--bg-base); }
+.v12 .sb { background: var(--bg-subtle); }
+.v12 .sb-proj { min-height: 60px; padding: 0 12px 0 16px; gap: 8px; }
+.v12 .sb-proj b { font-weight: var(--font-weight-semibold); font-size: 14px; line-height: 20px; color: var(--fg-base); }
+.v12 .sb-back { height: 52px; padding: 0 16px; font-weight: var(--font-weight-semibold); font-size: 14px; }
+.v12 .sb-sec { padding: 4px 8px; border-bottom: 0; }
+.v12 .sb-grp { padding: 8px 8px 4px; font-size: 12px; line-height: 16px; font-weight: var(--font-weight-medium); color: var(--fg-muted); }
+.v12 .sb-it { min-height: 32px; padding: 0 4px 0 8px; border-radius: var(--radius-nav); font-size: 14px; line-height: 20px; color: var(--fg-subtle); }
+.v12 .sb-it:hover { background: var(--bg-component-hover); color: var(--fg-base); }
+.v12 .sb-it.on { background: var(--bg-base); color: var(--fg-base); font-weight: var(--font-weight-medium); box-shadow: 0 0 0 1px var(--border-base); }
+.v12 .sb-user { min-height: 60px; padding: 0 12px 0 16px; }
+.v12 .tb { height: 52px; background: var(--bg-base); padding: 0 16px; }
+.v12 .scope { height: 32px; border-radius: var(--radius-8); box-shadow: none; padding: 0 2px; }
+
+/* ---------- page header and page (title 24/32 semibold, content padding 40) ---------- */
+.v12 div.ph { padding: 32px 40px 8px; align-items: flex-end; }
+.v12 .ph h1 { font-size: var(--type-title); line-height: var(--type-title-lh); font-weight: var(--font-weight-semibold); letter-spacing: var(--type-title-track); }
+.v12 .ph .sub { font-size: 14px; line-height: 20px; margin-top: 4px; }
+.v12 .pg { background: var(--bg-base); padding: 16px 40px 40px; }
+.v12 .crumbs-row { padding: 0 40px; }
+.v12 .crumbs { padding: 12px 0 0; font-size: 14px; line-height: 20px; color: var(--fg-subtle); }
+.v12 .crumbs li + li::before { content: '/'; margin: 0 4px 0 2px; color: var(--fg-muted); }
+.v12 .crumbs [aria-current] { color: var(--fg-base); font-weight: var(--font-weight-medium); }
+/* Figma pages sit straight on white: the v1.2 page card (.ctr > .p) becomes a plain column. */
+.v12 .pg > .ctr { background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+.v12 .pg > .ctr > .p { padding: 0; }
+.v12 .pg div.ph { padding: 16px 0 16px; }
+.v12 .ph h1, .v12 .ph h1.h1-core { font-size: var(--type-title) !important; line-height: var(--type-title-lh) !important; font-weight: var(--font-weight-semibold) !important; letter-spacing: var(--type-title-track); }
+
+/* ---------- buttons: pills on pages, 36 tall (Figma "Button") ---------- */
+:is(.v12, [role=dialog], [role=alertdialog]) .btn { height: 32px; padding: 0 14px; border-radius: var(--radius-pill); font-size: 14px; line-height: 20px; }
+:is(.v12, [role=dialog], [role=alertdialog]) .btn-primary { border: 1px solid var(--button-inverted); box-shadow: none; }
+:is(.v12, [role=dialog], [role=alertdialog]) .btn-secondary { border: 1px solid var(--border-alpha); box-shadow: none; }
+.dark :is(.v12, [role=dialog], [role=alertdialog]) .btn-secondary { border-color: var(--border-strong); }
+:is(.v12, [role=dialog], [role=alertdialog]) .btn-sm { height: 28px; padding: 0 10px; font-size: 13px; }
+:is(.v12, [role=dialog], [role=alertdialog]) .ib { width: 32px; padding: 0; border-radius: var(--radius-6); }
+:is(.v12, [role=dialog], [role=alertdialog]) .btn-sm.ib { width: 28px; }
+/* @medusajs/ui Button: the same pill (class list from ui 4.2 buttonVariants) */
+:is(.v12, [role=dialog], [role=alertdialog]) :is(button, a).transition-fg.inline-flex.overflow-hidden.rounded-md { border-radius: var(--radius-pill); }
+:is(.v12, [role=dialog], [role=alertdialog]) :is(button, a).transition-fg.inline-flex.overflow-hidden.rounded-md::after { border-radius: inherit; }
+
+/* dark: the inverted button is light, so its text is dark (kit --fg-on-color) */
+.dark :is(.v12, [role=dialog], [role=alertdialog]) :is(button, a).bg-ui-button-inverted { color: var(--fg-on-color); }
+
+/* ---------- fields ---------- */
+.v12 .inp, .v12 input.inp, .v12 select.inp { border-color: var(--border-alpha); border-radius: var(--radius-6); }
+.dark .v12 .inp, .dark .v12 input.inp, .dark .v12 select.inp { border-color: var(--border-strong); }
+.v12 .inp::placeholder, .v12 input::placeholder { color: var(--fg-placeholder); }
+.v12 .fpill { height: 32px; padding: 0 12px; border: 1px solid var(--border-alpha); background: var(--button-neutral); color: var(--fg-base); font-size: 13px; font-weight: var(--font-weight-medium); }
+.v12 .fpill.on { background: var(--bg-component-hover); border-color: var(--border-strong); }
+.v12 .tab { height: 32px; padding: 0 12px; font-size: 14px; }
+.v12 .tab.on { box-shadow: 0 0 0 1px var(--border-base); }
+
+/* ---------- cards, tables, badges ---------- */
+.v12 .card { border-radius: var(--radius-card); box-shadow: none; }
+.v12 table.t th { height: 44px; background: var(--bg-subtle); font-size: 12px; line-height: 18px; color: var(--fg-subtle); }
+.v12 table.t td { font-size: 14px; }
+.v12 table.t tbody tr:hover td { background: var(--bg-row-hover); }
+.v12 .dt-ft { font-size: 14px; padding: 12px 24px; }
+:is(.v12, [role=dialog], [role=alertdialog]) .bdg { height: 20px; border-width: .5px; border-radius: 4px; font-size: 12px; line-height: 16px; }
+/* Figma "Status Badge": neutral tag with a coloured 8px square (kit .bdg colour variants). */
+:is(.v12, [role=dialog], [role=alertdialog]) .bdg:is(.b-green, .b-red, .b-orange, .b-blue, .b-purple) { background: var(--tag-neutral-bg); color: var(--tag-neutral-text); border-color: var(--tag-neutral-border); padding-left: 4px; gap: 5px; }
+:is(.v12, [role=dialog], [role=alertdialog]) .bdg:is(.b-green, .b-red, .b-orange, .b-blue, .b-purple, .b-grey)::before { content: ''; width: 8px; height: 8px; border-radius: 2px; border: .5px solid rgba(24, 24, 27, .24); flex: none; background: var(--tag-neutral-icon); }
+:is(.v12, [role=dialog], [role=alertdialog]) .bdg.b-grey { padding-left: 4px; gap: 5px; }
+:is(.v12, [role=dialog], [role=alertdialog]) .bdg.b-green::before { background: var(--tag-green-icon); }
+:is(.v12, [role=dialog], [role=alertdialog]) .bdg.b-red::before { background: var(--tag-red-icon); }
+:is(.v12, [role=dialog], [role=alertdialog]) .bdg.b-orange::before { background: var(--tag-orange-icon); }
+:is(.v12, [role=dialog], [role=alertdialog]) .bdg.b-blue::before { background: var(--tag-blue-icon); }
+:is(.v12, [role=dialog], [role=alertdialog]) .bdg.b-purple::before { background: var(--tag-purple-icon, #8b5cf6); }
+.v12 .ban { border-radius: var(--radius-8); font-size: 13px; }
+.v12 .dz { border-radius: var(--radius-12); }
+
+/* ---------- overlays ---------- */
+[role=dialog], [role=alertdialog] { font-family: var(--font-sans); }
+
+/* ---------- print stays light ---------- */
+@media print {
+  :root, .dark { color-scheme: light; }
+  .dark { --bg-base: #ffffff; --bg-subtle: #fafafa; --fg-base: #18181b; --fg-subtle: #52525b; --border-base: #e4e4e7; }
+}
+
+/* top-bar search button: its placeholder span shares the kit .ph class */
+.v12 .srch { height: 32px; border-radius: var(--radius-pill); }
+.v12 .srch span.ph { padding: 0; margin: 0; display: inline; font-size: 14px; line-height: 20px; color: var(--fg-muted); }
+
+/* phone and small tablet: keep the Figma look without sideways scroll (TP-43) */
+@media (max-width: 767px) {
+  .v12 { font-size: 13px; }
+  .v12 .tb { gap: 6px; padding: 0 8px; }
+  .v12 .scope { font-size: 13px; }
+  .v12 .srch span.ph, .v12 .srch kbd { display: none; }
+  .v12 .srch { width: 32px !important; padding: 0; justify-content: center; }
+  .v12 .pg { padding: 12px 16px 24px; }
+  .v12 .crumbs-row { padding: 0 16px; }
+  .v12 div.ph { padding: 16px 16px 8px; }
+  .v12 .pg div.ph { padding: 8px 0 12px; }
+  .v12 .ph h1, .v12 .ph h1.h1-core { font-size: 20px !important; line-height: 28px !important; }
+}
+
+/* ---------- DataTable (Figma "Users table"): search pill, filter pills, table in a 12 px card ---------- */
+.v12 .dt { border-top: 0; }
+.v12 .dt-tb { padding: 0 0 16px !important; gap: 8px !important; }
+.v12 .dt-search { position: relative; display: inline-flex; align-items: center; width: 280px; max-width: 100%; }
+.v12 .dt-search .ui-ico { position: absolute; left: 12px; color: var(--fg-muted); pointer-events: none; }
+.v12 .dt-search input.inp { width: 100%; height: 36px; padding-left: 34px; border-radius: var(--radius-pill); }
+.v12 .dt-fsel { position: relative; display: inline-flex; align-items: center; }
+.v12 .dt-fsel select { width: auto !important; min-width: 0 !important; max-width: 150px; text-overflow: ellipsis; appearance: none; height: 36px; padding: 0 34px 0 14px; border-radius: var(--radius-pill); border: 1px solid var(--border-alpha); background: var(--button-neutral); color: var(--fg-base); font: inherit; font-size: 14px; font-weight: var(--font-weight-medium); cursor: pointer; }
+.dark .v12 .dt-fsel select { border-color: var(--border-strong); }
+.v12 .dt-fsel .ui-ico { position: absolute; right: 12px; pointer-events: none; }
+.v12 .dt-card { border: 1px solid var(--border-base); border-radius: var(--radius-12); overflow: hidden; background: var(--bg-base); }
+.v12 .dt-card table.t th { border-top: 0; }
+.v12 .dt-card table.t th:first-child, .v12 .dt-card table.t td:first-child { padding-left: 16px; }
+.v12 .dt-card table.t td { height: 52px; padding-top: 10px; padding-bottom: 10px; }
+.v12 .dt-card table.t tr.hl td { background: var(--tag-blue-bg); }
+.v12 .dt-card .dt-ft { padding: 12px 16px; border-top: 1px solid var(--border-base); }
+.v12 .ph-title { display: flex; align-items: center; gap: 10px; }
+.v12 .ph .act { align-self: flex-end; }
+.v12 .av32 { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border-alpha); padding: 2px; flex: none; display: inline-grid; }
+.v12 .av32 > span { border-radius: 50%; background: var(--bg-component-hover); display: grid; place-items: center; color: var(--fg-subtle); font-weight: var(--font-weight-medium); }
+.v12 .person { display: flex; align-items: center; gap: 12px; } .v12 .person b { display: block; font-weight: var(--font-weight-semibold); } .v12 .person small { display: block; color: var(--fg-subtle); font-size: 12px; line-height: 16px; }
+@media (max-width: 767px) { .v12 .dt-search { width: 100%; } }
+
+/* ---------- Projects (Figma S-06): section headings and "Needs you" cards ---------- */
+.v12 .sec-h { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 16px; line-height: 24px; font-weight: var(--font-weight-semibold); }
+.v12 .needs { display: flex; flex-direction: column; gap: 8px; }
+.v12 .needs-it { display: grid; grid-template-columns: 36px minmax(0, 1fr) 200px auto; gap: 12px; align-items: center; padding: 12px 16px; }
+.v12 .needs-it .ic { width: 36px; height: 36px; border-radius: var(--radius-8); display: grid; place-items: center; background: var(--tag-red-bg); color: var(--tag-red-icon); }
+.v12 .needs-it b { display: block; font-weight: var(--font-weight-medium); } .v12 .needs-it small { display: block; font-size: 12px; line-height: 16px; color: var(--fg-subtle); }
+@media (max-width: 767px) { .v12 .needs-it { grid-template-columns: 36px minmax(0, 1fr); } .v12 .needs-it .wh { display: none; } }
+
+/* ---------- Settings sidebar (Figma frame 277:7274): search pill, group icons, chevrons, guide line ---------- */
+.v12 .sb-back { gap: 8px; font-weight: var(--font-weight-semibold); }
+.v12 .sb-find { position: relative; margin: 4px 12px 8px; display: flex; align-items: center; }
+.v12 .sb-find .ui-ico { position: absolute; left: 10px; color: var(--fg-muted); pointer-events: none; }
+.v12 .sb-find input { width: 100%; height: 32px; padding: 0 10px 0 32px; border-radius: var(--radius-pill); border: 1px solid var(--border-alpha); background: var(--bg-base); color: var(--fg-base); font: inherit; font-size: 13px; }
+.dark .v12 .sb-find input { border-color: var(--border-strong); }
+.v12 .sb-find input::placeholder { color: var(--fg-placeholder); }
+.v12 .sb-grp.col { display: flex; align-items: center; gap: 8px; height: 32px; margin: 0 8px; padding: 0 8px; border-radius: var(--radius-nav); font-size: 14px; line-height: 20px; color: var(--fg-base); font-weight: var(--font-weight-medium); text-transform: none; letter-spacing: 0; cursor: pointer; }
+.v12 .sb-grp.col:hover { background: var(--bg-component-hover); }
+.v12 .sb-grp.col .gic { color: var(--fg-subtle); }
+.v12 .sb-grp.col .gi { margin-left: auto; display: inline-flex; color: var(--fg-muted); font-size: 0; }
+.v12 .sb-kids { position: relative; margin: 2px 0 6px 0; padding-left: 26px; }
+.v12 .sb-kids::before { content: ''; position: absolute; left: 25px; top: 4px; bottom: 4px; border-left: 1px solid var(--border-base); }
+.v12 .sb-kids .sb-it { margin-left: 8px; margin-right: 8px; }
+.v12 .sb-none { margin: 8px 16px; font-size: 12px; color: var(--fg-muted); }
+.v12 .auth-theme { display: flex; align-items: center; gap: 8px; margin-top: 16px; font-size: 12px; color: var(--fg-subtle); }

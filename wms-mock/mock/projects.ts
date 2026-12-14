@@ -28,7 +28,7 @@ export const ZONE_LEVELS = (): Level[] => [L('circle', false, 'Circle', 'Circles
 export function seedProjects(): Project[] {
   return [
     { id: 'prj_ump', name: 'UMPESL AMRUT 2.0', code: 'UMP', client: 'UP Jal Nigam (Urban)', state_name: 'Uttar Pradesh', status: 'live', step: 9, ownership: 'umpesl', start: '2026-04-01', end: '2031-03-31', budget_inr: 1240000000,
-      levels: UMP_LEVELS(), hierarchy: ['Bundelkhand', 'Rohilkhand', 'Awadh', 'Doab'], logos: { left: true, right: true }, people: [{ name: 'Neha Agarwal', email: 'pa@demo.umpesl.in', role: 'PA', state: 'active' }],
+      levels: UMP_LEVELS(), hierarchy: ['Jhansi', 'Kanpur', 'Bareilly', 'Lucknow'], logos: { left: true, right: true }, people: [{ name: 'Neha Agarwal', email: 'pa@demo.umpesl.in', role: 'PA', state: 'active' }],
       checks: CHECKS().map(c => ({ ...c, state: 'passed', note: 'Passed at go-live' })), sources: ['PLC push (TW3, WTP)', 'AMI vendor feed', 'Billing CSV'], scada_pages: 6, ulbs_live: '3 of 5', went_live: '2026-10-01T04:30:00.000Z', sa_grant: null, grant_request: null },
     { id: 'prj_pur', name: 'Purnia Water Supply', code: 'PUR', client: 'Purnia Municipal Corporation (demo)', state_name: 'Bihar', status: 'live', step: 9, ownership: 'client', start: '2026-07-01', end: '2029-06-30', budget_inr: 48500000,
       levels: ZONE_LEVELS(), hierarchy: ['Zone 1 Central', 'Zone 2 North', 'Zone 3 East', 'Zone 4 South', 'Zone 5 West', 'Zone 6 Station Road', 'Zone 7 Riverside'], logos: { left: false, right: false },
@@ -58,7 +58,7 @@ export function setActiveProject(id: string) { safeStorage.set(AKEY, id) }
 export function projectFor(u: Pick<StaffUser, 'role' | 'scope'> | null): string { if (!u) return 'prj_ump'; if (u.role === 'SA') return activeProjectId(); return projectOfNode(u.scope[0]) || 'prj_ump' }
 /** Levels in use for a project (unused optional levels are hidden everywhere). */
 export function levelsOf(pid: string): Level[] { return (projectById(pid)?.levels || UMP_LEVELS()).map(l => ({ ...UMP_LEVELS().find(x => x.key === l.key)!, ...l, on: l.key === 'ulb' ? true : l.on !== false })) }
-export function levelLabel(pid: string, key: LevelKey, plural = false, lang: 'en' | 'hi' = 'en') { const l = levelsOf(pid).find(x => x.key === key)!; return lang === 'hi' ? (plural ? l.hi_pl : l.hi) : (plural ? l.en_pl : l.en) }
+export function levelLabel(pid: string, key: LevelKey, plural = false, lang: 'en' | 'hi' = 'en') { const l = levelsOf(pid).find(x => x.key === key); if (!l) return String(key).replace(/_/g, '-').toUpperCase(); return lang === 'hi' ? (plural ? l.hi_pl : l.hi) : (plural ? l.en_pl : l.en) }
 /** Client-owned project after go-live: Super Admin is read-only unless the Project Admin granted time-bound access (M1-16, AR-12). */
 export function saGrantActive(p: Project, nowMs: number) { return !!p.sa_grant && Date.parse(p.sa_grant.until) > nowMs }
 export function saReadOnly(p: Project | undefined, nowMs: number) { return !!p && p.status === 'live' && p.ownership === 'client' && !saGrantActive(p, nowMs) }

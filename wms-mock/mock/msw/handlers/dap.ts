@@ -10,6 +10,7 @@ import type { StaffUser } from '../../seed/users'
 import { ops, dmaWeeks, ulbWeek, TANKS, tankNow, subDmaBalance } from '../../seed/ops'
 import { acw, slaOf } from '../../seed/acw'
 import { bills } from '../../seed/ami'
+import { pumpRec, pumpLabel } from '../../master'
 import { dap, ULB_HEAD, REPORTS, WQ_SITES, WQ_CL, ENERGY_PUMPS, ENERGY_DAILY, type Export } from '../../seed/dap'
 import { TAGS } from '../../telemetry'
 import { energyTariff } from '../../seed/cfg'
@@ -28,7 +29,10 @@ ON_APPROVE.portal_content = a => { const p = dap().portal.find(x => x.id === a.e
 ON_REJECT.portal_content = a => { const p = dap().portal.find(x => x.id === a.entity_id); if (p) { p.status = 'draft'; persist() } }
 
 /** Diurnal inflow (m³/h) for a DMA from its weekly SIV, 7 points 00…18 h. */
-function inflow(siv: number | null) { const base = (siv || 0) / 7 / 24; return [0, 3, 6, 9, 12, 15, 18].map(h => Math.round(base * (0.55 + 0.9 * Math.max(0, Math.sin((h - 4) / 24 * Math.PI * 2)) + (h === 6 ? 0.5 : 0)))) }
+/** UI-30: each DMA has its own supply window, so the curves differ in shape and not only in scale. The morning peak hour
+ *  and its width come from the DMA number (deterministic), the volume from the DMA's weekly SIV. */
+function inflow(siv: number | null, code = '') { const base = (siv || 0) / 7 / 24; const n = +(code.match(/\d+/)?.[0] || 0); const peak = 5 + (n % 4); const width = 1.4 + (n % 3) * 0.5; const eve = 16 + (n % 3)
+  return [0, 3, 6, 9, 12, 15, 18].map(h => Math.round(base * (0.35 + 1.6 * Math.exp(-((h - peak) ** 2) / (2 * width * width)) + 0.8 * Math.exp(-((h - eve) ** 2) / 8)))) }
 
 /** Smart-meter batch time: 06:00 IST today (or yesterday before 06:00) — about 12 h old, never live. */
 function meterBatchTo() { const t = now(); const ist = t + 19800e3; const d0 = ist - (ist % 86400e3); let at = d0 + 6 * 3600e3 - 19800e3; if (at > t) at -= 86400e3; return new Date(at).toISOString() }
@@ -36,30 +40,40 @@ export const dapHandlers = [
   // ================================================================ ULB dashboard (WEB-M8-01)
   http.get('*/admin/wms/dashboard/ulb', ({ request }) => {
     const { u, err } = guard(request, ['CO']); if (err) return err
-    const ulb = ulbFor(u!, new URL(request.url).searchParams); const hd = ULB_HEAD[ulb]; const wk = ulbWeek(ulb); const al = openAlarms(ulb); const oc = openCmp(ulb)
-    const ws = Object.values(dmaWeeks()).filter(w => w.ulb_id === ulb && seesNode(u!, w.dma_id, ulb)).sort((a, b) => (b.siv || 0) - (a.siv || 0)).slice(0, 3)
+    const sp = new URL(request.url).searchParams; const ulb = ulbFor(u!, sp); const hd = ULB_HEAD[ulb]; const wk0 = ulbWeek(ulb)
+    // Scope bar DMA / Sub-DMA (UI review §5, UI-15): alarms, complaints, NRW, balance, inflow, tanks and supply follow it.
+    // Cards that have no DMA split are listed in ulb_level and say "ULB-level figure".
+    const org = getDB().org; const dmaId = sp.get('dma'); const subId = sp.get('sub'); const dmaNode = dmaId ? org.find(n => n.id === dmaId && n.parent_id === ulb) : undefined
+    const subNode = subId ? org.find(n => n.id === subId && n.parent_id === dmaNode?.id) : undefined; const dw = dmaNode ? dmaWeeks()[dmaNode.id] : undefined
+    const inD = (x: { dma_id?: string | null }) => !dmaNode || x.dma_id === dmaNode.id || x.dma_id === subNode?.id || (!subNode && (x.dma_id || '').startsWith(dmaNode.id + '_'))
+    const al = openAlarms(ulb).filter(inD); const oc = openCmp(ulb).filter(inD)
+    const wk = dw ? { ...wk0, pct: dw.nrw_pct, siv: dw.siv, nrw: dw.nrw, real_per_day: Math.round(dw.real / 7), dmas: 1, complete: dw.complete ? 1 : 0 } : wk0
+    const ws = Object.values(dmaWeeks()).filter(w => w.ulb_id === ulb && seesNode(u!, w.dma_id, ulb) && (!dmaNode || w.dma_id === dmaNode.id)).sort((a, b) => (b.siv || 0) - (a.siv || 0)).slice(0, dmaNode ? 1 : 3)
     const t7 = now() - 7 * 86400e3; const byCat: Record<string, number> = {}
-    acw().complaints.filter(c => c.ulb_id === ulb && Date.parse(c.raised_at) >= t7).forEach(c => byCat[c.category] = (byCat[c.category] || 0) + 1)
+    acw().complaints.filter(c => c.ulb_id === ulb && inD(c) && Date.parse(c.raised_at) >= t7).forEach(c => byCat[c.category] = (byCat[c.category] || 0) + 1)
     const vw = u!.role === 'VW'
-    return HttpResponse.json({ ulb_id: ulb, ulb_name: hd?.name || ulb, data_to: iso(), supply: { mld: hd?.mld ?? null, planned: hd?.planned ?? null, hours: hd?.hours ?? null },
+    return HttpResponse.json({ ulb_id: ulb, ulb_name: hd?.name || ulb, data_to: iso(),
+      scope: dmaNode ? { dma_id: dmaNode.id, dma_code: dmaNode.code, dma_name: dmaNode.name, sub_id: subNode?.id || null, sub_name: subNode ? `${subNode.code} ${subNode.name.replace(/^SDMA-\S+ /, '')}` : null } : null,
+      ulb_level: dmaNode ? ['kpi_consumption', 'kpi_meter', 'kpi_hours', 'kpi_uptime', 'kpi_energy', 'chart_hours', 'wq', 'map', 'twin_forecast', 'twin_model_live', 'twin_network', 'scada_value', ...(subNode ? ['kpi_nrw', 'chart_balance', 'chart_inflow', 'kpi_siv', 'kpi_alarms', 'kpi_complaints', 'chart_rank_cmp', 'alarm_list'] : [])] : [],
+      supply: dw ? { mld: dw.siv != null ? +(dw.siv / 7 / 1000).toFixed(2) : null, planned: dw.siv != null ? +(dw.siv / 7 / 1000 * 1.08).toFixed(2) : null, hours: hd?.hours ?? null } : { mld: hd?.mld ?? null, planned: hd?.planned ?? null, hours: hd?.hours ?? null },
       alarms: { open: al.length, p1: al.filter(a => a.priority === 'P1').length, latest: al.sort((a, b) => Date.parse(b.raised_at) - Date.parse(a.raised_at)).slice(0, 4).map(a => ({ id: a.id, rule: `${a.site} · ${a.rule}`, priority: a.priority, state: a.ack_at ? 'Ack' : 'Open' })) },
       nrw: vw ? null : { pct: wk.pct ?? hd?.nrw ?? null, target: ops().target[ulb] ?? 20 }, nrw_hidden: vw, data_live: ulbDataLive(ulb),
       complaints: { open: oc.length, over: oc.filter(c => slaOf(c, now()).over).length, by_category: ['No water', 'Low pressure', 'Leakage', 'Dirty water', 'Billing'].map(k => ({ label: k, value: byCat[k] || 0 })) },
       dmas: { total: wk.dmas, reporting: wk.complete, stale: wk.dmas - wk.complete }, alarms_seeded: hd?.alarms ?? 0,
-      inflow: { hours: ['00', '03', '06', '09', '12', '15', '18'], series: ws.map(w => ({ name: w.code, values: inflow(w.siv) })) },
-      tanks: TANKS.filter(t => t.ulb_id === ulb).slice(0, 5).map(t => { const n = tankNow(t); return { id: t.id, name: t.name, level: n.level, below_L: n.below_L } }),
+      inflow: { hours: ['00', '03', '06', '09', '12', '15', '18'], series: ws.map(w => ({ name: w.code, values: inflow(w.siv, w.code) })) },
+      tanks: TANKS.filter(t => t.ulb_id === ulb && inD(t)).slice(0, 5).map(t => { const n = tankNow(t); return { id: t.id, name: t.name, level: n.level, below_L: n.below_L } }),
       wq: { cl: 0.62, ntu: 1.4, ph: 7.3 }, expansion: expOn(ulb),
       // Extra fields for the dashboard card catalogue (BA prompt §5, Proposed)
       alarms_by_pri: { p1: al.filter(a => a.priority === 'P1').length, p2: al.filter(a => a.priority === 'P2').length, p3: al.filter(a => a.priority === 'P3').length },
       uptime: hd?.data_pct ?? null, kwh_m3: hd?.kwh_m3 ?? null, meter: { reporting: Math.round((hd?.mld || 5) * 240), total: Math.round((hd?.mld || 5) * 244), data_to: meterBatchTo() },
       consumption_kl: hd ? Math.round(hd.mld * 1000 * 0.68) : null,
       hours7: [0, 1, 2, 3, 4, 5, 6].map(i => +((hd?.hours || 8) + Math.sin(i + ulb.length) * 0.9).toFixed(1)),
-      balance: vw ? null : { siv: Math.round(wk.siv || (hd?.mld || 0) * 7000), nrw: Math.round(wk.nrw || (hd?.mld || 0) * 7000 * (hd?.nrw || 25) / 100), real: wk.real_per_day * 7 },
+      balance: vw ? null : dw ? { siv: Math.round(dw.siv || 0), nrw: Math.round(dw.nrw || 0), real: dw.real } : { siv: Math.round(wk.siv || (hd?.mld || 0) * 7000), nrw: Math.round(wk.nrw || (hd?.mld || 0) * 7000 * (hd?.nrw || 25) / 100), real: wk.real_per_day * 7 },
       // Sub-DMA balance for the DMA picked in the scope bar (or the first DMA that has sub-DMAs): M5-03, AC-10.
-      sub_balance: vw ? null : (() => { const q = new URL(request.url).searchParams; const d = q.get('dma') || (ulb === 'ulb_jhs' ? 'dma_jhs_03' : getDB().org.find(n => n.kind === 'dma' && n.parent_id === ulb && getDB().org.some(x => x.parent_id === n.id))?.id); if (!d) return null
+      sub_balance: vw ? null : (() => { const q = new URL(request.url).searchParams; const d = (dmaNode?.id) || (ulb === 'ulb_jhs' ? 'dma_jhs_03' : getDB().org.find(n => n.kind === 'dma' && n.parent_id === ulb && getDB().org.some(x => x.parent_id === n.id))?.id); if (!d) return null
         return { dma_id: d, dma_code: getDB().org.find(n => n.id === d)?.code, sub: q.get('sub'), rows: subDmaBalance(d).map((r: any) => ({ id: r.id, code: r.code, name: r.name, measurable: r.measurable, nrw_pct: r.nrw_pct ?? null, reason: r.reason || null })) } })(),
-      nrw_by_dma: vw ? null : Object.values(dmaWeeks()).filter(w => w.ulb_id === ulb && w.nrw !== null && w.siv).map(w => ({ key: w.dma_id, label: w.code, value: +((w.nrw! / w.siv!) * 100).toFixed(1) })).sort((a, b) => b.value - a.value).slice(0, 6),
-      tanks_low: TANKS.filter(t => t.ulb_id === ulb).filter(t => tankNow(t).below_L).length })
+      nrw_by_dma: vw ? null : (() => { const all = Object.values(dmaWeeks()).filter(w => w.ulb_id === ulb && w.nrw !== null && w.siv).map(w => ({ key: w.dma_id, label: w.code + (w.dma_id === dmaNode?.id ? ' (selected)' : ''), value: +((w.nrw! / w.siv!) * 100).toFixed(1) })).sort((a, b) => b.value - a.value); const top = all.slice(0, 6); const me = all.find(x => x.key === dmaNode?.id); return me && !top.includes(me) ? [...top.slice(0, 5), me] : top })(),
+      tanks_low: TANKS.filter(t => t.ulb_id === ulb && inD(t)).filter(t => tankNow(t).below_L).length })
   }),
   // ================================================================ Executive dashboard (WEB-M8-09, EXP)
   http.get('*/admin/wms/dashboard/executive', ({ request }) => {
@@ -162,9 +176,9 @@ export const dapHandlers = [
   // ================================================================ Energy (WEB-EN-02..05, EXP)
   http.get('*/admin/wms/energy', ({ request }) => {
     const { u, err } = guard(request, ['SUP', 'CO', 'FE', 'VW']); if (err) return err
-    const ulb = ulbFor(u!, new URL(request.url).searchParams); const tr = tariff(ulb); const mwh = 1120
+    const ulb = ulbFor(u!, new URL(request.url).searchParams); const tr = tariff(ulb); const mwh = Math.round(ENERGY_DAILY.reduce((a, x) => a + x, 0) + ENERGY_DAILY[ENERGY_DAILY.length - 1] * 2) // UI-25: 01–09 Dec from the daily series (08–09 at the last day's rate)
     return HttpResponse.json({ ulb_name: ULB_HEAD[ulb]?.name, expansion: expOn(ulb), tariff: tr, month: 'December 2026', mtd_mwh: mwh, cost: Math.round(mwh * 1000 * tr), kwh_m3: 0.34, cost_per_kl: +(0.34 * tr).toFixed(2),
-      sites: [{ label: 'WTP HSPS', value: 0.34 }, { label: 'BPS-02', value: 0.28 }, { label: 'TW-04', value: 0.23 }, { label: 'TW-09', value: 0.35 }], daily: ENERGY_DAILY, pumps: ENERGY_PUMPS,
+      sites: [{ label: 'WTP HSPS', value: 0.34 }, { label: 'BPS-02', value: 0.28 }, { label: 'TW-04', value: 0.23 }, { label: 'TW-09', value: 0.35 }], daily: ENERGY_DAILY, pumps: ENERGY_PUMPS.map(p => ({ ...p, master_id: pumpRec(p.id)?.id ?? p.id, label: pumpLabel(p.id) })),
       loss: [{ site: 'BPS-02', kwh: 5210 }, { site: 'TW-09', kwh: 2880 }].map(x => ({ ...x, cost: Math.round(x.kwh * tr) })), weekly: { actual: [0.33, 0.33, 0.34, 0.34, 0.35, 0.35, 0.36], design: 0.31 },
       curve: { q: [0, 40, 80, 120, 160, 200, 240], head: [68, 67, 65, 62, 57, 50, 41], points: [[118, 58.2], [124, 57.1], [131, 55.4], [109, 59.6], [140, 53.9]] } })
   }),

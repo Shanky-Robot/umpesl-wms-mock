@@ -5,14 +5,17 @@
   "type": "module",
   "dependencies": {
     "@faker-js/faker": "^10.6.0",
+    "@fontsource/plus-jakarta-sans": "5.3.1",
     "@medusajs/icons": "2.22.7",
     "@medusajs/ui": "4.2.14",
+    "@mlightcad/libredwg-web": "0.9.11",
     "@turf/turf": "^7.5.1",
     "@xyflow/react": "^13.1.0",
     "date-fns": "^4.4.0",
     "date-fns-tz": "^3.2.0",
     "driver.js": "^1.14.0",
     "echarts": "^6.1.0",
+    "epanet-js": "0.9.0",
     "i18next": "^27.2.12",
     "maplibre-gl": "^6.22.0",
     "msw": "^3.0.10",
@@ -24,13 +27,13 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@material-symbols/svg-400": "0.51.0",
     "@medusajs/ui-preset": "2.22.7",
     "@playwright/test": "1.63.0",
     "@types/react": "^18.3.32",
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^4.7.0",
     "autoprefixer": "^10.7.1",
-    "epanet-js": "0.9.0",
     "postcss": "^8.5.35",
     "tailwindcss": "^3.4.19",
     "typescript": "^5.9.3",
@@ -41,11 +44,13 @@
     "extract": "node scripts/extract-v12.mjs ../../UMPESL_WMS_Phase1_UI_Screens_All_v1.2.html && node scripts/port-m2-engine.mjs",
     "dev": "vite",
     "dev:mock": "vite",
-    "build": "vite build",
-    "build:mock": "vite build && vite build --mode file",
+    "build": "vite build && vite build --mode file && node scripts/copy-single-file.mjs dist/UMPESL_WMS_Mock_v1.2.html",
+    "build:mock": "npm run build",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json",
     "test:e2e": "playwright test",
-    "build:file": "vite build --mode file"
+    "build:file": "vite build --mode file",
+    "gap-audit": "node scripts/gap-audit.ts",
+    "smoke": "node tests/scripts/smoke-v12.cjs"
   }
 }

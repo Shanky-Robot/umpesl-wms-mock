@@ -7,10 +7,12 @@ import { sendError, currentUser, canSeePersonal, maskName, maskMobile, maskAddre
 import { makerChecker, ON_APPROVE, ON_REJECT } from './governance'
 import { ulbOf, ulbFor, seesNode, org } from './ops'
 import type { StaffUser } from '../../seed/users'
-import { acw, slaOf, feFor, DEFAULT_SLA, type Complaint, type CmpStatus, type SlaRow, type WorkOrder } from '../../seed/acw'
+import { acw, slaOf, feFor, woDma, DEFAULT_SLA, type Complaint, type CmpStatus, type SlaRow, type WorkOrder } from '../../seed/acw'
 import { consumers } from '../../seed/consumers'
 import { ops, typeCategory, type LossEvent } from '../../seed/ops'
 import { TAGS, valueAt } from '../../telemetry'
+import { meters } from '../../seed/ami'
+import { tagRec, tagId, pumpRec, pumpLabel, pumpByAsset } from '../../master'
 
 const unauth = () => sendError('UNAUTHENTICATED', 'Sign in to continue.')
 const iso = () => new Date(now()).toISOString()
@@ -54,11 +56,33 @@ const SPARES = [
   { item: 'Gland packing 12 mm', unit: 'set', stock: 4, min: 10 }, { item: 'Meter DN15 Ripple', unit: 'nos', stock: 185, min: 50 }, { item: 'Pressure gauge 0–10', unit: 'nos', stock: 6, min: 5 },
   { item: 'DI repair clamp DN 150', unit: 'nos', stock: 2, min: 4 }, { item: 'Gate valve DN 100', unit: 'nos', stock: 7, min: 3 }, { item: 'Contactor 32 A', unit: 'nos', stock: 9, min: 4 },
 ]
-const PM_PLAN = [{ title: 'Pump P-1 quarterly check', asset: 'AST-PMP-0041', every: 7, first: 1 }, { title: 'OHT cleaning', asset: 'AST-TNK-0007', every: 9, first: 3 }, { title: 'FIT 301 calibration', asset: 'AST-FM-0301', every: 0, first: 10 }]
+const PM_PLAN = [{ get title() { return pumpLabel('AST-PMP-0041') + ' quarterly check' }, asset: 'AST-PMP-0041', every: 7, first: 1 }, { title: 'OHT cleaning', asset: 'AST-TNK-0007', every: 9, first: 3 }, { get title() { return tagId('FIT 332') + ' calibration' }, asset: 'AST-FM-0301', every: 0, first: 10 }]
+// Predictive maintenance signals (TP-54, EXP). Assets by master pump ID (D-43); the label is resolved on read so an
+// approved tag sheet re-map shows the new ID. Due date = when the recommended check should be done.
 const PREDICT = [
-  { asset: 'P-1 TW-04', asset_id: 'AST-PMP-0041', signal: 'Current imbalance', drift: '+9 %', since: '2026-12-02', risk: 'Medium' },
-  { asset: 'P-2 BPS-02', asset_id: 'AST-PMP-0002', signal: 'Efficiency', drift: '−7 %', since: '2026-11-25', risk: 'High', series: { baseline: 68, actual: [68, 67, 66, 66, 65, 64, 64, 63, 63, 62, 61, 61] } },
-]
+  { pump: 'PMP-15', asset_id: 'AST-PMP-0041', signal: 'Current imbalance', drift: '+9 %', since: '2026-12-02', risk: 'Medium', issue: 'Winding or supply phase fault developing', confidence: 71, check: 'Measure phase currents and insulation resistance (megger)', due: '2026-12-20' },
+  { pump: 'PMP-16', asset_id: 'AST-PMP-0002', signal: 'Efficiency', drift: '−7 %', since: '2026-11-25', risk: 'High', series: { baseline: 68, actual: [68, 67, 66, 66, 65, 64, 64, 63, 63, 62, 61, 61] }, issue: 'Impeller wear: efficiency below design', confidence: 84, check: 'Pump efficiency test; inspect impeller and wear rings', due: '2026-12-15' },
+  { pump: 'PMP-14', asset_id: 'AST-PMP-0001', signal: 'Run hours vs flow', drift: '−4 % flow at same run hours', since: '2026-12-04', risk: 'Low', issue: 'Strainer or riser partly choked', confidence: 58, check: 'Check delivery pressure and clean the strainer', due: '2027-01-05' },
+  { pump: 'PMP-19', asset_id: 'AST-PMP-0005', signal: 'Starts per day', drift: '+40 % starts', since: '2026-11-30', risk: 'Medium', issue: 'Contactor wear from frequent starts', confidence: 66, check: 'Inspect contactor and level-switch settings', due: '2026-12-28' },
+].map(p => ({ ...p, get asset() { return pumpLabel(p.pump) } }))
+const BATTERY_MIN_V = 3.0 // depletion threshold (Proposed: SRS gives no value)
+/** Meter battery trend (TP-21): the voltage falls linearly per month (demo slope from the DevEUI); depletion is when it
+ *  reaches 3.0 V. Only meters predicted to deplete within 12 months are listed. */
+function batterySignals() {
+  const h = (s: string) => { let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619) } return (x >>> 0) / 4294967296 }
+  return meters().filter(m => m.connection && m.status !== 'replaced').map(m => {
+    const slope = +(0.008 + h(m.dev_eui) * 0.05).toFixed(3) // V per month
+    const months = Math.max(0, (m.battery_v - BATTERY_MIN_V) / slope)
+    return { id: m.dev_eui, dev_eui: m.dev_eui, connection: m.connection, dma_id: m.dma_id, sub_dma_id: m.sub_dma_id, battery_v: m.battery_v, slope, trend: [5, 4, 3, 2, 1, 0].map(k => +(m.battery_v + slope * k).toFixed(2)), depletion: new Date(now() + months * 30.4 * 86400e3).toISOString().slice(0, 10), months: +months.toFixed(1) }
+  }).filter(r => r.months <= 12).sort((a, b) => a.months - b.months)
+}
+
+
+/** Pumps show the master pump ID first (UI review Q8, D-43); the asset record ID stays as a secondary field. Tag IDs are
+ *  shown under their current ID from the master register (D-41). */
+function assetOut(a: any) { const p = a.type === 'Pump' ? pumpByAsset(a.id) : undefined; return { ...a, tags: a.tags.map((t: string) => tagId(t)), ...(p ? { master_id: p.id, local_name: a.name, name: pumpLabel(p.id), site: p.site } : {}) } }
+const assetLabel = (asset: string) => { const p = pumpByAsset(asset); return p ? `${pumpLabel(p.id)} (${asset})` : asset }
+const woOut = (w: WorkOrder) => ({ ...w, asset_label: assetLabel(w.asset), title: w.title.replace(/^Pump P-1 /, pumpLabel('AST-PMP-0041') + ' ') })
 
 function guard(request: Request) { const u = currentUser(request); if (!u) return { err: unauth() }; if (NO_ACCESS.includes(u.role)) return { err: sendError('FORBIDDEN', 'Your role has no access to complaints and assets.') }; return { u } }
 const body = async (r: Request) => (await r.json().catch(() => ({}))) as any
@@ -165,7 +189,9 @@ export const acwHandlers = [
   // ================================================================ service requests
   http.get('*/admin/wms/service-requests', ({ request }) => {
     const { u, err } = guard(request); if (err) return err
-    const ulb = ulbFor(u!, new URL(request.url).searchParams); const rows = acw().requests.filter(r => r.ulb_id === ulb && seesNode(u!, null, ulb))
+    const q = new URL(request.url).searchParams; const ulb = ulbFor(u!, q)
+    // Scope bar DMA / Sub-DMA via the connection's consumer record; requests with no connection stay at ULB level (UI-15).
+    const rows = acw().requests.filter(r => { if (r.ulb_id !== ulb || !seesNode(u!, null, ulb)) return false; const con = r.connection ? consumers().find(c => c.consumer_no === r.connection) : null; return con ? scopeMatch(q, { dma_id: con.dma_id, sub_dma_id: con.sub_dma_id }, true) : !q.get('dma') })
     return HttpResponse.json({ ulb_name: nodeName(ulb), data: rows, can_edit: [...FULL, 'CR'].includes(u!.role) })
   }),
   http.post('*/admin/wms/service-requests/:id/:action', async ({ request, params }) => {
@@ -261,11 +287,11 @@ export const acwHandlers = [
     const { u, err } = guard(request); if (err) return err
     const url = new URL(request.url); const q = url.searchParams; const ulb = ulbFor(u!, q)
     let rows = acw().assets.filter(a => a.ulb_id === ulb && seesNode(u!, a.dma_id, ulb))
-    const term = (q.get('q') || '').toLowerCase(); if (term) rows = rows.filter(a => a.id.toLowerCase().includes(term) || a.name.toLowerCase().includes(term))
+    const term = (q.get('q') || '').toLowerCase(); if (term) rows = rows.filter(a => { const p = a.type === 'Pump' ? pumpByAsset(a.id) : undefined; return [a.id, a.name, ...(p ? [p.id, p.name, ...p.aliases] : [])].some(x => x.toLowerCase().includes(term)) })
     if (q.get('type')) rows = rows.filter(a => a.type === q.get('type')); if (q.get('dma')) rows = rows.filter(a => a.dma_id === q.get('dma'))
     if (q.get('condition')) rows = rows.filter(a => (a.condition || '—') === q.get('condition')); if (q.get('live') === '1') rows = rows.filter(a => a.tags.length > 0)
     const all = acw().assets.filter(a => a.ulb_id === ulb)
-    return HttpResponse.json({ ...paginate(rows.map(a => ({ ...a, dma_code: dmaCode(a.dma_id) })), url), ulb_name: nodeName(ulb), total_all: all.length, types: [...new Set(all.map(a => a.type))], conditions: [...new Set(all.map(a => a.condition || '—'))],
+    return HttpResponse.json({ ...paginate(rows.map(a => ({ ...assetOut(a), dma_code: dmaCode(a.dma_id) })), url), ulb_name: nodeName(ulb), total_all: all.length, types: [...new Set(all.map(a => a.type))], conditions: [...new Set(all.map(a => a.condition || '—'))],
       dmas: [...new Set(all.map(a => a.dma_id).filter(Boolean) as string[])].sort().map(id => ({ id, code: dmaCode(id) })), can_edit: [...FULL, 'DE'].includes(u!.role) })
   }),
   http.get('*/admin/wms/assets/:id', ({ request, params }) => {
@@ -275,7 +301,7 @@ export const acwHandlers = [
     const t = now(); const live = a.tags.slice(0, 8).map(tag => { const d = TAGS.find(x => x.id === tag || x.label === tag); return { tag, value: d ? +valueAt(d, t).toFixed(d.dec) : null, unit: d?.unit || '', label: d?.label || tag } })
     const alarms = ops().alarms.filter(al => al.ulb_id === a.ulb_id && a.tags.some(tg => al.tag.includes(tg))).map(al => ({ id: al.id, rule: al.rule, priority: al.priority, raised_at: al.raised_at, closed: !!al.closed_at }))
     const work = acw().work.filter(w => w.asset === a.id || w.asset === a.gis || (a.gis && w.asset.includes(a.gis))).map(w => ({ id: w.id, title: w.title, status: w.status, due: w.due }))
-    return HttpResponse.json({ ...a, dma_code: dmaCode(a.dma_id), live, alarms, work, can_edit: [...FULL, 'DE'].includes(u!.role), expansion: expOn(a.ulb_id) })
+    return HttpResponse.json({ ...assetOut(a), dma_code: dmaCode(a.dma_id), live: live.map(l => ({ ...l, tag: tagId(l.tag) })), alarms, work, can_edit: [...FULL, 'DE'].includes(u!.role), expansion: expOn(a.ulb_id) })
   }),
   http.post('*/admin/wms/assets', async ({ request }) => {
     const { u, err } = guard(request); if (err) return err
@@ -293,16 +319,27 @@ export const acwHandlers = [
   http.get('*/admin/wms/work-orders', ({ request }) => {
     const { u, err } = guard(request); if (err) return err
     const q = new URL(request.url).searchParams; const ulb = ulbFor(u!, q)
-    let rows = acw().work.filter(w => w.ulb_id === ulb && scopeMatch(q, { dma_id: (w as any).dma_id, sub_dma_id: (w as any).sub_dma_id })); if (u!.role === 'FE') rows = rows.filter(w => w.assignee === u!.name)
-    return HttpResponse.json({ ulb_name: nodeName(ulb), expansion: expOn(ulb), data: expOn(ulb) ? rows : [], can_create: [...FULL, 'CR'].includes(u!.role), can_verify: [...FULL, 'CR'].includes(u!.role),
+    let rows = acw().work.filter(w => w.ulb_id === ulb && scopeMatch(q, { dma_id: w.dma_id ?? null, sub_dma_id: w.sub_dma_id ?? null }, true)); if (u!.role === 'FE') rows = rows.filter(w => w.assignee === u!.name)
+    return HttpResponse.json({ ulb_name: nodeName(ulb), expansion: expOn(ulb), data: expOn(ulb) ? rows.map(woOut) : [], scoped: !!(q.get('dma') || q.get('sub')), can_create: [...FULL, 'CR'].includes(u!.role), can_verify: [...FULL, 'CR'].includes(u!.role),
       types: WO_TYPES, spares: SPARES, pm: PM_PLAN, predict: PREDICT, fes: [...new Set(acw().work.map(w => w.assignee))] })
+  }),
+  // ================================================================ maintenance signals (WEB-DTW-10; TP-54, TP-21, TP-22)
+  http.get('*/admin/wms/maintenance-signals', ({ request }) => {
+    const { u, err } = guard(request); if (err) return err
+    const q = new URL(request.url).searchParams; const ulb = ulbFor(u!, q); const t = now(); const nd = ops().notice_days
+    const predict = PREDICT.map(p => ({ ...p, asset: p.asset, dma_id: pumpRec(p.pump)?.dma_id ?? null, sub_dma_id: null })).filter(p => ulb === 'ulb_jhs' && scopeMatch(q, p))
+    const battery = batterySignals().filter(r => r.dma_id?.startsWith('dma_' + ulb.slice(4) + '_') && seesNode(u!, r.dma_id, ulb) && scopeMatch(q, r, true))
+    const calibration = ops().sensors.filter(s => s.ulb_id === ulb).map(s => { const r = tagRec(s.tag); const d = Math.ceil((Date.parse(s.due + 'T00:00:00+05:30') - t) / 86400e3)
+      return { ...s, tag: r?.id ?? s.tag, dma_id: r?.dma_id ?? null, sub_dma_id: null, asset: r?.gis?.match(/AST-[A-Z]+-\d+/)?.[0] ?? null, days: d, status: d < 0 ? 'overdue' : d <= nd ? 'due_soon' : 'ok' } })
+      .filter(s => scopeMatch(q, s)).sort((a, b) => a.days - b.days)
+    return HttpResponse.json({ ulb_name: nodeName(ulb), expansion: expOn(ulb), notice_days: nd, battery_min_v: BATTERY_MIN_V, predict: expOn(ulb) ? predict : [], battery, calibration })
   }),
   http.get('*/admin/wms/work-orders/:id', ({ request, params }) => {
     const { u, err } = guard(request); if (err) return err
     const w = acw().work.find(x => x.id === params.id); if (!w) return sendError('NOT_FOUND', 'Work order not found.')
     if (u!.role === 'FE' ? w.assignee !== u!.name : !seesNode(u!, null, w.ulb_id)) return sendError('FORBIDDEN', 'This work order is outside your scope.')
     if (!expOn(w.ulb_id)) return sendError('FORBIDDEN', 'Work orders are Phase 1 Expansion and are off for this ULB.')
-    return HttpResponse.json({ ...w, can_verify: [...FULL, 'CR'].includes(u!.role) && w.status === 'done' })
+    return HttpResponse.json({ ...woOut(w), dma_code: w.dma_id ? dmaCode(w.dma_id) : null, can_verify: [...FULL, 'CR'].includes(u!.role) && w.status === 'done' })
   }),
   http.post('*/admin/wms/work-orders', async ({ request }) => {
     const { u, err } = guard(request); if (err) return err
@@ -311,7 +348,7 @@ export const acwHandlers = [
     const b = await body(request); if (!b.title || !b.asset || !b.assignee || !b.due) return sendError('VALIDATION', 'Title, asset, assignee and due date are required.')
     const tpl = WO_TYPES.find(t => t.type === b.wo_type); const s = acw()
     const w: WorkOrder = { id: nextId('WO-' + ulb.slice(4).toUpperCase() + '-', s.work), ulb_id: ulb, title: b.title, asset: b.asset, type: b.type === 'Preventive' ? 'Preventive' : 'Corrective', assignee: b.assignee, due: b.due, status: 'assigned', source: b.source || undefined,
-      checklist: (tpl?.steps || ['On site', 'Work done', 'Photo after']).map(item => ({ item, done: false })), evidence: {}, events: [{ at: iso(), what: 'Raised' + (b.source ? ` from ${b.source}` : ''), who: `${u!.name} (${u!.role})` }] }
+      checklist: (tpl?.steps || ['On site', 'Work done', 'Photo after']).map(item => ({ item, done: false })), evidence: {}, events: [{ at: iso(), what: 'Raised' + (b.source ? ` from ${b.source}` : ''), who: `${u!.name} (${u!.role})` }], ...woDma(s, b.asset, b.source || undefined) }
     s.work.unshift(w)
     if (b.source) { const f = s.faults.find(x => x.id === b.source); if (f && !f.linked.includes(w.id)) { f.linked.push(w.id); f.status = 'linked' } const c = s.complaints.find(x => x.id === b.source); if (c && !c.linked.includes(w.id)) c.linked.push(w.id) }
     audit(u!, 'work_order_create', 'work_order', w.id); persist(); return HttpResponse.json({ work_order: w }, { status: 201 })

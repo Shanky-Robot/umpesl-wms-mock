@@ -15,5 +15,13 @@ import { dapHandlers } from './dap'
 import { cfgHandlers } from './cfg'
 import { appHandlers } from './app'
 import { consumerHandlers } from './consumer'
-import { instHandlers } from './inst'
-export const handlers = [...platformHandlers, ...authHandlers, ...meHandlers, ...governanceHandlers, ...demoHandlers, ...uamHandlers, ...tenancyHandlers, ...instHandlers, ...scadaHandlers, ...amiHandlers, ...opsHandlers, ...acwHandlers, ...dapHandlers, ...cfgHandlers, ...appHandlers, ...consumerHandlers, ...dashHandlers, ...searchHandlers]
+import { masterHandlers } from './master'
+import { iwaHandlers } from './iwa'
+import { auditHandlers } from './audit'
+import { simHandlers, modelVersionHandlers } from './sim'
+import { wrapForAudit } from '../../audit-trail'
+import { currentUser } from '../util'
+export const handlers = [...auditHandlers, ...platformHandlers, ...authHandlers, ...meHandlers, ...governanceHandlers, ...demoHandlers, ...uamHandlers, ...tenancyHandlers, ...scadaHandlers, ...amiHandlers, ...opsHandlers, ...acwHandlers, ...dapHandlers, ...cfgHandlers, ...appHandlers, ...consumerHandlers, ...masterHandlers, ...iwaHandlers, ...simHandlers, ...modelVersionHandlers, ...dashHandlers, ...searchHandlers]
+
+// v1.3 §6: every mutation is written to the audit trail (handlers' own entries are enriched, others get a generic one).
+wrapForAudit(handlers, r => currentUser(r) as any)

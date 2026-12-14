@@ -1,0 +1,2294 @@
+{
+  "generated_by": "wms-mock/scripts/v13/read-org.py",
+  "base_folder": "/Users/shanky/Documents/UMPESL/WMS/01. UMPESL Data",
+  "statement_17_ulbs": {
+    "prd": {
+      "file": "wms-mock/inputs/PRD.txt",
+      "line": 451,
+      "section": "2.1 Problem (Executive Summary)",
+      "text": "UMPESL is delivering 24×7 piped water supply under AMRUT 2.0 across 17 ULBs in Uttar Pradesh."
+    },
+    "project_scope_text": {
+      "page": 1,
+      "text": "Lucknow, Raibaraily, Unnao, Hardoi, Sitapur, Lakhimpur, Jhansi, Lalitpur, Jalaun, Banda, Kanpur, Etwah, Farrukhabad, Pilibhit, Bandau, Shahjahanpur & Bareily"
+    }
+  },
+  "pdf_text_extractability": {
+    "Approved Jhansi P&ID.pdf": [
+      {
+        "page": 1,
+        "chars": 13572,
+        "status": "text extractable"
+      },
+      {
+        "page": 2,
+        "chars": 2101,
+        "status": "text extractable"
+      },
+      {
+        "page": 3,
+        "chars": 2114,
+        "status": "text extractable"
+      },
+      {
+        "page": 4,
+        "chars": 2202,
+        "status": "text extractable"
+      },
+      {
+        "page": 5,
+        "chars": 2060,
+        "status": "text extractable"
+      },
+      {
+        "page": 6,
+        "chars": 2006,
+        "status": "text extractable"
+      },
+      {
+        "page": 7,
+        "chars": 2590,
+        "status": "text extractable"
+      },
+      {
+        "page": 8,
+        "chars": 3376,
+        "status": "text extractable"
+      },
+      {
+        "page": 9,
+        "chars": 10197,
+        "status": "text extractable"
+      }
+    ],
+    "Approved Letter with P&ID and IO's list_Jhansi Circle_.pdf": [
+      {
+        "page": 1,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 2,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 3,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 4,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 5,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 6,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 7,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 8,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 9,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 10,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 11,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 12,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 13,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 14,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      }
+    ],
+    "Approved Letter with P&ID and IO's list_Kanpur Circle_.pdf": [
+      {
+        "page": 1,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 2,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 3,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 4,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 5,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 6,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 7,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 8,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 9,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 10,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      }
+    ],
+    "Approved P&IDs with Letter and IOs List_Doc_Bareilly Circle_.pdf": [
+      {
+        "page": 1,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 2,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 3,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 4,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 5,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 6,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      }
+    ],
+    "Approved with P&ID_LKO Circle_.pdf": [
+      {
+        "page": 1,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 2,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 3,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 4,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 5,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 6,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 7,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 8,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 9,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 10,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 11,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 12,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 13,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 14,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 15,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      },
+      {
+        "page": 16,
+        "chars": 0,
+        "status": "scanned image, no text layer - names read visually, see visual_reads"
+      }
+    ]
+  },
+  "pdf_note": "Only 'Approved Jhansi P&ID.pdf' (9 pages, CAD-exported) has a text layer. The four circle letters are scans (JPEG/CCITT images, 0 characters per page): their names come from visual reads of the page images.",
+  "circles_from_letters": [
+    {
+      "circle": "Jhansi",
+      "letter_file": "Approved Letter with P&ID and IO's list_Jhansi Circle_.pdf",
+      "ulbs": [
+        {
+          "ulb": "Banda",
+          "spellings": [
+            "Banda",
+            "BANDA"
+          ],
+          "sources": [
+            {
+              "file": "Approved Letter with P&ID and IO's list_Jhansi Circle_.pdf",
+              "pages": [
+                1,
+                2,
+                3
+              ],
+              "method": "visual read of scanned page image",
+              "text_seen": "IO list header 'Banda, Under E&M Division Jhansi', doc no .../IOS/JHS/BNDA/01",
+              "confidence": "high"
+            },
+            {
+              "file": "Approved Letter with P&ID and IO's list_Jhansi Circle_.pdf",
+              "pages": [
+                4
+              ],
+              "method": "visual read of scanned page image",
+              "text_seen": "P&ID title 'PROCESS & INSTRUMENTATION DRAWING FOR WARD-14, SWARAJ COLONY, DISTRICT: BANDA'",
+              "confidence": "high"
+            }
+          ]
+        },
+        {
+          "ulb": "Jalaun",
+          "spellings": [
+            "JALAUN",
+            "Jalaun"
+          ],
+          "sources": [
+            {
+              "file": "Approved Letter with P&ID and IO's list_Jhansi Circle_.pdf",
+              "pages": [
+                5
+              ],
+              "method": "visual read of scanned page image",
+              "text_seen": "P&ID title '... WARD-17, SUSHIL NAGAR, NPP ORAI, DISTRICT: JALAUN'",
+              "confidence": "high"
+            },
+            {
+              "file": "Approved Letter with P&ID and IO's list_Jhansi Circle_.pdf",
+              "pages": [
+                6,
+                7,
+                8,
+                9,
+                10,
+                11
+              ],
+              "method": "visual read of scanned page image",
+              "text_seen": "IO list header 'Jalaun, Under E&M Division Jhansi' (p9 is an empty continuation sheet)",
+              "confidence": "high"
+            }
+          ]
+        },
+        {
+          "ulb": "Lalitpur",
+          "spellings": [
+            "LALITPUR",
+            "Lalitpur"
+          ],
+          "sources": [
+            {
+              "file": "Approved Letter with P&ID and IO's list_Jhansi Circle_.pdf",
+              "pages": [
+                12
+              ],
+              "method": "visual read of scanned page image",
+              "text_seen": "P&ID title '... WARD-21, TALABPURA, DISTRICT: LALITPUR'",
+              "confidence": "high"
+            },
+            {
+              "file": "Approved Letter with P&ID and IO's list_Jhansi Circle_.pdf",
+              "pages": [
+                13,
+                14
+              ],
+              "method": "visual read of scanned page image",
+              "text_seen": "IO list header 'Lalitpur, Under E&M Division Jhansi'",
+              "confidence": "high"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "circle": "Kanpur",
+      "letter_file": "Approved Letter with P&ID and IO's list_Kanpur Circle_.pdf",
+      "ulbs": [
+        {
+          "ulb": "Farrukhabad",
+          "spellings": [
+            "FARRUKHABAD",
+            "Farrukhabad"
+          ],
+          "sources": [
+            {
+              "file": "Approved Letter with P&ID and IO's list_Kanpur Circle_.pdf",
+              "pages": [
+                1
+              ],
+              "method": "visual read of scanned page image",
+              "text_seen": "P&ID title '... WARD-10, DISTRICT: FARRUKHABAD', DWG no UMPESL/24X7/KNP/FBD/...",
+              "confidence": "high"
+            },
+            {
+              "file": "Approved Letter with P&ID and IO's list_Kanpur Circle_.pdf",
+              "pages": [
+                2,
+                3,
+                4,
+                5
+              ],
+              "method": "visual read of scanned page image",
+              "text_seen": "IO list header 'Farrukhabad, Under E&M Division Bareilly' (division read at low resolution; same text is machine-read in the tag-list xlsx)",
+              "confidence": "medium"
+            }
+          ]
+        },
+        {
+          "ulb": "Etawah",
+          "spellings": [
+            "ETAWAH",
+            "Etawah"
+          ],
+          "sources": [
+            {
+              "file": "Approved Letter with P&ID and IO's list_Kanpur Circle_.pdf",
+              "pages": [
+                6
+              ],
+              "method": "visual read of scanned page image",
+              "text_seen": "P&ID title 'PROCESS & INSTRUMENTATION DRAWING FOR DISTRICT: ETAWAH'",
+              "confidence": "high"
+            },
+            {
+              "file": "Approved Letter with P&ID and IO's list_Kanpur Circle_.pdf",
+              "pages": [
+                7,
+                8,
+                9,
+                10
+              ],
+              "method": "visual read of scanned page image",
+              "text_seen": "IO list header 'Etawah, Under E&M Division Kanpur'",
+              "confidence": "high"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "circle": "Bareilly",
+      "letter_file": "Approved P&IDs with Letter and IOs List_Doc_Bareilly Circle_.pdf",
+      "ulbs": [
+        {
+          "ulb": "Pilibhit",
+          "spellings": [
+            "PILIBHIT",
+            "Pilibhit"
+          ],
+          "sources": [
+            {
+              "file": "Approved P&IDs with Letter and IOs List_Doc_Bareilly Circle_.pdf",
+              "pages": [
+                1
+              ],
+              "method": "visual read of scanned page image",
+              "text_seen": "P&ID title '... WARD-05, CIVIL LINES NORTH PILIBHIT, DISTRICT: PILIBHIT'",
+              "confidence": "high"
+            },
+            {
+              "file": "Approved P&IDs with Letter and IOs List_Doc_Bareilly Circle_.pdf",
+              "pages": [
+                2
+              ],
+              "method": "visual read of scanned page image",
+              "text_seen": "IO list header 'Pilibhit, Under E&M Division Bareilly'",
+              "confidence": "medium"
+            }
+          ]
+        },
+        {
+          "ulb": "Shahjahanpur",
+          "spellings": [
+            "SHAHJAHANPUR",
+            "Shahjahanpur"
+          ],
+          "sources": [
+            {
+              "file": "Approved P&IDs with Letter and IOs List_Doc_Bareilly Circle_.pdf",
+              "pages": [
+                3
+              ],
+              "method": "visual read of scanned page image",
+              "text_seen": "P&ID title '... WARD-6, LODHIPUR, DISTRICT: SHAHJAHANPUR'",
+              "confidence": "high"
+            },
+            {
+              "file": "Approved P&IDs with Letter and IOs List_Doc_Bareilly Circle_.pdf",
+              "pages": [
+                4
+              ],
+              "method": "visual read of scanned page image",
+              "text_seen": "IO list header 'Shahjahanpur, Under E&M Division Bareilly'",
+              "confidence": "medium"
+            }
+          ]
+        },
+        {
+          "ulb": "Bareilly",
+          "spellings": [
+            "BAREILLY",
+            "Bareilly"
+          ],
+          "sources": [
+            {
+              "file": "Approved P&IDs with Letter and IOs List_Doc_Bareilly Circle_.pdf",
+              "pages": [
+                5
+              ],
+              "method": "visual read of scanned page image",
+              "text_seen": "P&ID title '... INDIRA NAGAR, DISTRICT: BAREILLY'",
+              "confidence": "high"
+            },
+            {
+              "file": "Approved P&IDs with Letter and IOs List_Doc_Bareilly Circle_.pdf",
+              "pages": [
+                6
+              ],
+              "method": "visual read of scanned page image",
+              "text_seen": "IO list (photo too blurred to read the header; follows the Bareilly P&ID)",
+              "confidence": "low"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "circle": "Lucknow",
+      "letter_file": "Approved with P&ID_LKO Circle_.pdf",
+      "ulbs": [
+        {
+          "ulb": "Hardoi",
+          "spellings": [
+            "HARDOI",
+            "Hardoi"
+          ],
+          "sources": [
+            {
+              "file": "Approved with P&ID_LKO Circle_.pdf",
+              "pages": [
+                1
+              ],
+              "method": "visual read of scanned page image",
+              "text_seen": "P&ID title '... ASHRAF TOLA WARD, DISTRICT: HARDOI', DWG no UMPESL/24X7/PID/LKO/HRI/01 (text layer in CCITT image)",
+              "confidence": "high"
+            },
+            {
+              "file": "Approved with P&ID_LKO Circle_.pdf",
+              "pages": [
+                2
+              ],
+              "method": "visual read of scanned page image",
+              "text_seen": "IO list page following the Hardoi P&ID; header not legible",
+              "confidence": "low"
+            }
+          ]
+        },
+        {
+          "ulb": "Sitapur",
+          "spellings": [
+            "SITAPUR",
+            "Sitapur"
+          ],
+          "sources": [
+            {
+              "file": "Approved with P&ID_LKO Circle_.pdf",
+              "pages": [
+                3
+              ],
+              "method": "visual read of scanned page image",
+              "text_seen": "P&ID title '... WARD-20, CIVIL LINES IN NAGAR PALIKA PARISHAD, DISTRICT: SITAPUR', DWG no .../PID/LKO/STP/01",
+              "confidence": "high"
+            },
+            {
+              "file": "Approved with P&ID_LKO Circle_.pdf",
+              "pages": [
+                4,
+                5
+              ],
+              "method": "visual read of scanned page image",
+              "text_seen": "IO list pages following the Sitapur P&ID; header not legible",
+              "confidence": "low"
+            }
+          ]
+        },
+        {
+          "ulb": "Raebareli",
+          "spellings": [
+            "RAEBARELI",
+            "Raebareli"
+          ],
+          "sources": [
+            {
+              "file": "Approved with P&ID_LKO Circle_.pdf",
+              "pages": [
+                6
+              ],
+              "method": "visual read of scanned page image",
+              "text_seen": "P&ID title 'PROCESS & INSTRUMENTATION DRAWING FOR RAEBARELI, DISTRICT: RAEBARELI'",
+              "confidence": "high"
+            },
+            {
+              "file": "Approved with P&ID_LKO Circle_.pdf",
+              "pages": [
+                7,
+                8,
+                9
+              ],
+              "method": "visual read of scanned page image",
+              "text_seen": "IO list pages following the Raebareli P&ID; header not legible",
+              "confidence": "low"
+            }
+          ]
+        },
+        {
+          "ulb": "Lakhimpur",
+          "spellings": [
+            "LAKHIMPUR",
+            "Lakhimpur"
+          ],
+          "sources": [
+            {
+              "file": "Approved with P&ID_LKO Circle_.pdf",
+              "pages": [
+                10
+              ],
+              "method": "visual read of scanned page image",
+              "text_seen": "P&ID title '...WARD-9, BARKHERWA, DISTRICT: LAKHIMPUR' (title block 'BARKHERWA, DISTRICT: LAKHIMPUR')",
+              "confidence": "high"
+            },
+            {
+              "file": "Approved with P&ID_LKO Circle_.pdf",
+              "pages": [
+                11,
+                12,
+                13
+              ],
+              "method": "visual read of scanned page image",
+              "text_seen": "IO list pages following the Lakhimpur P&ID; header not legible",
+              "confidence": "low"
+            }
+          ]
+        },
+        {
+          "ulb": "Lucknow",
+          "spellings": [
+            "LUCKNOW",
+            "Lucknow"
+          ],
+          "sources": [
+            {
+              "file": "Approved with P&ID_LKO Circle_.pdf",
+              "pages": [
+                14
+              ],
+              "method": "visual read of scanned page image",
+              "text_seen": "P&ID title '... CHINHAT 2, VASTUKHAND, LUCKNOW'",
+              "confidence": "high"
+            },
+            {
+              "file": "Approved with P&ID_LKO Circle_.pdf",
+              "pages": [
+                15,
+                16
+              ],
+              "method": "visual read of scanned page image",
+              "text_seen": "IO list pages following the Lucknow P&ID; header not legible",
+              "confidence": "low"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "folder_names": {
+    "folder_10_ulb_wise": [
+      {
+        "name": "BANDA",
+        "is_folder": true,
+        "ulbs_matched": [
+          "Banda"
+        ]
+      },
+      {
+        "name": "BAREILY",
+        "is_folder": true,
+        "ulbs_matched": [
+          "Bareilly"
+        ]
+      },
+      {
+        "name": "DATA SHEET SOFT STARTER.pdf",
+        "is_folder": false,
+        "ulbs_matched": []
+      },
+      {
+        "name": "ETAWAH",
+        "is_folder": true,
+        "ulbs_matched": [
+          "Etawah"
+        ]
+      },
+      {
+        "name": "FARRUKHABAD",
+        "is_folder": true,
+        "ulbs_matched": [
+          "Farrukhabad"
+        ]
+      },
+      {
+        "name": "JALAUN",
+        "is_folder": true,
+        "ulbs_matched": [
+          "Jalaun"
+        ]
+      },
+      {
+        "name": "KANPUR",
+        "is_folder": true,
+        "ulbs_matched": [
+          "Kanpur"
+        ]
+      },
+      {
+        "name": "LALITPUR",
+        "is_folder": true,
+        "ulbs_matched": [
+          "Lalitpur"
+        ]
+      },
+      {
+        "name": "PILIBHIT",
+        "is_folder": true,
+        "ulbs_matched": [
+          "Pilibhit"
+        ]
+      },
+      {
+        "name": "QAP&DATA SHEET OF DG SET- LAKHIMPUR AND SITAPUR.pdf",
+        "is_folder": false,
+        "ulbs_matched": [
+          "Sitapur",
+          "Lakhimpur"
+        ]
+      },
+      {
+        "name": "QAP&DATA SHEET SUB. PUMP SET- LAKHIMPUR & SITAPUR.pdf",
+        "is_folder": false,
+        "ulbs_matched": [
+          "Sitapur",
+          "Lakhimpur"
+        ]
+      },
+      {
+        "name": "QAP, DATA SHEET- DG SET-LUCKNOW, HARDOI.pdf",
+        "is_folder": false,
+        "ulbs_matched": [
+          "Lucknow",
+          "Hardoi"
+        ]
+      },
+      {
+        "name": "QAP, Datasheet- Servo Voltage Stabilizer- Lucknow.pdf",
+        "is_folder": false,
+        "ulbs_matched": [
+          "Lucknow"
+        ]
+      },
+      {
+        "name": "SHAHJAHANPUR",
+        "is_folder": true,
+        "ulbs_matched": [
+          "Shahjahanpur"
+        ]
+      }
+    ],
+    "folder_11_civil": [
+      {
+        "name": "BOUNDARY WALL ALL ULBs",
+        "is_folder": true,
+        "ulbs_matched": []
+      },
+      {
+        "name": "Badaun",
+        "is_folder": true,
+        "ulbs_matched": [
+          "Badaun"
+        ]
+      },
+      {
+        "name": "Banda",
+        "is_folder": true,
+        "ulbs_matched": [
+          "Banda"
+        ]
+      },
+      {
+        "name": "Etawah",
+        "is_folder": true,
+        "ulbs_matched": [
+          "Etawah"
+        ]
+      },
+      {
+        "name": "Farrukhabad",
+        "is_folder": true,
+        "ulbs_matched": [
+          "Farrukhabad"
+        ]
+      },
+      {
+        "name": "JHANSI",
+        "is_folder": true,
+        "ulbs_matched": [
+          "Jhansi"
+        ]
+      },
+      {
+        "name": "Jalaun",
+        "is_folder": true,
+        "ulbs_matched": [
+          "Jalaun"
+        ]
+      },
+      {
+        "name": "Kanpur",
+        "is_folder": true,
+        "ulbs_matched": [
+          "Kanpur"
+        ]
+      },
+      {
+        "name": "Lalitpur",
+        "is_folder": true,
+        "ulbs_matched": [
+          "Lalitpur"
+        ]
+      },
+      {
+        "name": "Lucknow",
+        "is_folder": true,
+        "ulbs_matched": [
+          "Lucknow"
+        ]
+      },
+      {
+        "name": "Pilibhit",
+        "is_folder": true,
+        "ulbs_matched": [
+          "Pilibhit"
+        ]
+      },
+      {
+        "name": "Pump House Drawing NRW",
+        "is_folder": true,
+        "ulbs_matched": []
+      },
+      {
+        "name": "Rain Water Harvesting Structure",
+        "is_folder": true,
+        "ulbs_matched": []
+      },
+      {
+        "name": "SEPTIC TANK AND SOAK PIT",
+        "is_folder": true,
+        "ulbs_matched": []
+      },
+      {
+        "name": "SHAHJAHANPUR",
+        "is_folder": true,
+        "ulbs_matched": [
+          "Shahjahanpur"
+        ]
+      },
+      {
+        "name": "Scaffolding NRW",
+        "is_folder": true,
+        "ulbs_matched": []
+      },
+      {
+        "name": "Sitapur",
+        "is_folder": true,
+        "ulbs_matched": [
+          "Sitapur"
+        ]
+      },
+      {
+        "name": "TYPICAL DRAWING OF OHT FOR NRW",
+        "is_folder": true,
+        "ulbs_matched": []
+      },
+      {
+        "name": "Thrust Block",
+        "is_folder": true,
+        "ulbs_matched": []
+      },
+      {
+        "name": "Unnao",
+        "is_folder": true,
+        "ulbs_matched": [
+          "Unnao"
+        ]
+      },
+      {
+        "name": "Valve_Chamber NRW",
+        "is_folder": true,
+        "ulbs_matched": []
+      }
+    ],
+    "folder_11_pump_house_drawings": [
+      {
+        "name": "01_PILIBHIT_PH.pdf",
+        "is_folder": false,
+        "ulbs_matched": [
+          "Pilibhit"
+        ]
+      },
+      {
+        "name": "02_KANPUR_PH.pdf",
+        "is_folder": false,
+        "ulbs_matched": [
+          "Kanpur"
+        ]
+      },
+      {
+        "name": "Approved PH-BAREILLY.pdf",
+        "is_folder": false,
+        "ulbs_matched": [
+          "Bareilly"
+        ]
+      },
+      {
+        "name": "Design of Pump House at OHT Campus Shahjahapur.pdf",
+        "is_folder": false,
+        "ulbs_matched": [
+          "Shahjahanpur"
+        ]
+      },
+      {
+        "name": "Farrukhabad",
+        "is_folder": true,
+        "ulbs_matched": [
+          "Farrukhabad"
+        ]
+      },
+      {
+        "name": "Jalaun PH",
+        "is_folder": true,
+        "ulbs_matched": [
+          "Jalaun"
+        ]
+      },
+      {
+        "name": "PH__GA & STR_BADAUN (07.08.25).pdf",
+        "is_folder": false,
+        "ulbs_matched": [
+          "Badaun"
+        ]
+      },
+      {
+        "name": "RAEBARELI_PH_24.04.2025.pdf",
+        "is_folder": false,
+        "ulbs_matched": [
+          "Raebareli"
+        ]
+      }
+    ]
+  },
+  "xlsx_ulb_header_cells": [
+    {
+      "file": "5. P&IDs of NRW Project/InputOutput List Jhansi.xlsx",
+      "sheet": "IO LIST- FCP - 45 MLD",
+      "ulb_cell": "Jhansi, Under E&M Division Jhansi",
+      "document_no": "UMPESL/24x7/INST-LIST/IOS/JHS/JHS/01"
+    },
+    {
+      "file": "5. P&IDs of NRW Project/InputOutput List Jhansi.xlsx",
+      "sheet": "IO LIST- FCP - 110 MLD  STG II",
+      "ulb_cell": "Jhansi, Under E&M Division Jhansi",
+      "document_no": "UMPESL/24x7/INST-LIST/IOS/JHS/JHS/01"
+    },
+    {
+      "file": "5. P&IDs of NRW Project/InputOutput List Jhansi.xlsx",
+      "sheet": "IO LIST- FCP - 90 MLD STG III",
+      "ulb_cell": "Jhansi, Under E&M Division Jhansi",
+      "document_no": "UMPESL/24x7/INST-LIST/IOS/JHS/JHS/01"
+    },
+    {
+      "file": "5. P&IDs of NRW Project/InputOutput List Jhansi.xlsx",
+      "sheet": "I O LIST- PLC- FILTERS",
+      "ulb_cell": "Jhansi, Under E&M Division Jhansi",
+      "document_no": "UMPESL/24x7/INST-LIST/IOS/JHS/JHS/01"
+    },
+    {
+      "file": "5. P&IDs of NRW Project/InputOutput List Jhansi.xlsx",
+      "sheet": "IO LIST-PRE TREATMENT (CHEMICAL",
+      "ulb_cell": "Jhansi, Under E&M Division Jhansi",
+      "document_no": "UMPESL/24x7/INST-LIST/IOS/JHS/JHS/01"
+    },
+    {
+      "file": "5. P&IDs of NRW Project/InputOutput List Jhansi.xlsx",
+      "sheet": "IO LIST SLUDGE (FILTER PRESS)",
+      "ulb_cell": "Jhansi, Under E&M Division Jhansi",
+      "document_no": "UMPESL/24x7/INST-LIST/IOS/JHS/JHS/01"
+    },
+    {
+      "file": "5. P&IDs of NRW Project/InputOutput List Jhansi.xlsx",
+      "sheet": "IO LIST- PS 1",
+      "ulb_cell": "Jhansi, Under E&M Division Jhansi",
+      "document_no": "UMPESL/24x7/INST-LIST/IOS/JHS/JHS/01"
+    },
+    {
+      "file": "5. P&IDs of NRW Project/InputOutput List Jhansi.xlsx",
+      "sheet": "IO LIST- PS 2",
+      "ulb_cell": "Jhansi, Under E&M Division Jhansi",
+      "document_no": "UMPESL/24x7/INST-LIST/IOS/JHS/JHS/01"
+    },
+    {
+      "file": "5. P&IDs of NRW Project/InputOutput List Jhansi.xlsx",
+      "sheet": "IO LIST- PS 3",
+      "ulb_cell": "Jhansi, Under E&M Division Jhansi",
+      "document_no": "UMPESL/24x7/INST-LIST/IOS/JHS/JHS/01"
+    },
+    {
+      "file": "5. P&IDs of NRW Project/InputOutput List Jhansi.xlsx",
+      "sheet": "IO LIST- PS 4",
+      "ulb_cell": "Jhansi, Under E&M Division Jhansi",
+      "document_no": "UMPESL/24x7/INST-LIST/IOS/JHS/JHS/01"
+    },
+    {
+      "file": "5. P&IDs of NRW Project/InputOutput List Jhansi.xlsx",
+      "sheet": "IO LIST- PS 5",
+      "ulb_cell": "Jhansi, Under E&M Division Jhansi",
+      "document_no": "UMPESL/24x7/INST-LIST/IOS/JHS/JHS/01"
+    },
+    {
+      "file": "5. P&IDs of NRW Project/InputOutput List Jhansi.xlsx",
+      "sheet": "IO CWR-OHT Distribut Lahargird",
+      "ulb_cell": "Jhansi, Under E&M Division Jhansi",
+      "document_no": "UMPESL/24x7/INST-LIST/IOS/JHS/JHS/01"
+    },
+    {
+      "file": "8. Tag List and API Document and MQTT Document/Jhansi Tag List InputOutput List.xlsx",
+      "sheet": "IO LIST- FCP - 45 MLD",
+      "ulb_cell": "Jhansi, Under E&M Division Jhansi",
+      "document_no": "UMPESL/24x7/INST-LIST/IOS/JHS/JHS/01"
+    },
+    {
+      "file": "8. Tag List and API Document and MQTT Document/Jhansi Tag List InputOutput List.xlsx",
+      "sheet": "IO LIST- FCP - 110 MLD  STG II",
+      "ulb_cell": "Jhansi, Under E&M Division Jhansi",
+      "document_no": "UMPESL/24x7/INST-LIST/IOS/JHS/JHS/01"
+    },
+    {
+      "file": "8. Tag List and API Document and MQTT Document/Jhansi Tag List InputOutput List.xlsx",
+      "sheet": "IO LIST- FCP - 90 MLD STG III",
+      "ulb_cell": "Jhansi, Under E&M Division Jhansi",
+      "document_no": "UMPESL/24x7/INST-LIST/IOS/JHS/JHS/01"
+    },
+    {
+      "file": "8. Tag List and API Document and MQTT Document/Jhansi Tag List InputOutput List.xlsx",
+      "sheet": "I O LIST- PLC- FILTERS",
+      "ulb_cell": "Jhansi, Under E&M Division Jhansi",
+      "document_no": "UMPESL/24x7/INST-LIST/IOS/JHS/JHS/01"
+    },
+    {
+      "file": "8. Tag List and API Document and MQTT Document/Jhansi Tag List InputOutput List.xlsx",
+      "sheet": "IO LIST-PRE TREATMENT (CHEMICAL",
+      "ulb_cell": "Jhansi, Under E&M Division Jhansi",
+      "document_no": "UMPESL/24x7/INST-LIST/IOS/JHS/JHS/01"
+    },
+    {
+      "file": "8. Tag List and API Document and MQTT Document/Jhansi Tag List InputOutput List.xlsx",
+      "sheet": "IO LIST SLUDGE (FILTER PRESS)",
+      "ulb_cell": "Jhansi, Under E&M Division Jhansi",
+      "document_no": "UMPESL/24x7/INST-LIST/IOS/JHS/JHS/01"
+    },
+    {
+      "file": "8. Tag List and API Document and MQTT Document/Jhansi Tag List InputOutput List.xlsx",
+      "sheet": "IO LIST- PS 1",
+      "ulb_cell": "Jhansi, Under E&M Division Jhansi",
+      "document_no": "UMPESL/24x7/INST-LIST/IOS/JHS/JHS/01"
+    },
+    {
+      "file": "8. Tag List and API Document and MQTT Document/Jhansi Tag List InputOutput List.xlsx",
+      "sheet": "IO LIST- PS 2",
+      "ulb_cell": "Jhansi, Under E&M Division Jhansi",
+      "document_no": "UMPESL/24x7/INST-LIST/IOS/JHS/JHS/01"
+    },
+    {
+      "file": "8. Tag List and API Document and MQTT Document/Jhansi Tag List InputOutput List.xlsx",
+      "sheet": "IO LIST- PS 3",
+      "ulb_cell": "Jhansi, Under E&M Division Jhansi",
+      "document_no": "UMPESL/24x7/INST-LIST/IOS/JHS/JHS/01"
+    },
+    {
+      "file": "8. Tag List and API Document and MQTT Document/Jhansi Tag List InputOutput List.xlsx",
+      "sheet": "IO LIST- PS 4",
+      "ulb_cell": "Jhansi, Under E&M Division Jhansi",
+      "document_no": "UMPESL/24x7/INST-LIST/IOS/JHS/JHS/01"
+    },
+    {
+      "file": "8. Tag List and API Document and MQTT Document/Jhansi Tag List InputOutput List.xlsx",
+      "sheet": "IO LIST- PS 5",
+      "ulb_cell": "Jhansi, Under E&M Division Jhansi",
+      "document_no": "UMPESL/24x7/INST-LIST/IOS/JHS/JHS/01"
+    },
+    {
+      "file": "8. Tag List and API Document and MQTT Document/Jhansi Tag List InputOutput List.xlsx",
+      "sheet": "IO CWR-OHT Distribut Lahargird",
+      "ulb_cell": "Jhansi, Under E&M Division Jhansi",
+      "document_no": "UMPESL/24x7/INST-LIST/IOS/JHS/JHS/01"
+    },
+    {
+      "file": "8. Tag List and API Document and MQTT Document/Farrukhabad_ETAWAH_Bareilly_Lakhimpur_Tag List.xlsx",
+      "sheet": "Bareilly ",
+      "ulb_cell": "Bareily, Under E&M Division Bareilly",
+      "document_no": "UMPESL/24x7/INST-LIST/IOS/BE/BE/01"
+    },
+    {
+      "file": "8. Tag List and API Document and MQTT Document/Farrukhabad_ETAWAH_Bareilly_Lakhimpur_Tag List.xlsx",
+      "sheet": "Lakhimpur",
+      "ulb_cell": "Lakhimpur, Under E&M Division Lucknow",
+      "document_no": "UMPESL/24x7/INST-LIST/IOS/LKO/LMP/02"
+    },
+    {
+      "file": "8. Tag List and API Document and MQTT Document/Farrukhabad_ETAWAH_Bareilly_Lakhimpur_Tag List.xlsx",
+      "sheet": "Farrukhabad_",
+      "ulb_cell": "Farrukhabad, Under E&M Division Bareilly",
+      "document_no": "UMPESL/24x7/KNP/FBD/INST-LIST/IOS/01"
+    },
+    {
+      "file": "8. Tag List and API Document and MQTT Document/Farrukhabad_ETAWAH_Bareilly_Lakhimpur_Tag List.xlsx",
+      "sheet": "ETAWAH ",
+      "ulb_cell": "Etawah, Under E&M Division Kanpur",
+      "document_no": "UMPESL/24x7/KNP/ETW/INST-LIST/IOS/01"
+    }
+  ],
+  "pump_summary": {
+    "file": "10. Electrical Data NRW (Pumps)/Summary_ULB_Pump_Details_NRW_Electrical.xlsx",
+    "sheet": "Pump Data",
+    "ulb_names": [
+      "Farrukhabad",
+      "Etawah",
+      "Kanpur",
+      "Bareilly",
+      "Pilibhit",
+      "Shahjahanpur",
+      "Lakhimpur",
+      "Sitapur",
+      "Jalaun",
+      "Banda",
+      "Lalitpur",
+      "Lucknow"
+    ]
+  },
+  "dwg_files": [
+    {
+      "file": "DWG File for P&ID/Bareily/Bareily P&ID_KSK_20260722_R2.dwg",
+      "folder": "Bareily",
+      "dwg_version": "AC1024",
+      "autocad_release": "AutoCAD 2010-2012 format",
+      "bytes": 6483219
+    },
+    {
+      "file": "DWG File for P&ID/Etawah/Etawah P&ID_SKU_02122025.dwg",
+      "folder": "Etawah",
+      "dwg_version": "AC1024",
+      "autocad_release": "AutoCAD 2010-2012 format",
+      "bytes": 1379489
+    },
+    {
+      "file": "DWG File for P&ID/Farrukhabad/Farrukhabad P&ID_SKU_10122025.dwg",
+      "folder": "Farrukhabad",
+      "dwg_version": "AC1024",
+      "autocad_release": "AutoCAD 2010-2012 format",
+      "bytes": 3972877
+    },
+    {
+      "file": "DWG File for P&ID/Jhansi/Jhansi WTP All Sheet Merge_SKU_21102026.dwg",
+      "folder": "Jhansi",
+      "dwg_version": "AC1018",
+      "autocad_release": "AutoCAD 2004-2006 format",
+      "bytes": 13039403
+    },
+    {
+      "file": "DWG File for P&ID/Jhansi/Legend WTP All Sheet Merge_SKU_21102026.dwg",
+      "folder": "Jhansi",
+      "dwg_version": "AC1018",
+      "autocad_release": "AutoCAD 2004-2006 format",
+      "bytes": 12975935
+    },
+    {
+      "file": "DWG File for P&ID/Jhansi/Sheet-1 Jhansi WTP All Sheet Merge_SKU_17102026.dwg",
+      "folder": "Jhansi",
+      "dwg_version": "AC1018",
+      "autocad_release": "AutoCAD 2004-2006 format",
+      "bytes": 12434821
+    },
+    {
+      "file": "DWG File for P&ID/Jhansi/Sheet-2 Jhansi WTP All Sheet Merge_SKU_17102026.dwg",
+      "folder": "Jhansi",
+      "dwg_version": "AC1018",
+      "autocad_release": "AutoCAD 2004-2006 format",
+      "bytes": 12423169
+    },
+    {
+      "file": "DWG File for P&ID/Jhansi/Sheet-3 Jhansi WTP All Sheet Merge_SKU_17102026.dwg",
+      "folder": "Jhansi",
+      "dwg_version": "AC1018",
+      "autocad_release": "AutoCAD 2004-2006 format",
+      "bytes": 12406883
+    },
+    {
+      "file": "DWG File for P&ID/Jhansi/Sheet-4 Jhansi WTP All Sheet Merge_SKU_17102026.dwg",
+      "folder": "Jhansi",
+      "dwg_version": "AC1018",
+      "autocad_release": "AutoCAD 2004-2006 format",
+      "bytes": 12423336
+    },
+    {
+      "file": "DWG File for P&ID/Jhansi/Sheet-5 Jhansi WTP All Sheet Merge_SKU_17102026.dwg",
+      "folder": "Jhansi",
+      "dwg_version": "AC1018",
+      "autocad_release": "AutoCAD 2004-2006 format",
+      "bytes": 12424347
+    },
+    {
+      "file": "DWG File for P&ID/Jhansi/Sheet-6 Jhansi WTP All Sheet Merge_SKU_21102026.dwg",
+      "folder": "Jhansi",
+      "dwg_version": "AC1018",
+      "autocad_release": "AutoCAD 2004-2006 format",
+      "bytes": 13462333
+    },
+    {
+      "file": "DWG File for P&ID/Jhansi/Sheet-7 Jhansi WTP All Sheet Merge_SKU_21102026.dwg",
+      "folder": "Jhansi",
+      "dwg_version": "AC1018",
+      "autocad_release": "AutoCAD 2004-2006 format",
+      "bytes": 13471660
+    },
+    {
+      "file": "DWG File for P&ID/Lakhimpur Zone-1 Updated_18032026/P&ID Lakhimpur_SKU_13042026_R2_VOL2.dwg",
+      "folder": "Lakhimpur Zone-1 Updated_18032026",
+      "dwg_version": "AC1024",
+      "autocad_release": "AutoCAD 2010-2012 format",
+      "bytes": 6508642
+    }
+  ],
+  "reconciled_ulbs": [
+    {
+      "ulb": "Lucknow",
+      "spelling_chosen": "Lucknow",
+      "spellings_seen": [
+        "LUCKNOW",
+        "Lucknow",
+        "QAP, DATA SHEET- DG SET-LUCKNOW, HARDOI.pdf",
+        "QAP, Datasheet- Servo Voltage Stabilizer- Lucknow.pdf"
+      ],
+      "circle": "Lucknow",
+      "circle_confidence": "high",
+      "circle_basis": "Named in that circle's approval letter (P&ID title).",
+      "status": "confirmed",
+      "in_approval_letter": true,
+      "in_folder_10": false,
+      "in_folder_11": true,
+      "sources": [
+        {
+          "spelling": "LUCKNOW",
+          "source": "Approved with P&ID_LKO Circle_.pdf p14",
+          "method": "visual read of scanned page image"
+        },
+        {
+          "spelling": "Lucknow",
+          "source": "Approved with P&ID_LKO Circle_.pdf p15,16",
+          "method": "visual read of scanned page image"
+        },
+        {
+          "spelling": "Lucknow",
+          "source": "Approved Jhansi P&ID.pdf p1 (project scope text)",
+          "method": "pdf text layer"
+        },
+        {
+          "spelling": "QAP, DATA SHEET- DG SET-LUCKNOW, HARDOI.pdf",
+          "source": "folder_10_ulb_wise",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "QAP, Datasheet- Servo Voltage Stabilizer- Lucknow.pdf",
+          "source": "folder_10_ulb_wise",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "Lucknow",
+          "source": "folder_11_civil",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "Lucknow",
+          "source": "10. Electrical Data NRW (Pumps)/Summary_ULB_Pump_Details_NRW_Electrical.xlsx column 'ULB Name'",
+          "method": "xlsx cell"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "ulb": "Raebareli",
+      "spelling_chosen": "Raebareli",
+      "spellings_seen": [
+        "RAEBARELI",
+        "RAEBARELI_PH_24.04.2025.pdf",
+        "Raebareli",
+        "Raibaraily"
+      ],
+      "circle": "Lucknow",
+      "circle_confidence": "high",
+      "circle_basis": "Named in that circle's approval letter (P&ID title).",
+      "status": "confirmed",
+      "in_approval_letter": true,
+      "in_folder_10": false,
+      "in_folder_11": false,
+      "sources": [
+        {
+          "spelling": "RAEBARELI",
+          "source": "Approved with P&ID_LKO Circle_.pdf p6",
+          "method": "visual read of scanned page image"
+        },
+        {
+          "spelling": "Raebareli",
+          "source": "Approved with P&ID_LKO Circle_.pdf p7,8,9",
+          "method": "visual read of scanned page image"
+        },
+        {
+          "spelling": "Raibaraily",
+          "source": "Approved Jhansi P&ID.pdf p1 (project scope text)",
+          "method": "pdf text layer"
+        },
+        {
+          "spelling": "RAEBARELI_PH_24.04.2025.pdf",
+          "source": "folder_11_pump_house_drawings",
+          "method": "folder/file name"
+        }
+      ],
+      "conflicts": [
+        "'Raibaraily' in the project scope text; 'RAEBARELI' in the LKO P&ID title and pump-house file. Not in folders 10/11 as its own folder."
+      ]
+    },
+    {
+      "ulb": "Unnao",
+      "spelling_chosen": "Unnao",
+      "spellings_seen": [
+        "Unnao"
+      ],
+      "circle": "Lucknow",
+      "circle_confidence": "low",
+      "circle_basis": "Not in any letter; only folder 11 'Unnao' and a septic-tank file. Circle assumed geographically (Lucknow). To confirm.",
+      "status": "to confirm",
+      "in_approval_letter": false,
+      "in_folder_10": false,
+      "in_folder_11": true,
+      "sources": [
+        {
+          "spelling": "Unnao",
+          "source": "Approved Jhansi P&ID.pdf p1 (project scope text)",
+          "method": "pdf text layer"
+        },
+        {
+          "spelling": "Unnao",
+          "source": "folder_11_civil",
+          "method": "folder/file name"
+        }
+      ],
+      "conflicts": [
+        "Not in any approval letter or folder 10; only folder 11 'Unnao' and the project scope text."
+      ]
+    },
+    {
+      "ulb": "Hardoi",
+      "spelling_chosen": "Hardoi",
+      "spellings_seen": [
+        "HARDOI",
+        "Hardoi",
+        "QAP, DATA SHEET- DG SET-LUCKNOW, HARDOI.pdf"
+      ],
+      "circle": "Lucknow",
+      "circle_confidence": "high",
+      "circle_basis": "Named in that circle's approval letter (P&ID title).",
+      "status": "confirmed",
+      "in_approval_letter": true,
+      "in_folder_10": false,
+      "in_folder_11": false,
+      "sources": [
+        {
+          "spelling": "HARDOI",
+          "source": "Approved with P&ID_LKO Circle_.pdf p1",
+          "method": "visual read of scanned page image"
+        },
+        {
+          "spelling": "Hardoi",
+          "source": "Approved with P&ID_LKO Circle_.pdf p2",
+          "method": "visual read of scanned page image"
+        },
+        {
+          "spelling": "Hardoi",
+          "source": "Approved Jhansi P&ID.pdf p1 (project scope text)",
+          "method": "pdf text layer"
+        },
+        {
+          "spelling": "QAP, DATA SHEET- DG SET-LUCKNOW, HARDOI.pdf",
+          "source": "folder_10_ulb_wise",
+          "method": "folder/file name"
+        }
+      ],
+      "conflicts": [
+        "No folder in 10 or 11; only folder 10 loose PDF 'QAP, DATA SHEET- DG SET-LUCKNOW, HARDOI.pdf'."
+      ]
+    },
+    {
+      "ulb": "Sitapur",
+      "spelling_chosen": "Sitapur",
+      "spellings_seen": [
+        "QAP&DATA SHEET OF DG SET- LAKHIMPUR AND SITAPUR.pdf",
+        "QAP&DATA SHEET SUB. PUMP SET- LAKHIMPUR & SITAPUR.pdf",
+        "SITAPUR",
+        "Sitapur"
+      ],
+      "circle": "Lucknow",
+      "circle_confidence": "high",
+      "circle_basis": "Named in that circle's approval letter (P&ID title).",
+      "status": "confirmed",
+      "in_approval_letter": true,
+      "in_folder_10": false,
+      "in_folder_11": true,
+      "sources": [
+        {
+          "spelling": "SITAPUR",
+          "source": "Approved with P&ID_LKO Circle_.pdf p3",
+          "method": "visual read of scanned page image"
+        },
+        {
+          "spelling": "Sitapur",
+          "source": "Approved with P&ID_LKO Circle_.pdf p4,5",
+          "method": "visual read of scanned page image"
+        },
+        {
+          "spelling": "Sitapur",
+          "source": "Approved Jhansi P&ID.pdf p1 (project scope text)",
+          "method": "pdf text layer"
+        },
+        {
+          "spelling": "QAP&DATA SHEET OF DG SET- LAKHIMPUR AND SITAPUR.pdf",
+          "source": "folder_10_ulb_wise",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "QAP&DATA SHEET SUB. PUMP SET- LAKHIMPUR & SITAPUR.pdf",
+          "source": "folder_10_ulb_wise",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "Sitapur",
+          "source": "folder_11_civil",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "Sitapur",
+          "source": "10. Electrical Data NRW (Pumps)/Summary_ULB_Pump_Details_NRW_Electrical.xlsx column 'ULB Name'",
+          "method": "xlsx cell"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "ulb": "Lakhimpur",
+      "spelling_chosen": "Lakhimpur",
+      "spellings_seen": [
+        "LAKHIMPUR",
+        "Lakhimpur",
+        "QAP&DATA SHEET OF DG SET- LAKHIMPUR AND SITAPUR.pdf",
+        "QAP&DATA SHEET SUB. PUMP SET- LAKHIMPUR & SITAPUR.pdf"
+      ],
+      "circle": "Lucknow",
+      "circle_confidence": "high",
+      "circle_basis": "Named in that circle's approval letter (P&ID title).",
+      "status": "confirmed",
+      "in_approval_letter": true,
+      "in_folder_10": false,
+      "in_folder_11": false,
+      "sources": [
+        {
+          "spelling": "LAKHIMPUR",
+          "source": "Approved with P&ID_LKO Circle_.pdf p10",
+          "method": "visual read of scanned page image"
+        },
+        {
+          "spelling": "Lakhimpur",
+          "source": "Approved with P&ID_LKO Circle_.pdf p11,12,13",
+          "method": "visual read of scanned page image"
+        },
+        {
+          "spelling": "Lakhimpur",
+          "source": "Approved Jhansi P&ID.pdf p1 (project scope text)",
+          "method": "pdf text layer"
+        },
+        {
+          "spelling": "QAP&DATA SHEET OF DG SET- LAKHIMPUR AND SITAPUR.pdf",
+          "source": "folder_10_ulb_wise",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "QAP&DATA SHEET SUB. PUMP SET- LAKHIMPUR & SITAPUR.pdf",
+          "source": "folder_10_ulb_wise",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "Lakhimpur",
+          "source": "8. Tag List and API Document and MQTT Document/Farrukhabad_ETAWAH_Bareilly_Lakhimpur_Tag List.xlsx sheet 'Lakhimpur' ULB cell: 'Lakhimpur, Under E&M Division Lucknow'",
+          "method": "xlsx cell"
+        },
+        {
+          "spelling": "Lakhimpur",
+          "source": "10. Electrical Data NRW (Pumps)/Summary_ULB_Pump_Details_NRW_Electrical.xlsx column 'ULB Name'",
+          "method": "xlsx cell"
+        }
+      ],
+      "conflicts": [
+        "No folder in 10 or 11; appears in folder 10 loose PDF names ('LAKHIMPUR AND SITAPUR') and the DWG folder 'Lakhimpur Zone-1 Updated_18032026'."
+      ]
+    },
+    {
+      "ulb": "Jhansi",
+      "spelling_chosen": "Jhansi",
+      "spellings_seen": [
+        "JHANSI",
+        "Jhansi"
+      ],
+      "circle": "Jhansi",
+      "circle_confidence": "medium",
+      "circle_basis": "Not in the Jhansi circle letter; own approved P&ID PDF and xlsx header 'Jhansi, Under E&M Division Jhansi'.",
+      "status": "to confirm",
+      "in_approval_letter": false,
+      "in_folder_10": false,
+      "in_folder_11": true,
+      "sources": [
+        {
+          "spelling": "Jhansi",
+          "source": "Approved Jhansi P&ID.pdf p1 (project scope text)",
+          "method": "pdf text layer"
+        },
+        {
+          "spelling": "JHANSI",
+          "source": "Approved Jhansi P&ID.pdf p1 (title block 'DISTRICT: JHANSI')",
+          "method": "pdf text layer"
+        },
+        {
+          "spelling": "JHANSI",
+          "source": "Approved Jhansi P&ID.pdf p2 (title block 'DISTRICT: JHANSI')",
+          "method": "pdf text layer"
+        },
+        {
+          "spelling": "JHANSI",
+          "source": "Approved Jhansi P&ID.pdf p3 (title block 'DISTRICT: JHANSI')",
+          "method": "pdf text layer"
+        },
+        {
+          "spelling": "JHANSI",
+          "source": "Approved Jhansi P&ID.pdf p4 (title block 'DISTRICT: JHANSI')",
+          "method": "pdf text layer"
+        },
+        {
+          "spelling": "JHANSI",
+          "source": "Approved Jhansi P&ID.pdf p5 (title block 'DISTRICT: JHANSI')",
+          "method": "pdf text layer"
+        },
+        {
+          "spelling": "JHANSI",
+          "source": "Approved Jhansi P&ID.pdf p6 (title block 'DISTRICT: JHANSI')",
+          "method": "pdf text layer"
+        },
+        {
+          "spelling": "JHANSI",
+          "source": "Approved Jhansi P&ID.pdf p7 (title block 'DISTRICT: JHANSI')",
+          "method": "pdf text layer"
+        },
+        {
+          "spelling": "JHANSI",
+          "source": "Approved Jhansi P&ID.pdf p8 (title block 'DISTRICT: JHANSI')",
+          "method": "pdf text layer"
+        },
+        {
+          "spelling": "JHANSI",
+          "source": "Approved Jhansi P&ID.pdf p9 (title block 'DISTRICT: JHANSI')",
+          "method": "pdf text layer"
+        },
+        {
+          "spelling": "JHANSI",
+          "source": "folder_11_civil",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "Jhansi",
+          "source": "5. P&IDs of NRW Project/InputOutput List Jhansi.xlsx sheet 'IO LIST- FCP - 45 MLD' ULB cell: 'Jhansi, Under E&M Division Jhansi'",
+          "method": "xlsx cell"
+        },
+        {
+          "spelling": "Jhansi",
+          "source": "5. P&IDs of NRW Project/InputOutput List Jhansi.xlsx sheet 'IO LIST- FCP - 110 MLD  STG II' ULB cell: 'Jhansi, Under E&M Division Jhansi'",
+          "method": "xlsx cell"
+        },
+        {
+          "spelling": "Jhansi",
+          "source": "5. P&IDs of NRW Project/InputOutput List Jhansi.xlsx sheet 'IO LIST- FCP - 90 MLD STG III' ULB cell: 'Jhansi, Under E&M Division Jhansi'",
+          "method": "xlsx cell"
+        },
+        {
+          "spelling": "Jhansi",
+          "source": "5. P&IDs of NRW Project/InputOutput List Jhansi.xlsx sheet 'I O LIST- PLC- FILTERS' ULB cell: 'Jhansi, Under E&M Division Jhansi'",
+          "method": "xlsx cell"
+        },
+        {
+          "spelling": "Jhansi",
+          "source": "5. P&IDs of NRW Project/InputOutput List Jhansi.xlsx sheet 'IO LIST-PRE TREATMENT (CHEMICAL' ULB cell: 'Jhansi, Under E&M Division Jhansi'",
+          "method": "xlsx cell"
+        },
+        {
+          "spelling": "Jhansi",
+          "source": "5. P&IDs of NRW Project/InputOutput List Jhansi.xlsx sheet 'IO LIST SLUDGE (FILTER PRESS)' ULB cell: 'Jhansi, Under E&M Division Jhansi'",
+          "method": "xlsx cell"
+        },
+        {
+          "spelling": "Jhansi",
+          "source": "5. P&IDs of NRW Project/InputOutput List Jhansi.xlsx sheet 'IO LIST- PS 1' ULB cell: 'Jhansi, Under E&M Division Jhansi'",
+          "method": "xlsx cell"
+        },
+        {
+          "spelling": "Jhansi",
+          "source": "5. P&IDs of NRW Project/InputOutput List Jhansi.xlsx sheet 'IO LIST- PS 2' ULB cell: 'Jhansi, Under E&M Division Jhansi'",
+          "method": "xlsx cell"
+        },
+        {
+          "spelling": "Jhansi",
+          "source": "5. P&IDs of NRW Project/InputOutput List Jhansi.xlsx sheet 'IO LIST- PS 3' ULB cell: 'Jhansi, Under E&M Division Jhansi'",
+          "method": "xlsx cell"
+        },
+        {
+          "spelling": "Jhansi",
+          "source": "5. P&IDs of NRW Project/InputOutput List Jhansi.xlsx sheet 'IO LIST- PS 4' ULB cell: 'Jhansi, Under E&M Division Jhansi'",
+          "method": "xlsx cell"
+        },
+        {
+          "spelling": "Jhansi",
+          "source": "5. P&IDs of NRW Project/InputOutput List Jhansi.xlsx sheet 'IO LIST- PS 5' ULB cell: 'Jhansi, Under E&M Division Jhansi'",
+          "method": "xlsx cell"
+        },
+        {
+          "spelling": "Jhansi",
+          "source": "5. P&IDs of NRW Project/InputOutput List Jhansi.xlsx sheet 'IO CWR-OHT Distribut Lahargird' ULB cell: 'Jhansi, Under E&M Division Jhansi'",
+          "method": "xlsx cell"
+        },
+        {
+          "spelling": "Jhansi",
+          "source": "8. Tag List and API Document and MQTT Document/Jhansi Tag List InputOutput List.xlsx sheet 'IO LIST- FCP - 45 MLD' ULB cell: 'Jhansi, Under E&M Division Jhansi'",
+          "method": "xlsx cell"
+        },
+        {
+          "spelling": "Jhansi",
+          "source": "8. Tag List and API Document and MQTT Document/Jhansi Tag List InputOutput List.xlsx sheet 'IO LIST- FCP - 110 MLD  STG II' ULB cell: 'Jhansi, Under E&M Division Jhansi'",
+          "method": "xlsx cell"
+        },
+        {
+          "spelling": "Jhansi",
+          "source": "8. Tag List and API Document and MQTT Document/Jhansi Tag List InputOutput List.xlsx sheet 'IO LIST- FCP - 90 MLD STG III' ULB cell: 'Jhansi, Under E&M Division Jhansi'",
+          "method": "xlsx cell"
+        },
+        {
+          "spelling": "Jhansi",
+          "source": "8. Tag List and API Document and MQTT Document/Jhansi Tag List InputOutput List.xlsx sheet 'I O LIST- PLC- FILTERS' ULB cell: 'Jhansi, Under E&M Division Jhansi'",
+          "method": "xlsx cell"
+        },
+        {
+          "spelling": "Jhansi",
+          "source": "8. Tag List and API Document and MQTT Document/Jhansi Tag List InputOutput List.xlsx sheet 'IO LIST-PRE TREATMENT (CHEMICAL' ULB cell: 'Jhansi, Under E&M Division Jhansi'",
+          "method": "xlsx cell"
+        },
+        {
+          "spelling": "Jhansi",
+          "source": "8. Tag List and API Document and MQTT Document/Jhansi Tag List InputOutput List.xlsx sheet 'IO LIST SLUDGE (FILTER PRESS)' ULB cell: 'Jhansi, Under E&M Division Jhansi'",
+          "method": "xlsx cell"
+        },
+        {
+          "spelling": "Jhansi",
+          "source": "8. Tag List and API Document and MQTT Document/Jhansi Tag List InputOutput List.xlsx sheet 'IO LIST- PS 1' ULB cell: 'Jhansi, Under E&M Division Jhansi'",
+          "method": "xlsx cell"
+        },
+        {
+          "spelling": "Jhansi",
+          "source": "8. Tag List and API Document and MQTT Document/Jhansi Tag List InputOutput List.xlsx sheet 'IO LIST- PS 2' ULB cell: 'Jhansi, Under E&M Division Jhansi'",
+          "method": "xlsx cell"
+        },
+        {
+          "spelling": "Jhansi",
+          "source": "8. Tag List and API Document and MQTT Document/Jhansi Tag List InputOutput List.xlsx sheet 'IO LIST- PS 3' ULB cell: 'Jhansi, Under E&M Division Jhansi'",
+          "method": "xlsx cell"
+        },
+        {
+          "spelling": "Jhansi",
+          "source": "8. Tag List and API Document and MQTT Document/Jhansi Tag List InputOutput List.xlsx sheet 'IO LIST- PS 4' ULB cell: 'Jhansi, Under E&M Division Jhansi'",
+          "method": "xlsx cell"
+        },
+        {
+          "spelling": "Jhansi",
+          "source": "8. Tag List and API Document and MQTT Document/Jhansi Tag List InputOutput List.xlsx sheet 'IO LIST- PS 5' ULB cell: 'Jhansi, Under E&M Division Jhansi'",
+          "method": "xlsx cell"
+        },
+        {
+          "spelling": "Jhansi",
+          "source": "8. Tag List and API Document and MQTT Document/Jhansi Tag List InputOutput List.xlsx sheet 'IO CWR-OHT Distribut Lahargird' ULB cell: 'Jhansi, Under E&M Division Jhansi'",
+          "method": "xlsx cell"
+        }
+      ],
+      "conflicts": [
+        "Not in the Jhansi circle letter (Banda, Jalaun, Lalitpur only); approved separately as the WTP P&ID PDF and the Jhansi IO xlsx."
+      ]
+    },
+    {
+      "ulb": "Lalitpur",
+      "spelling_chosen": "Lalitpur",
+      "spellings_seen": [
+        "LALITPUR",
+        "Lalitpur"
+      ],
+      "circle": "Jhansi",
+      "circle_confidence": "high",
+      "circle_basis": "Named in that circle's approval letter (P&ID title).",
+      "status": "confirmed",
+      "in_approval_letter": true,
+      "in_folder_10": true,
+      "in_folder_11": true,
+      "sources": [
+        {
+          "spelling": "LALITPUR",
+          "source": "Approved Letter with P&ID and IO's list_Jhansi Circle_.pdf p12",
+          "method": "visual read of scanned page image"
+        },
+        {
+          "spelling": "Lalitpur",
+          "source": "Approved Letter with P&ID and IO's list_Jhansi Circle_.pdf p13,14",
+          "method": "visual read of scanned page image"
+        },
+        {
+          "spelling": "Lalitpur",
+          "source": "Approved Jhansi P&ID.pdf p1 (project scope text)",
+          "method": "pdf text layer"
+        },
+        {
+          "spelling": "LALITPUR",
+          "source": "folder_10_ulb_wise",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "Lalitpur",
+          "source": "folder_11_civil",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "Lalitpur",
+          "source": "10. Electrical Data NRW (Pumps)/Summary_ULB_Pump_Details_NRW_Electrical.xlsx column 'ULB Name'",
+          "method": "xlsx cell"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "ulb": "Jalaun",
+      "spelling_chosen": "Jalaun",
+      "spellings_seen": [
+        "JALAUN",
+        "Jalaun",
+        "Jalaun PH"
+      ],
+      "circle": "Jhansi",
+      "circle_confidence": "high",
+      "circle_basis": "Named in that circle's approval letter (P&ID title).",
+      "status": "confirmed",
+      "in_approval_letter": true,
+      "in_folder_10": true,
+      "in_folder_11": true,
+      "sources": [
+        {
+          "spelling": "JALAUN",
+          "source": "Approved Letter with P&ID and IO's list_Jhansi Circle_.pdf p5",
+          "method": "visual read of scanned page image"
+        },
+        {
+          "spelling": "Jalaun",
+          "source": "Approved Letter with P&ID and IO's list_Jhansi Circle_.pdf p6,7,8,9,10,11",
+          "method": "visual read of scanned page image"
+        },
+        {
+          "spelling": "Jalaun",
+          "source": "Approved Jhansi P&ID.pdf p1 (project scope text)",
+          "method": "pdf text layer"
+        },
+        {
+          "spelling": "JALAUN",
+          "source": "folder_10_ulb_wise",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "Jalaun",
+          "source": "folder_11_civil",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "Jalaun PH",
+          "source": "folder_11_pump_house_drawings",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "Jalaun",
+          "source": "10. Electrical Data NRW (Pumps)/Summary_ULB_Pump_Details_NRW_Electrical.xlsx column 'ULB Name'",
+          "method": "xlsx cell"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "ulb": "Banda",
+      "spelling_chosen": "Banda",
+      "spellings_seen": [
+        "BANDA",
+        "Banda"
+      ],
+      "circle": "Jhansi",
+      "circle_confidence": "high",
+      "circle_basis": "Named in that circle's approval letter (P&ID title).",
+      "status": "confirmed",
+      "in_approval_letter": true,
+      "in_folder_10": true,
+      "in_folder_11": true,
+      "sources": [
+        {
+          "spelling": "Banda",
+          "source": "Approved Letter with P&ID and IO's list_Jhansi Circle_.pdf p1,2,3",
+          "method": "visual read of scanned page image"
+        },
+        {
+          "spelling": "BANDA",
+          "source": "Approved Letter with P&ID and IO's list_Jhansi Circle_.pdf p4",
+          "method": "visual read of scanned page image"
+        },
+        {
+          "spelling": "Banda",
+          "source": "Approved Jhansi P&ID.pdf p1 (project scope text)",
+          "method": "pdf text layer"
+        },
+        {
+          "spelling": "BANDA",
+          "source": "folder_10_ulb_wise",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "Banda",
+          "source": "folder_11_civil",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "Banda",
+          "source": "10. Electrical Data NRW (Pumps)/Summary_ULB_Pump_Details_NRW_Electrical.xlsx column 'ULB Name'",
+          "method": "xlsx cell"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "ulb": "Kanpur",
+      "spelling_chosen": "Kanpur",
+      "spellings_seen": [
+        "02_KANPUR_PH.pdf",
+        "KANPUR",
+        "Kanpur"
+      ],
+      "circle": "Kanpur",
+      "circle_confidence": "low",
+      "circle_basis": "Not in the Kanpur circle letter (it holds Farrukhabad and Etawah only); circle assumed from the name. To confirm.",
+      "status": "to confirm",
+      "in_approval_letter": false,
+      "in_folder_10": true,
+      "in_folder_11": true,
+      "sources": [
+        {
+          "spelling": "Kanpur",
+          "source": "Approved Jhansi P&ID.pdf p1 (project scope text)",
+          "method": "pdf text layer"
+        },
+        {
+          "spelling": "KANPUR",
+          "source": "folder_10_ulb_wise",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "Kanpur",
+          "source": "folder_11_civil",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "02_KANPUR_PH.pdf",
+          "source": "folder_11_pump_house_drawings",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "Kanpur",
+          "source": "10. Electrical Data NRW (Pumps)/Summary_ULB_Pump_Details_NRW_Electrical.xlsx column 'ULB Name'",
+          "method": "xlsx cell"
+        }
+      ],
+      "conflicts": [
+        "Not in the Kanpur circle letter; present in folders 10 and 11 and the pump summary."
+      ]
+    },
+    {
+      "ulb": "Etawah",
+      "spelling_chosen": "Etawah",
+      "spellings_seen": [
+        "ETAWAH",
+        "Etawah",
+        "Etwah"
+      ],
+      "circle": "Kanpur",
+      "circle_confidence": "high",
+      "circle_basis": "Named in that circle's approval letter (P&ID title).",
+      "status": "confirmed",
+      "in_approval_letter": true,
+      "in_folder_10": true,
+      "in_folder_11": true,
+      "sources": [
+        {
+          "spelling": "ETAWAH",
+          "source": "Approved Letter with P&ID and IO's list_Kanpur Circle_.pdf p6",
+          "method": "visual read of scanned page image"
+        },
+        {
+          "spelling": "Etawah",
+          "source": "Approved Letter with P&ID and IO's list_Kanpur Circle_.pdf p7,8,9,10",
+          "method": "visual read of scanned page image"
+        },
+        {
+          "spelling": "Etwah",
+          "source": "Approved Jhansi P&ID.pdf p1 (project scope text)",
+          "method": "pdf text layer"
+        },
+        {
+          "spelling": "ETAWAH",
+          "source": "folder_10_ulb_wise",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "Etawah",
+          "source": "folder_11_civil",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "Etawah",
+          "source": "8. Tag List and API Document and MQTT Document/Farrukhabad_ETAWAH_Bareilly_Lakhimpur_Tag List.xlsx sheet 'ETAWAH ' ULB cell: 'Etawah, Under E&M Division Kanpur'",
+          "method": "xlsx cell"
+        },
+        {
+          "spelling": "Etawah",
+          "source": "10. Electrical Data NRW (Pumps)/Summary_ULB_Pump_Details_NRW_Electrical.xlsx column 'ULB Name'",
+          "method": "xlsx cell"
+        }
+      ],
+      "conflicts": [
+        "'Etwah' in the project scope text; 'Etawah'/'ETAWAH' elsewhere."
+      ]
+    },
+    {
+      "ulb": "Farrukhabad",
+      "spelling_chosen": "Farrukhabad",
+      "spellings_seen": [
+        "FARRUKHABAD",
+        "Farrukhabad"
+      ],
+      "circle": "Kanpur",
+      "circle_confidence": "high",
+      "circle_basis": "Named in that circle's approval letter (P&ID title).",
+      "status": "confirmed",
+      "in_approval_letter": true,
+      "in_folder_10": true,
+      "in_folder_11": true,
+      "sources": [
+        {
+          "spelling": "FARRUKHABAD",
+          "source": "Approved Letter with P&ID and IO's list_Kanpur Circle_.pdf p1",
+          "method": "visual read of scanned page image"
+        },
+        {
+          "spelling": "Farrukhabad",
+          "source": "Approved Letter with P&ID and IO's list_Kanpur Circle_.pdf p2,3,4,5",
+          "method": "visual read of scanned page image"
+        },
+        {
+          "spelling": "Farrukhabad",
+          "source": "Approved Jhansi P&ID.pdf p1 (project scope text)",
+          "method": "pdf text layer"
+        },
+        {
+          "spelling": "FARRUKHABAD",
+          "source": "folder_10_ulb_wise",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "Farrukhabad",
+          "source": "folder_11_civil",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "Farrukhabad",
+          "source": "folder_11_pump_house_drawings",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "Farrukhabad",
+          "source": "8. Tag List and API Document and MQTT Document/Farrukhabad_ETAWAH_Bareilly_Lakhimpur_Tag List.xlsx sheet 'Farrukhabad_' ULB cell: 'Farrukhabad, Under E&M Division Bareilly'",
+          "method": "xlsx cell"
+        },
+        {
+          "spelling": "Farrukhabad",
+          "source": "10. Electrical Data NRW (Pumps)/Summary_ULB_Pump_Details_NRW_Electrical.xlsx column 'ULB Name'",
+          "method": "xlsx cell"
+        }
+      ],
+      "conflicts": [
+        "In the Kanpur circle letter (DWG no .../KNP/FBD/...), but its IO list header (letter and tag-list xlsx) says 'Under E&M Division Bareilly'. Circle kept as Kanpur; E&M division Bareilly. To confirm."
+      ]
+    },
+    {
+      "ulb": "Pilibhit",
+      "spelling_chosen": "Pilibhit",
+      "spellings_seen": [
+        "01_PILIBHIT_PH.pdf",
+        "PILIBHIT",
+        "Pilibhit"
+      ],
+      "circle": "Bareilly",
+      "circle_confidence": "high",
+      "circle_basis": "Named in that circle's approval letter (P&ID title).",
+      "status": "confirmed",
+      "in_approval_letter": true,
+      "in_folder_10": true,
+      "in_folder_11": true,
+      "sources": [
+        {
+          "spelling": "PILIBHIT",
+          "source": "Approved P&IDs with Letter and IOs List_Doc_Bareilly Circle_.pdf p1",
+          "method": "visual read of scanned page image"
+        },
+        {
+          "spelling": "Pilibhit",
+          "source": "Approved P&IDs with Letter and IOs List_Doc_Bareilly Circle_.pdf p2",
+          "method": "visual read of scanned page image"
+        },
+        {
+          "spelling": "Pilibhit",
+          "source": "Approved Jhansi P&ID.pdf p1 (project scope text)",
+          "method": "pdf text layer"
+        },
+        {
+          "spelling": "PILIBHIT",
+          "source": "folder_10_ulb_wise",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "Pilibhit",
+          "source": "folder_11_civil",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "01_PILIBHIT_PH.pdf",
+          "source": "folder_11_pump_house_drawings",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "Pilibhit",
+          "source": "10. Electrical Data NRW (Pumps)/Summary_ULB_Pump_Details_NRW_Electrical.xlsx column 'ULB Name'",
+          "method": "xlsx cell"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "ulb": "Badaun",
+      "spelling_chosen": "Badaun",
+      "spellings_seen": [
+        "Badaun",
+        "Bandau",
+        "PH__GA & STR_BADAUN (07.08.25).pdf"
+      ],
+      "circle": "Bareilly",
+      "circle_confidence": "low",
+      "circle_basis": "Not in any letter; only folder 11 'Badaun' and pump-house file 'BADAUN'. Circle assumed geographically (Bareilly division). To confirm.",
+      "status": "to confirm",
+      "in_approval_letter": false,
+      "in_folder_10": false,
+      "in_folder_11": true,
+      "sources": [
+        {
+          "spelling": "Bandau",
+          "source": "Approved Jhansi P&ID.pdf p1 (project scope text)",
+          "method": "pdf text layer"
+        },
+        {
+          "spelling": "Badaun",
+          "source": "folder_11_civil",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "PH__GA & STR_BADAUN (07.08.25).pdf",
+          "source": "folder_11_pump_house_drawings",
+          "method": "folder/file name"
+        }
+      ],
+      "conflicts": [
+        "'Bandau' in the project scope text (typo); 'Badaun'/'BADAUN' in folder 11."
+      ]
+    },
+    {
+      "ulb": "Shahjahanpur",
+      "spelling_chosen": "Shahjahanpur",
+      "spellings_seen": [
+        "Design of Pump House at OHT Campus Shahjahapur.pdf",
+        "SHAHJAHANPUR",
+        "Shahjahanpur"
+      ],
+      "circle": "Bareilly",
+      "circle_confidence": "high",
+      "circle_basis": "Named in that circle's approval letter (P&ID title).",
+      "status": "confirmed",
+      "in_approval_letter": true,
+      "in_folder_10": true,
+      "in_folder_11": true,
+      "sources": [
+        {
+          "spelling": "SHAHJAHANPUR",
+          "source": "Approved P&IDs with Letter and IOs List_Doc_Bareilly Circle_.pdf p3",
+          "method": "visual read of scanned page image"
+        },
+        {
+          "spelling": "Shahjahanpur",
+          "source": "Approved P&IDs with Letter and IOs List_Doc_Bareilly Circle_.pdf p4",
+          "method": "visual read of scanned page image"
+        },
+        {
+          "spelling": "Shahjahanpur",
+          "source": "Approved Jhansi P&ID.pdf p1 (project scope text)",
+          "method": "pdf text layer"
+        },
+        {
+          "spelling": "SHAHJAHANPUR",
+          "source": "folder_10_ulb_wise",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "SHAHJAHANPUR",
+          "source": "folder_11_civil",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "Design of Pump House at OHT Campus Shahjahapur.pdf",
+          "source": "folder_11_pump_house_drawings",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "Shahjahanpur",
+          "source": "10. Electrical Data NRW (Pumps)/Summary_ULB_Pump_Details_NRW_Electrical.xlsx column 'ULB Name'",
+          "method": "xlsx cell"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "ulb": "Bareilly",
+      "spelling_chosen": "Bareilly",
+      "spellings_seen": [
+        "Approved PH-BAREILLY.pdf",
+        "BAREILLY",
+        "BAREILY",
+        "Bareilly",
+        "Bareily"
+      ],
+      "circle": "Bareilly",
+      "circle_confidence": "high",
+      "circle_basis": "Named in that circle's approval letter (P&ID title).",
+      "status": "confirmed",
+      "in_approval_letter": true,
+      "in_folder_10": true,
+      "in_folder_11": false,
+      "sources": [
+        {
+          "spelling": "BAREILLY",
+          "source": "Approved P&IDs with Letter and IOs List_Doc_Bareilly Circle_.pdf p5",
+          "method": "visual read of scanned page image"
+        },
+        {
+          "spelling": "Bareilly",
+          "source": "Approved P&IDs with Letter and IOs List_Doc_Bareilly Circle_.pdf p6",
+          "method": "visual read of scanned page image"
+        },
+        {
+          "spelling": "Bareily",
+          "source": "Approved Jhansi P&ID.pdf p1 (project scope text)",
+          "method": "pdf text layer"
+        },
+        {
+          "spelling": "BAREILY",
+          "source": "folder_10_ulb_wise",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "Approved PH-BAREILLY.pdf",
+          "source": "folder_11_pump_house_drawings",
+          "method": "folder/file name"
+        },
+        {
+          "spelling": "Bareily",
+          "source": "8. Tag List and API Document and MQTT Document/Farrukhabad_ETAWAH_Bareilly_Lakhimpur_Tag List.xlsx sheet 'Bareilly ' ULB cell: 'Bareily, Under E&M Division Bareilly'",
+          "method": "xlsx cell"
+        },
+        {
+          "spelling": "Bareilly",
+          "source": "10. Electrical Data NRW (Pumps)/Summary_ULB_Pump_Details_NRW_Electrical.xlsx column 'ULB Name'",
+          "method": "xlsx cell"
+        }
+      ],
+      "conflicts": [
+        "Spelled 'Bareily' in the tag-list xlsx ULB cell, folder 10 'BAREILY', DWG folder 'Bareily' and project scope text; 'Bareilly'/'BAREILLY' in the P&ID title, E&M division name and pump summary. Chosen: Bareilly."
+      ]
+    }
+  ],
+  "reconciled_count": 17,
+  "circle_summary": {
+    "Lucknow": [
+      "Lucknow",
+      "Raebareli",
+      "Unnao",
+      "Hardoi",
+      "Sitapur",
+      "Lakhimpur"
+    ],
+    "Kanpur": [
+      "Kanpur",
+      "Etawah",
+      "Farrukhabad"
+    ],
+    "Jhansi": [
+      "Jhansi",
+      "Lalitpur",
+      "Jalaun",
+      "Banda"
+    ],
+    "Bareilly": [
+      "Pilibhit",
+      "Badaun",
+      "Shahjahanpur",
+      "Bareilly"
+    ]
+  }
+}

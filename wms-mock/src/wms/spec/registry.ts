@@ -1,4 +1,6 @@
 import screensJson from '@mock/screens.json'
+import addedJson from '@mock/screens-added.json'
+import overridesJson from '@mock/screens-overrides.json'
 import m2 from './generated/m2-data.json'
 
 export interface Screen {
@@ -7,15 +9,16 @@ export interface Screen {
   nav: string; side: string; chapter: number; chapterTitle: string; route: string; source: string; hasOverlay?: boolean
   m2page?: string; m2opts?: Record<string, any>; v11?: string; api?: string[]; cerbos?: string; file?: string; comps?: string[]
 }
-/** Screens added by BA prompt v1.0 (not in the v1.2 set of 271). IDs ADD-nn. */
-export const ADDED: Screen[] = [
-  { id: 'ADD-01', no: '272', title: 'Logos per level', module: 'CFG', channel: 'console', kind: 'web', phase: 'MVP', roles: 'SA all levels; PA own project and its ULBs; UA view', reqs: 'CA-15 M1-17', purpose: 'Set one logo for the platform, each project, each circle/zone and each ULB; a level without its own logo shows the level above (BA prompt §4).', next: 'ADD-02 Local bodies', where: 'Settings › Project › Logos', nav: 'logos', side: 'settings', chapter: 9, chapterTitle: 'Go-live', route: '/settings/project-logos', source: 'Added (BA prompt v1.0)' },
-  { id: 'ADD-02', no: '273', title: 'Local bodies: data-live flag and go-live checklist', module: 'UAM', channel: 'console', kind: 'web', phase: 'MVP', roles: 'SA, PA switch; MG, UA view', reqs: 'M1-19 14.6', purpose: 'Each local body carries its own data-live flag so ULBs go live in waves; alarms, notifications and KPIs run only while it is on.', next: 'WEB-M1-33 Project access', where: 'Settings › Project › Local bodies', nav: 'ulbs', side: 'settings', chapter: 9, chapterTitle: 'Go-live', route: '/settings/local-bodies', source: 'Added (BA prompt v1.0)' },
-  { id: 'ADD-04', no: '274', title: 'Data retention', module: 'CFG', channel: 'console', kind: 'web', phase: 'MVP', roles: 'SA, PA, UA, SUP view', reqs: 'AV-08 M1-10 SEC-12', purpose: 'Read-only information page: how long each kind of data is kept and where.', next: 'WEB-M1-36 Recycle bin', where: 'Settings › Data › Data retention', nav: 'retention', side: 'settings', chapter: 9, chapterTitle: 'Go-live', route: '/settings/data-retention', source: 'Added (BA prompt v1.0)' },
-  { id: 'ADD-05', no: '275', title: 'Equipment datasheets and pump curves', module: 'ENA', channel: 'console', kind: 'web', phase: 'MVP', roles: 'SA, PA, DE edit; MG, UA, CR view', reqs: 'CA-16 M5-10 EN-03 F-34 F-35', purpose: 'Rated values, pump curve points (editable, audited), source file and page, and the efficiency flag per ULB, seeded from the electrical data received 12-12-2026.', next: 'WEB-EN-05 Equipment performance', where: 'Settings › Energy › Equipment datasheets', nav: 'datasheets', side: 'settings', chapter: 9, chapterTitle: 'Go-live', route: '/settings/energy/datasheets', source: 'Added (BA prompt v1.1 §8.5)' },
-  { id: 'ADD-06', no: '276', title: 'Parameters and defaults', module: 'CFG', channel: 'console', kind: 'web', phase: 'MVP', roles: 'SA, PA edit (via the owning screens); UA, MG, DE view', reqs: 'CA-14 15.2 F-01..F-50', purpose: 'Every configurable default in PRD 15.2 and the Settings column of F-01 to F-50, with its default, who may edit it and what it feeds.', next: 'WEB-CA-07 Thresholds', where: 'Settings › General › Parameters', nav: 'params', side: 'settings', chapter: 9, chapterTitle: 'Go-live', route: '/settings/parameters', source: 'Added (BA prompt v1.1 §10)' },
-]
-export const SCREENS: Screen[] = [...(screensJson as any).screens, ...ADDED]
+/** Screens added by the BA prompts v1.0–v1.2 (not in the v1.2 set of 271): ADD-nn, WEB-M4-21..23, WEB-DTW-nn. */
+export const ADDED: Screen[] = addedJson as any
+/** Prompt v1.2 §9: module codes after the GIS / HYD / DTW split and new menu places. Screen IDs never change. */
+const OVERRIDES = overridesJson as Record<string, Partial<Screen>>
+/** Client decision 14-12-2026 (DECISIONS D-60): the Mobile App module (operator and consumer apps), the citizen portal and
+ *  the screens that only serve them are removed from the mock. Kept out of the screen index, the menu and the routes. */
+export const REMOVED_CHANNELS = new Set(['operator', 'consumer', 'portal'])
+export const REMOVED_IDS = new Set(['WEB-M8-07', 'M2-101', 'ADD-08', 'ADD-10'])
+export const REMOVED: Screen[] = (screensJson as any).screens.filter((s: Screen) => REMOVED_CHANNELS.has(s.channel) || REMOVED_IDS.has(s.id))
+export const SCREENS: Screen[] = [...(screensJson as any).screens, ...ADDED].filter((s: Screen) => !REMOVED_CHANNELS.has(s.channel) && !REMOVED_IDS.has(s.id)).map(s => OVERRIDES[s.id] ? { ...s, ...OVERRIDES[s.id] } : s)
 export const CHAPTERS: string[] = (screensJson as any).chapters
 export const M2DATA = m2 as any
 export const byId = new Map(SCREENS.map(s => [s.id, s]))
@@ -30,12 +33,108 @@ for (const [key, target] of Object.entries<string>(M2DATA.LAND)) {
 }
 NAV_ROUTE['inbox'] = '/inbox'
 // Menu places for the added screens.
-for (const a of ADDED) NAV_ROUTE[a.nav] = a.route
+for (const a of ADDED) if (!NAV_ROUTE[a.nav]) NAV_ROUTE[a.nav] = a.route
 { const g = (name: string) => (M2DATA.NAVSET as [string, [string, string, string?, number?][]][]).find(x => x[0] === name)
   const pr = g('Project'); if (pr && !pr[1].some(x => x[0] === 'logos')) pr[1].push(['ulbs', 'Local bodies'], ['logos', 'Logos'])
-  const da = g('Data'); if (da && !da[1].some(x => x[0] === 'retention')) da[1].unshift(['retention', 'Data retention'])
-  const ge = g('General'); if (ge && !ge[1].some(x => x[0] === 'params')) ge[1].push(['params', 'Parameters'])
-  const nav = M2DATA.NAVSET as [string, [string, string, string?, number?][]][]; if (!nav.some(x => x[0] === 'Energy')) nav.splice(nav.findIndex(x => x[0] === 'Operations') + 1, 0, ['Energy', [['datasheets', 'Equipment datasheets']]]) }
+  const da = g('Data'); if (da && !da[1].some(x => x[0] === 'retention')) da[1].unshift(['retention', 'Data retention']) }
+// Prompt v1.2 §9.4 / §10.3 (Proposed menu change): Water Network gets "Hydraulic model"; a new "Digital Twin" group
+// follows it; Settings "GIS and model" becomes three groups (GIS, Hydraulic model, Digital Twin); Settings › Energy holds
+// the equipment datasheets (§8.5). Old menu places of WEB-M5-14 and WEB-M5-15 still open them (links on their pages).
+type Item = [string, string, string?, number?]
+{ const main = M2DATA.NAVMAIN as [string, Item[]][]
+  const wn = main.find(x => x[0] === 'Water Network' || x[0] === 'Water network')
+  if (wn && !wn[1].some(x => x[0] === 'hyd')) wn[1].splice(wn[1].findIndex(x => x[0] === 'map') + 1, 0, ['hyd', 'Hydraulic model', 'ChartActivity'])
+  if (!main.some(x => x[0] === 'Digital Twin')) main.splice(main.findIndex(x => x[0] === 'Water Network' || x[0] === 'Water network') + 1, 0, ['Digital Twin', [
+    ['dtw-overview', 'Twin overview', 'SquaresPlus', 1], ['dtw-state', 'Network state', 'MapPin'], ['dtw-profile', 'Pressure profile', 'ChartActivity'],
+    ['playback', 'Playback', 'Clock', 1], ['dtw-health', 'Model health', 'MagnifierAlert'], ['forecasts', 'Demand forecast', 'ChartActivity', 1],
+    ['dtw-supply', 'Supply and demand', 'Beaker'], ['dtw-tanks', 'Tank outlook', 'Server'], ['dtw-anom', 'Anomalies and bursts', 'FlagMini'],
+    ['dtw-maint', 'Maintenance signals', 'PencilSquare'], ['dtw-pumps', 'Pump operating points', 'Bolt', 1], ['dtw-wq', 'Water quality map', 'Beaker'],
+    ['dtw-scen', 'Scenarios (Phase 2)', 'Layers3']]])
+  const set = M2DATA.NAVSET as [string, Item[]][]
+  const gi = set.findIndex(x => x[0] === 'GIS and model')
+  if (gi >= 0) set.splice(gi, 1,
+    ['GIS', [['uploads', 'GIS packages'], ['layers', 'GIS layers']]],
+    ['Hydraulic model', [['hydmodels', 'Hydraulic models (.inp)'], ['simdefaults', 'Simulation defaults'], ['calset', 'Calibration settings']]],
+    ['Digital Twin', [['twinset', 'Twin settings']]],
+    ['Energy', [['datasheets', 'Equipment datasheets']]])
+  NAV_ROUTE['uploads'] = '/settings/gis-uploads?tab=gis'; NAV_ROUTE['hydmodels'] = '/settings/gis-uploads?tab=inp'
+  NAV_ROUTE['simdefaults'] = '/settings/hydraulic-model?tab=sim'; NAV_ROUTE['calset'] = '/settings/hydraulic-model?tab=cal'
+  NAV_ROUTE['playback'] = '/gis/web-m5-15'; NAV_ROUTE['forecasts'] = '/water-balance/web-m5-14' }
+
+/** BA decision 13-12-2026 (UI review Q1, N4–N7; DECISIONS D-38): menu labels in sentence case and the Water network
+ *  group's first item renamed. Applied to the menu data once, so the sidebar, Roles matrix, search and M2 engine agree. */
+export const MENU_GROUP_RENAME: Record<string, string> = { 'Water Network': 'Water network', 'Monitoring & Logging': 'Monitoring and logging' }
+export const MENU_ITEM_RENAME: Record<string, string> = { 'Water Network': 'Network overview', 'Audit Trail': 'Audit trail', 'Field Access Log': 'Field access log', 'Field Definitions': 'Field definitions', 'Access Scope': 'Access scope', 'Work-order types': 'Work order types' }
+for (const groups of [M2DATA.NAVMAIN, M2DATA.NAVSET] as [string, Item[]][][]) for (const g of groups) {
+  if (MENU_GROUP_RENAME[g[0]]) g[0] = MENU_GROUP_RENAME[g[0]]
+  for (const it of g[1]) if (MENU_ITEM_RENAME[it[1]]) it[1] = MENU_ITEM_RENAME[it[1]]
+}
+
+/** BA prompt v1.3 §2 (13-12-2026, DECISIONS D-49): the menu follows the 8 proposal modules of PRD 5.2. Items keep their
+ *  keys (permissions, routes and the M2 engine use them); new keys borrow the permission of a parent key (mock/access.ts
+ *  KEY_ALIAS). Merged: GIS packages + Hydraulic models (.inp) → one item; Simulation defaults + Calibration settings → one
+ *  item. Audit trail moves from Settings to Governance. Items whose page arrives in a later batch are added there. */
+export const V13_MAIN_ITEMS: Record<string, Item> = {
+  inbox: ['inbox', 'Inbox', 'InboxSolid'], meterhealth: ['meterhealth', 'Meter health', 'Bolt'], install: ['install', 'Installation mapping', 'MapPin'],
+  readings: ['readings', 'Readings and exceptions', 'MagnifierAlert'], alarmrules: ['alarmrules', 'Alarm rules', 'Adjustments'],
+  consumption: ['consumption', 'Consumption monitoring', 'ChartActivity'], tariffs: ['tariffs', 'Tariffs', 'ReceiptPercent'],
+  pm: ['pm', 'Maintenance plan', 'Calendar', 1], iwa: ['iwa', 'IWA water balance', 'Beaker'], sitepid: ['sitepid', 'Site P&IDs', 'DocumentText'],
+}
+Object.assign(NAV_ROUTE, { inbox: '/inbox', meterhealth: '/meters/web-m3-07', install: '/meters/web-m3-04', readings: '/meters/web-m3-08', alarmrules: '/alarms/web-m6-03',
+  consumption: '/consumers/web-m3-11', tariffs: '/billing/web-m3-12', pm: '/work-orders/web-m7-13', iwa: '/water-balance/iwa', sitepid: '/scada/site-pids' })
+/** Menu group → module code shown on the group (prompt v1.2 §9 codes; v1.3 groups). */
+export const V13_GROUP_CODE: Record<string, string> = { '1 · Consumers and meters': 'AMI', '2 · Water sources and SCADA': 'STLM', '3 · Consumption and billing': 'AMI',
+  '4 · Network, GIS and assets': 'GIS', '5 · Water balance and NRW': 'WBN', 'Digital Twin': 'DTW', '7 · Citizen services': 'ACW', '8 · Reports and analytics': 'DAP',
+  '2 · SCADA set-up': 'STLM', '4 · GIS, model and assets': 'GIS', '5 · Water balance and twin': 'WBN' }
+{ const pool = new Map<string, Item>(); const p2 = new Map<string, Item>()
+  for (const gs of [M2DATA.NAVMAIN, M2DATA.NAVSET] as [string, Item[]][][]) for (const g of gs) for (const it of g[1]) it[0] ? pool.set(it[0], it) : p2.set(it[1], it)
+  for (const [k, it] of Object.entries(V13_MAIN_ITEMS)) pool.set(k, it)
+  const I = (k: string, label?: string): Item => { const it = pool.get(k) || p2.get(k); if (!it) throw new Error('menu key ' + k); return label ? [it[0], label, it[2], it[3]] : it }
+  const main: [string, Item[]][] = [
+    ['Home', [I('dash', 'Dashboard'), I('exec'), I('inbox')]],
+    ['1 · Consumers and meters', [I('consumers'), I('meters'), I('meterhealth'), I('install'), I('readings')]],
+    ['2 · Water sources and SCADA', [I('live', 'SCADA viewer'), I('sitepid'), I('trends'), I('wq'), I('quality'), I('health'), I('alarms'), I('alarmrules')]],
+    ['3 · Consumption and billing', [I('consumption'), I('billing'), I('tariffs')]],
+    ['4 · Network, GIS and assets', [I('water-network'), I('map', 'GIS map'), I('hyd'), I('assets'), I('pm'), I('wo')]],
+    ['5 · Water balance and NRW', [I('iwa'), I('nrw', 'NRW overview'), I('mnf'), I('loss')]],
+    ['Digital Twin', ['dtw-overview', 'dtw-state', 'dtw-profile', 'playback', 'dtw-health', 'forecasts', 'dtw-supply', 'dtw-tanks', 'dtw-anom', 'dtw-maint', 'dtw-pumps', 'dtw-wq', 'dtw-scen'].map(k => I(k))],
+    ['7 · Citizen services', [I('complaints'), I('service')]],
+    ['8 · Reports and analytics', [I('reports'), I('exports'), I('energy', 'Energy analytics')]],
+    ['Governance', [I('approvals'), I('audit')]],
+  ]
+  const set: [string, Item[]][] = [
+    ['General', ['cfg', 'uitext', 'lookups', 'rules', 'thresholds', 'cfgexp'].map(k => I(k))],
+    ['Project', ['projects', 'hier', 'pacc', 'ulbs', 'logos'].map(k => I(k))],
+    ['Access', [...['users', 'roles', 'toggles', 'review', 'apprules', 'session', 'support'].map(k => I(k)), I('Field definitions'), I('Access scope')]],
+    ['Notifications', ['ntpl', 'esc', 'nlog'].map(k => I(k))],
+    ['Monitoring and logging', [I('log'), I('syshealth'), I('openapi'), I('Field access log')]],
+    ['Data', [I('retention'), I('recycle')]],
+    ['1 · Consumers and meters', [I('cfields'), I('vendors')]],
+    ['2 · SCADA set-up', ['sources', 'ingestion', 'apidocs', 'types', 'sites', 'tags', 'diagrams'].map(k => I(k))],
+    ['3 · Billing', [I('notices')]],
+    ['4 · GIS, model and assets', [I('uploads', 'GIS and model uploads'), I('layers'), I('simdefaults', 'Model settings'), I('wotypes')]],
+    ['5 · Water balance and twin', [I('twinset')]],
+    ['7 · Citizen services', [I('slas')]],
+    ['8 · Reports and energy', [I('datasheets')]],
+  ]
+  ;(M2DATA.NAVMAIN as any[]).splice(0, M2DATA.NAVMAIN.length, ...main); (M2DATA.NAVSET as any[]).splice(0, M2DATA.NAVSET.length, ...set)
+  NAV_ROUTE['uploads'] = '/settings/gis-uploads'; NAV_ROUTE['simdefaults'] = '/settings/hydraulic-model' }
+/** v1.3 §2: ⌘K finds a menu item by its old name too (v1.2 labels and the D-38 renames). */
+export const MENU_OLD_NAMES: Record<string, string[]> = { live: ['Live SCADA'], map: ['Map (GIS)'], nrw: ['Water balance / NRW', 'Water balance'], energy: ['Energy'], dash: ['Overview'],
+  'water-network': ['Water Network', 'Water network'], uploads: ['GIS packages', 'Hydraulic models (.inp)', 'Uploads and versions'], simdefaults: ['Simulation defaults', 'Calibration settings', 'Hydraulic model settings'],
+  audit: ['Audit Trail', 'Monitoring and logging › Audit trail'], reports: ['Insight'] }
+for (const [oldL, newL] of Object.entries(MENU_ITEM_RENAME)) for (const gs of [M2DATA.NAVMAIN, M2DATA.NAVSET] as [string, Item[]][][]) for (const g of gs) for (const it of g[1]) if (it[0] && it[1] === newL) (MENU_OLD_NAMES[it[0]] ||= []).push(oldL)
+/** Every menu item with its group, for search. */
+export function menuIndex(): { key: string; label: string; group: string; side: string; old: string[]; route: string }[] {
+  const out: { key: string; label: string; group: string; side: string; old: string[]; route: string }[] = []
+  for (const [side, gs] of [['Main menu', M2DATA.NAVMAIN], ['Settings', M2DATA.NAVSET]] as [string, [string, Item[]][]][]) for (const [g, items] of gs) for (const it of items) if (it[0] && NAV_ROUTE[it[0]]) out.push({ key: it[0], label: it[1], group: g, side, old: MENU_OLD_NAMES[it[0]] || [], route: NAV_ROUTE[it[0]] })
+  return out
+}
+/** Add a main-menu item after another (used by later v1.3 batches: IWA water balance, Sites). */
+export function addMainItem(group: string, after: string, item: Item, route: string) {
+  const g = (M2DATA.NAVMAIN as [string, Item[]][]).find(x => x[0] === group); if (!g || g[1].some(x => x[0] === item[0])) return
+  const i = g[1].findIndex(x => x[0] === after); g[1].splice(i < 0 ? 0 : i, 0, item); NAV_ROUTE[item[0]] = route
+}
 
 /** M2 page route patterns (v1.2 Module 2 Final UI routes). */
 const M2_PATTERNS: [RegExp, string][] = (M2DATA.META.pages as any[]).filter(p => p.route.startsWith('/')).map(p => {
@@ -47,7 +146,10 @@ export function m2PageForPath(path: string): { page: string; param?: string } | 
   return null
 }
 /** Screen for a pathname + query (exact route match first, then path match). */
+/** BA prompt v1.3: pages that moved keep their old URL working. */
+export const ROUTE_ALIAS: Record<string, string> = { '/settings/audit-trail': '/governance/audit-trail' }
 export function screenFor(pathname: string, search: string): Screen | undefined {
+  pathname = ROUTE_ALIAS[pathname] || pathname
   const full = pathname + (search || '')
   const exact = SCREENS.find(s => s.route === full); if (exact) return exact
   const sameP = SCREENS.filter(s => pathOf(s) === pathname)

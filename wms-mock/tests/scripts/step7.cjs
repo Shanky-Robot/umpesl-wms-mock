@@ -39,9 +39,9 @@ const errs = []; const pages = []
   r = await call(ua, '/admin/wms/complaint-slas'); const apr = r.j.pending; ok(r.j.rows.find(x => x.category === 'Billing').sla_h === 72, 'old SLA stays in force while pending')
   r = await call(ua, `/admin/approval-requests/${apr}/approve`, 'POST', { comment: 'self' }); ok(r.s === 403 || r.s === 409 || r.s === 400, 'maker cannot approve own SLA change')
   // outage: UA publishes
-  r = await call(ua, '/admin/wms/outages', 'POST', { area_id: 'dma_jhs_07', reason: 'Valve work', from: new Date(Date.now() + 86400e3).toISOString(), to: new Date(Date.now() + 90000e3).toISOString(), message_en: 'Supply off', message_hi: 'आपूर्ति बंद', publish: true })
+  r = await call(ua, '/admin/wms/outages', 'POST', { area_id: 'dma_jhs_02', reason: 'Valve work', from: new Date(Date.now() + 86400e3).toISOString(), to: new Date(Date.now() + 90000e3).toISOString(), message_en: 'Supply off', message_hi: 'आपूर्ति बंद', publish: true })
   ok(r.s === 201 && r.j.outage.status === 'scheduled' && r.j.outage.connections > 0, 'UA publishes an outage notice → Scheduled with connection count')
-  r = await call(ua, '/admin/wms/outages', 'POST', { area_id: 'dma_jhs_07', reason: 'x', from: new Date(Date.now() + 5e6).toISOString(), to: new Date(Date.now() + 1e6).toISOString(), message_en: 'a', message_hi: 'b' }); ok(r.s === 400, 'end before start rejected')
+  r = await call(ua, '/admin/wms/outages', 'POST', { area_id: 'dma_jhs_02', reason: 'x', from: new Date(Date.now() + 5e6).toISOString(), to: new Date(Date.now() + 1e6).toISOString(), message_en: 'a', message_hi: 'b' }); ok(r.s === 400, 'end before start rejected')
   r = await call(ua, '/admin/wms/outages'); ok(r.j.data.some(o => o.id === 'OUT-JHS-0044' && o.status === 'live'), 'OUT-JHS-0044 is Live at the demo clock')
   // service request advance
   r = await call(ua, '/admin/wms/service-requests/SR-JHS-0211/advance', 'POST', {}); ok(r.s === 200 && r.j.request.steps[r.j.request.step] === 'Approval', 'SR-JHS-0211: site visit done → Approval')
@@ -63,7 +63,7 @@ const errs = []; const pages = []
   r = await call(cr, '/admin/wms/complaints/CMP-JHS-0819'); ok(r.j.consumer.masked && /x{6}/.test(r.j.consumer.mobile), 'CR sees consumer mobile masked')
   r = await call(cr, '/admin/wms/complaints/CMP-JHS-0819/assign', 'POST', { assignee_id: 'usr_fe_jhs', assignee: 'Rakesh Yadav (FE)' }); ok(r.s === 200, 'CR assigns a complaint')
   r = await call(cr, '/admin/wms/complaint-slas', 'PUT', { rows: [] }); ok(r.s === 403, 'CR cannot change SLAs')
-  r = await call(cr, '/admin/wms/outages', 'POST', { area_id: 'dma_jhs_05', reason: 'Valve work', from: new Date(Date.now() + 86400e3).toISOString(), to: new Date(Date.now() + 90000e3).toISOString(), message_en: 'Supply off', message_hi: 'आपूर्ति बंद', publish: true })
+  r = await call(cr, '/admin/wms/outages', 'POST', { area_id: 'dma_jhs_02', reason: 'Valve work', from: new Date(Date.now() + 86400e3).toISOString(), to: new Date(Date.now() + 90000e3).toISOString(), message_en: 'Supply off', message_hi: 'आपूर्ति बंद', publish: true })
   ok(r.s === 201 && r.j.outage.status === 'draft', 'CR outage notice is saved as a draft (UA publishes)')
   const fe = await login(b, 'fe.jhansi@demo.umpesl.in'); pages.push(fe)
   r = await call(fe, '/admin/wms/complaints'); ok(r.j.data.every(c => c.dma_id === 'dma_jhs_03'), 'FE sees only DMA-03 complaints')

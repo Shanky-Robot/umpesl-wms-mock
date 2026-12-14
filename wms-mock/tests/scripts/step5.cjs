@@ -7,7 +7,7 @@ const base = process.argv[2] || 'http://localhost:5199'; const out = []; const o
   await p.goto(base + '/gis'); await p.waitForTimeout(3500)
   ok(await p.locator('.maplibregl-canvas').count() === 1, 'map canvas renders')
   const box = await p.locator('.maplibregl-canvas').boundingBox()
-  ok(await p.locator('text=663 pipes').count() > 0, 'Jhansi delivered network loaded (663 pipes)')
+  ok(await p.locator('text=689 pipes').count() > 0, 'Jhansi delivered network loaded (689 pipes)')
   await p.getByRole('tab', { name: 'Valve isolation' }).click(); await p.waitForTimeout(300)
   await p.goto(base + '/gis/web-m4-10'); await p.waitForTimeout(3500)
   ok(await p.locator('text=Valves to close').count() > 0 && await p.locator('text=SV-10').count() > 0, 'valve isolation trace lists valves to close')

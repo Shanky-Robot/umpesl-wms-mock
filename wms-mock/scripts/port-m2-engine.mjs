@@ -17,10 +17,54 @@ body = rep(body, "const now = () => { const d = new Date(); return d.toTimeStrin
   "const now = () => new Date(hooks.now ? hooks.now() : Date.now()).toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour12: false });")
 body = rep(body, "    if (t.site === 'TW7' || t.id === 'LIT 701') { t.age += 2; continue; }",
   "    const sim = hooks.reading && hooks.reading(t.id); if (sim) { t.v = sim.value; t.age = sim.age_s; continue; }\n    if (t.site === 'TW7' || t.id === 'LIT 701') { t.age += 2; continue; }")
+
+// UI review decisions 13-12-2026 (Q7, Q8; DECISIONS D-42, D-43): the pump card shows the master pump ID first, and the
+// twin pressure sensors PIT 336 / PIT 339 are DMA-03 site tags, so the same instruments exist on SCADA and in the twin.
+body = rep(body, "OV.pump = () => drawer('Pump 001 · TW-3 Lahargird',", "OV.pump = () => drawer(hooks.pumpTitle ? hooks.pumpTitle('Pump 001') : 'Pump 001 · TW-3 Lahargird',")
+body = rep(body, "tag('NTU 334', 'NTU', 0.8, 1, .6, 1, 'DMA3');", "tag('NTU 334', 'NTU', 0.8, 1, .6, 1, 'DMA3'); tag('PIT 336', 'm', 19.6, 1, 17, 23, 'DMA3', 'AZP pressure (twin sensor)'); tag('PIT 339', 'm', 16.8, 1, 14, 20, 'DMA3', 'CPP pressure (twin sensor)');")
+
+// UI review 13-12-2026 (UI-01, UI-02, UI-03): the instrument card was hard-wired to PIT 301 (range, GIS asset, linked
+// alarm and a 0–25 mini chart) and opened underneath the global tag-graph drawer. The card is now built from the
+// clicked tag, has Overview / Trend / Alarms tabs, and opens the full graphs or Trends by replacing itself.
+body = rep(body, "OV.element = () => { const id = S.ovp || 'PIT 301'; const t = T[id];\n return drawer(`${id} · ${t ? t.label : ''}`, `<div class=\"row\">${lv(id)}${badge('Read-only', 'grey')}</div><div data-chart=\"mini\" data-c=\"★ TrendChart (ECharts)\" style=\"height:200px\"></div>${kv([['Site', 'TW-3 Lahargird'], ['PLC', 'PLC-1 (RTU 1)'], ['Range', '0–60 m · deadband 0.2'], ['GIS asset', 'VLV-JHS-1182 / PIT 301'], ['Quality', 'Good']])}<div><h3 class=\"h\">Linked alarms</h3>${table(['Raised', 'Priority', 'Alarm', 'State'], [['08:16', badge('P2', 'orange'), 'Pressure low < 14 m', 'Cleared 08:40']], { toolbar: false, foot: false, comp: 'Table', sm: 1 })}</div>`, btn('Open trends', 'secondary', 'data-go=\"trends\"'), 460); };",
+`// Per-tag card data (tag registry, tag-to-GIS mapping M2-17, alarm log). Same values as Settings › SCADA set-up › Tags.
+const TAGMETA = {
+  'PIT 301': { range: '0–60 m · deadband 0.2', gis: 'VLV-JHS-1182 / PIT 301', alarms: [['08:16', 'P2', 'Pressure low < 14 m', 'Cleared 08:40']] },
+  'FIT 302': { range: '0–600 m³/h · deadband 2', gis: 'Not mapped yet (tag-to-GIS mapping, M2-17)', alarms: [] },
+  'FIT 302.TOT': { range: 'Totaliser · never edited (SEC-19)', gis: 'Not mapped yet (tag-to-GIS mapping, M2-17)', alarms: [] },
+  'HLT 303': { range: '0–20 m · deadband 0.1', gis: 'TW-JHS-0031 (host asset: tubewell)', alarms: [['10:12', 'P3', 'Out of range: 23.8 m (range 0–20 m)', 'Open']] },
+  'NTU 304': { range: '0–400 NTU · limit ≤ 1 NTU', gis: 'TW-JHS-0031 (host asset: tubewell)', alarms: [] },
+  'RCA 305': { range: '0–20 mg/L · allowed 0.2–1.0 mg/L', gis: 'TW-JHS-0031 (host asset: tubewell)', alarms: [] },
+};
+function tagMeta(id) {
+  const t = T[id]; const reg = hooks.tagMeta ? hooks.tagMeta(id) : null; const m0 = TAGMETA[id];
+  if (reg) return { range: reg.range, gis: reg.gis, plc: reg.plc, site: reg.site, alarms: m0 ? m0.alarms : (t && t.alm ? [['—', 'P1', id.startsWith('PIT') ? 'Pressure low' : 'Limit crossed', 'Open']] : []) };
+  const m = m0; if (m) return m;
+  const pre = id.split(/[ .]/)[0];
+  const rng = pre === 'PIT' ? '0–60 m' : pre === 'FIT' ? (t && t.v > 600 ? '0–1,500 m³/h' : '0–600 m³/h') : pre === 'LIT' ? '0–10 m' : pre === 'NTU' ? '0–400 NTU' : pre === 'RCA' ? '0–20 mg/L' : pre === 'HLT' ? '0–20 m' : '—';
+  return { range: rng, gis: 'Not mapped yet (tag-to-GIS mapping, M2-17)', alarms: t && t.alm ? [['—', 'P1', id.startsWith('PIT') ? 'Pressure low' : 'Limit crossed', 'Open']] : [] };
+}
+OV.element = () => { const id = S.ovp || 'PIT 301'; const t = T[id]; const m = tagMeta(id); const site = SITES.find(x => x.id === (t && t.site)) || {};
+ const tab = tabOn('elc', 'Overview');
+ const alarmsTbl = m.alarms.length ? table(['Raised', 'Priority', 'Alarm', 'State'], m.alarms.map(a => [a[0], badge(a[1], a[1] === 'P1' ? 'red' : a[1] === 'P2' ? 'orange' : 'grey'), a[2], a[3]]), { toolbar: false, foot: false, comp: 'Table', sm: 1 }) : '<div class="subtle" style="font-size:12px">No alarms on this tag in the last 24 h.</div>';
+ const body = tab === 'Trend' ? \`<div data-chart="mini" data-ct="\${esc(id)}" data-c="★ TrendChart (ECharts)" style="height:220px"></div><div class="subtle" style="font-size:12px">Last 24 h (hourly) of \${esc(id)} in \${t ? t.unit || 'state' : ''}. Full graphs: live, model and datasheet range, with export.</div>\`
+   : tab === 'Alarms' ? \`<h3 class="h">Linked alarms</h3>\${alarmsTbl}\`
+   : \`\${kv([['Site', esc(m.site || site.name || '—')], ['PLC', esc(m.plc || site.plc || '—')], ['Unit', esc(t ? t.unit || '—' : '—')], ['Range (tag registry)', esc(m.range)], ['GIS asset', esc(m.gis)], ['Quality', 'Good']])}<div class="subtle" style="font-size:12px">\${m.alarms.length ? m.alarms.length + ' linked alarm(s) – see the Alarms tab.' : 'No alarms on this tag in the last 24 h.'}</div>\`;
+ return drawer(\`\${id} · \${t ? t.label : ''}\`, \`<div class="row">\${lv(id)}\${badge('Read-only', 'grey')}</div>\${tabs('elc', ['Overview', 'Trend', 'Alarms'])}<div style="margin-top:10px">\${body}</div>\`, btn('Open full graphs', 'secondary', \`data-tagdrawer="\${esc(id)}"\`, 'ChartActivity') + btn('Open in Trends', 'secondary', \`data-tagtrends="\${esc(id)}"\`), 460); };`)
+
 let ch = charts.replace('if (!window.echarts) return;', '')
+ch = rep(ch, "if (k === 'mini') c.setOption({ ...base, series: [{ type: 'line', showSymbol: false, lineStyle: { width: 2, color: s1 }, data: ser(18, 2, 0), markLine: { symbol: 'none', lineStyle: { color: ev, type: 'dashed' }, label: { color: ev, formatter: 'Alarm 08:16' }, data: [{ xAxis: '08:00' }] } }] });",
+  "if (k === 'mini') { const tid = el.dataset.ct || 'PIT 301'; const tt = T[tid]; const ctr = tt ? tt.v : 18; const amp = tt && tt.hi > tt.lo ? (tt.hi - tt.lo) / 2 : Math.max(Math.abs(ctr) * 0.05, 1); const tm = typeof tagMeta === 'function' ? tagMeta(tid) : { alarms: [] }; const al = tm.alarms.find(a => /^\\d\\d:\\d\\d$/.test(a[0]));\n      const hs = hooks.series && hooks.series(tid);\n      c.setOption({ ...base, xAxis: { ...base.xAxis, data: hs ? hs.labels : hrs }, yAxis: { ...base.yAxis, scale: true, name: tt ? tt.unit : '' }, series: [{ type: 'line', showSymbol: false, connectNulls: false, lineStyle: { width: 2, color: s1 }, data: hs ? hs.values : ser(ctr, amp * 0.6, 0).map((x, i) => i === 23 ? +ctr.toFixed(tt ? tt.dec : 1) : +x.toFixed(tt ? tt.dec : 1)), ...(al ? { markLine: { symbol: 'none', lineStyle: { color: ev, type: 'dashed' }, label: { color: ev, formatter: 'Alarm ' + al[0] }, data: [{ xAxis: al[0].slice(0, 2) + ':00' }] } } : {}) }] }); }")
+
 listeners = listeners.split('document.addEventListener(').join('on(')
 listeners = rep(listeners, "if (t.dataset.toast) { S.toast = t.dataset.toast; S.ov = null; render(); setTimeout(() => { S.toast = null; render(); }, 2200); return; }", 'if (t.dataset.toast) { hooks.toast(t.dataset.toast); S.ov = null; render(); return; }')
 listeners = rep(listeners, "S.toast = 'LLG added to the palette'; setTimeout(() => { S.toast = null; render(); }, 2000);", "hooks.toast('LLG added to the palette');")
+// UI review (UI-14): the prototype was drawn at about 10:42 IST, but the mock clock (and the "Live · updated" chip) is
+// 09-12-2026 18:30 IST, so every "today" time on the Module 2 pages is moved by the same offset (+7 h 48 min). Dates of
+// earlier days (06-12 11:42 …) are unchanged.
+for (const [a, b] of [['10:42:07', '18:30:07'], ['10:42:05', '18:30:05'], ['10:30:02', '18:18:02'], ['10:42', '18:30'], ['10:41', '18:29'], ['10:40', '18:28'], ['10:12', '18:00']])
+  body = body.replace(new RegExp('(?<![\\d-])' + a.replace(/\./g, '\\.') + '(?![\\d])', 'g'), b)
+
 const out = `/* eslint-disable */
 // @ts-nocheck
 // GENERATED by scripts/port-m2-engine.mjs from the Module 2 Final UI prototype embedded in

@@ -17,7 +17,7 @@ const call = (p, path, method = 'GET', body) => p.evaluate(async ([path, method,
   p = await login(b, 'sa@demo.umpesl.in');
   await p.goto(base + '/settings/projects'); await p.waitForTimeout(1200); await p.screenshot({ path: '/tmp/shots/s2-projects.png' });
   ok(await p.locator('text=Mirzapur Water Supply').count() > 0, 'Projects list shows Mirzapur (setup)');
-  await p.locator('text=Mirzapur Water Supply').click(); await p.waitForTimeout(1200); await p.screenshot({ path: '/tmp/shots/s2-golive.png' });
+  await p.locator('.dt-card').getByText('Mirzapur Water Supply', { exact: true }).click(); /* v1.5: the name also shows in a "Needs you" card */ await p.waitForTimeout(1200); await p.screenshot({ path: '/tmp/shots/s2-golive.png' });
   ok(/web-m1-32/.test(p.url()), 'Resume opens Review and go-live: ' + p.url());
   await p.getByRole('button', { name: 'Go live', exact: true }).click(); await p.waitForTimeout(1000);
   ok(await p.locator('text=Go-live blocked').count() > 0, 'Go-live blocked while checks fail');
@@ -25,7 +25,9 @@ const call = (p, path, method = 'GET', body) => p.evaluate(async ([path, method,
   await p.getByRole('button', { name: 'Upload fixed file' }).click(); await p.waitForTimeout(1200);
   await p.getByRole('button', { name: 'Upload', exact: true }).click(); await p.waitForTimeout(1200); await p.screenshot({ path: '/tmp/shots/s2-files.png' });
   await p.getByRole('button', { name: /Review and go-live$/ }).click(); await p.waitForTimeout(1000);
-  await p.getByRole('button', { name: 'Go live', exact: true }).click(); await p.waitForTimeout(1500);
+  await p.getByRole('button', { name: 'Go live', exact: true }).click(); await p.waitForTimeout(500);
+  // v1.5 (Figma S-30 step 9): when every check passes, Go live asks "Put … live?" first.
+  await p.getByRole('alertdialog').getByRole('button', { name: 'Go live', exact: true }).click(); await p.waitForTimeout(1500);
   ok(await p.locator('text=read-only').count() > 0, 'Go-live succeeds after fixes');
   await p.goto(base + '/settings/projects/web-m1-26?project=prj_lko&step=1'); await p.waitForTimeout(1000);
   await p.getByRole('button', { name: 'Save and continue' }).click(); await p.waitForTimeout(800);

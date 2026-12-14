@@ -1,0 +1,641 @@
+{
+ "tool": "EPyT 2.3.5.4 (EUPL-1.2, its bundled EPANET 2.3.5 library); dev-time only",
+ "tolerance": {
+  "head_m": 0.01,
+  "flow_rel": 0.001,
+  "flow_floor_lps": 0.001
+ },
+ "models": {
+  "jhansi": {
+   "epyt": "2.3.5.4",
+   "epyt_engine": 20305,
+   "counts_epyt": {
+    "junctions": 588,
+    "reservoirs": 1,
+    "tanks": 2,
+    "pipes": 689,
+    "pumps": 3,
+    "valves": 15,
+    "patterns": 6,
+    "curves": 6,
+    "controls": 0
+   },
+   "counts_match": true,
+   "flow_units": "LPS",
+   "headloss": "HW",
+   "specific_gravity": 0.9980000257492065,
+   "toolkit_check": {
+    "head_m": 0.0006,
+    "pressure_m": 0.0006,
+    "flow_rel_pct": 0.0703,
+    "compared": 47225,
+    "outside": 0,
+    "worst": {
+     "head": [
+      "J-414",
+      24,
+      281.909,
+      281.91
+     ],
+     "pressure": [
+      "J-129",
+      23,
+      32.81,
+      32.811
+     ],
+     "flow": [
+      "P-26",
+      7,
+      0.2947,
+      0.294
+     ]
+    }
+   },
+   "engine_22_vs_23": {
+    "head_m": 0.045,
+    "pressure_m": 0.116,
+    "flow_rel_pct": 0.1,
+    "compared": 47225,
+    "outside": 14548,
+    "worst": {
+     "pressure": [
+      "1456-A",
+      4,
+      57.633,
+      57.517
+     ],
+     "head": [
+      "J-512",
+      0,
+      263.592,
+      263.637
+     ],
+     "flow": [
+      "P-299",
+      0,
+      -0.293,
+      -0.292
+     ]
+    },
+    "pressure_gap_after_sg_max_m": 0.0011
+   },
+   "warnings": 0,
+   "warning_sample": [],
+   "negative_pressure_hours": [],
+   "unbalanced": [],
+   "disconnected_nodes": [],
+   "disconnected_count": 0,
+   "parse_errors": 0,
+   "result": "pass"
+  },
+  "bareilly": {
+   "epyt": "2.3.5.4",
+   "epyt_engine": 20305,
+   "counts_epyt": {
+    "junctions": 392,
+    "reservoirs": 2,
+    "tanks": 1,
+    "pipes": 476,
+    "pumps": 2,
+    "valves": 9,
+    "patterns": 6,
+    "curves": 4,
+    "controls": 0
+   },
+   "counts_match": true,
+   "flow_units": "LPS",
+   "headloss": "HW",
+   "specific_gravity": 0.9980000257492065,
+   "toolkit_check": {
+    "head_m": 0.0005,
+    "pressure_m": 0.0005,
+    "flow_rel_pct": 0.05,
+    "compared": 31925,
+    "outside": 0,
+    "worst": {
+     "head": [
+      "J-198",
+      17,
+      195.936,
+      195.937
+     ],
+     "pressure": [
+      "J-293",
+      13,
+      23.339,
+      23.34
+     ],
+     "flow": [
+      "P-146",
+      0,
+      0.0415,
+      0.041
+     ]
+    }
+   },
+   "engine_22_vs_23": {
+    "head_m": 0.0,
+    "pressure_m": 0.108,
+    "flow_rel_pct": 0.0,
+    "compared": 31925,
+    "outside": 9755,
+    "worst": {
+     "pressure": [
+      "76136-B",
+      0,
+      53.564,
+      53.456
+     ]
+    },
+    "pressure_gap_after_sg_max_m": 0.001
+   },
+   "warnings": 17,
+   "warning_sample": [
+    "WARNING 5: WARNING: Valves cannot deliver enough flow.",
+    "WARNING: FCV FCV-19 open but cannot deliver flow at 5:00:00 hrs.",
+    "WARNING: FCV FCV-20 open but cannot deliver flow at 5:00:00 hrs.",
+    "WARNING: FCV FCV-19 open but cannot deliver flow at 6:00:00 hrs.",
+    "WARNING: FCV FCV-20 open but cannot deliver flow at 6:00:00 hrs.",
+    "WARNING: FCV FCV-19 open but cannot deliver flow at 7:00:00 hrs."
+   ],
+   "negative_pressure_hours": [],
+   "unbalanced": [],
+   "disconnected_nodes": [],
+   "disconnected_count": 0,
+   "parse_errors": 0,
+   "result": "pass"
+  },
+  "lakhimpur": {
+   "epyt": "2.3.5.4",
+   "epyt_engine": 20305,
+   "counts_epyt": {
+    "junctions": 308,
+    "reservoirs": 2,
+    "tanks": 1,
+    "pipes": 357,
+    "pumps": 2,
+    "valves": 11,
+    "patterns": 6,
+    "curves": 4,
+    "controls": 0
+   },
+   "counts_match": true,
+   "flow_units": "LPS",
+   "headloss": "HW",
+   "specific_gravity": 0.9980000257492065,
+   "toolkit_check": {
+    "head_m": 0.0005,
+    "pressure_m": 0.0005,
+    "flow_rel_pct": 0.0572,
+    "compared": 24800,
+    "outside": 0,
+    "worst": {
+     "head": [
+      "J-152",
+      18,
+      164.437,
+      164.438
+     ],
+     "pressure": [
+      "J-105",
+      20,
+      18.248,
+      18.249
+     ],
+     "flow": [
+      "P-129",
+      5,
+      0.7656,
+      0.765
+     ]
+    }
+   },
+   "engine_22_vs_23": {
+    "head_m": 0.001,
+    "pressure_m": 0.135,
+    "flow_rel_pct": 0.1,
+    "compared": 24800,
+    "outside": 7652,
+    "worst": {
+     "pressure": [
+      "82035-B",
+      0,
+      67.426,
+      67.291
+     ],
+     "head": [
+      "J-9",
+      1,
+      164.493,
+      164.492
+     ],
+     "flow": [
+      "P-129",
+      10,
+      0.766,
+      0.765
+     ]
+    },
+    "pressure_gap_after_sg_max_m": 0.001
+   },
+   "warnings": 17,
+   "warning_sample": [
+    "WARNING 5: WARNING: Valves cannot deliver enough flow.",
+    "WARNING: FCV FCV-17 open but cannot deliver flow at 5:00:00 hrs.",
+    "WARNING: FCV FCV-18 open but cannot deliver flow at 5:00:00 hrs.",
+    "WARNING: FCV FCV-17 open but cannot deliver flow at 6:00:00 hrs.",
+    "WARNING: FCV FCV-18 open but cannot deliver flow at 6:00:00 hrs.",
+    "WARNING: FCV FCV-17 open but cannot deliver flow at 7:00:00 hrs."
+   ],
+   "negative_pressure_hours": [],
+   "unbalanced": [],
+   "disconnected_nodes": [],
+   "disconnected_count": 0,
+   "parse_errors": 0,
+   "result": "pass"
+  },
+  "lakhimpur.without10": {
+   "epyt": "2.3.5.4",
+   "epyt_engine": 20305,
+   "counts_epyt": {
+    "junctions": 308,
+    "reservoirs": 2,
+    "tanks": 1,
+    "pipes": 357,
+    "pumps": 2,
+    "valves": 11,
+    "patterns": 6,
+    "curves": 4,
+    "controls": 0
+   },
+   "counts_match": true,
+   "flow_units": "LPS",
+   "headloss": "HW",
+   "specific_gravity": 0.9980000257492065,
+   "toolkit_check": {
+    "head_m": 0.0005,
+    "pressure_m": 0.0005,
+    "flow_rel_pct": 0.0556,
+    "compared": 24800,
+    "outside": 0,
+    "worst": {
+     "head": [
+      "J-93",
+      19,
+      163.553,
+      163.554
+     ],
+     "pressure": [
+      "J-132",
+      17,
+      22.636,
+      22.637
+     ],
+     "flow": [
+      "P-129",
+      17,
+      0.7656,
+      0.765
+     ]
+    }
+   },
+   "engine_22_vs_23": {
+    "head_m": 0.001,
+    "pressure_m": 0.135,
+    "flow_rel_pct": 0.1,
+    "compared": 24800,
+    "outside": 7652,
+    "worst": {
+     "pressure": [
+      "82035-B",
+      0,
+      67.426,
+      67.291
+     ],
+     "head": [
+      "J-89",
+      2,
+      165.184,
+      165.185
+     ],
+     "flow": [
+      "P-129",
+      5,
+      0.765,
+      0.766
+     ]
+    },
+    "pressure_gap_after_sg_max_m": 0.001
+   },
+   "warnings": 17,
+   "warning_sample": [
+    "WARNING 5: WARNING: Valves cannot deliver enough flow.",
+    "WARNING: FCV FCV-17 open but cannot deliver flow at 5:00:00 hrs.",
+    "WARNING: FCV FCV-18 open but cannot deliver flow at 5:00:00 hrs.",
+    "WARNING: FCV FCV-17 open but cannot deliver flow at 6:00:00 hrs.",
+    "WARNING: FCV FCV-18 open but cannot deliver flow at 6:00:00 hrs.",
+    "WARNING: FCV FCV-17 open but cannot deliver flow at 7:00:00 hrs."
+   ],
+   "negative_pressure_hours": [],
+   "unbalanced": [],
+   "disconnected_nodes": [],
+   "disconnected_count": 0,
+   "parse_errors": 0,
+   "result": "pass"
+  },
+  "farrukhabad": {
+   "epyt": "2.3.5.4",
+   "epyt_engine": 20305,
+   "counts_epyt": {
+    "junctions": 418,
+    "reservoirs": 3,
+    "tanks": 1,
+    "pipes": 475,
+    "pumps": 3,
+    "valves": 8,
+    "patterns": 8,
+    "curves": 6,
+    "controls": 0
+   },
+   "counts_match": true,
+   "flow_units": "LPS",
+   "headloss": "HW",
+   "specific_gravity": 0.9980000257492065,
+   "toolkit_check": {
+    "head_m": 0.0005,
+    "pressure_m": 0.0005,
+    "flow_rel_pct": 0.05,
+    "compared": 33250,
+    "outside": 0,
+    "worst": {
+     "head": [
+      "J-188",
+      6,
+      170.393,
+      170.394
+     ],
+     "pressure": [
+      "J-360",
+      3,
+      22.163,
+      22.162
+     ],
+     "flow": [
+      "P-212",
+      2,
+      0.0995,
+      0.099
+     ]
+    }
+   },
+   "engine_22_vs_23": {
+    "head_m": 0.0,
+    "pressure_m": 0.138,
+    "flow_rel_pct": 0.0,
+    "compared": 33250,
+    "outside": 10375,
+    "worst": {
+     "pressure": [
+      "59207-B",
+      0,
+      69.238,
+      69.1
+     ]
+    },
+    "pressure_gap_after_sg_max_m": 0.001
+   },
+   "warnings": 25,
+   "warning_sample": [
+    "WARNING 5: WARNING: Valves cannot deliver enough flow.",
+    "WARNING: FCV FCV-12 open but cannot deliver flow at 5:00:00 hrs.",
+    "WARNING: FCV FCV-13 open but cannot deliver flow at 5:00:00 hrs.",
+    "WARNING: FCV FCV-14 open but cannot deliver flow at 5:00:00 hrs.",
+    "WARNING: FCV FCV-12 open but cannot deliver flow at 6:00:00 hrs.",
+    "WARNING: FCV FCV-13 open but cannot deliver flow at 6:00:00 hrs."
+   ],
+   "negative_pressure_hours": [],
+   "unbalanced": [],
+   "disconnected_nodes": [],
+   "disconnected_count": 0,
+   "parse_errors": 0,
+   "result": "pass"
+  },
+  "farrukhabad.without10": {
+   "epyt": "2.3.5.4",
+   "epyt_engine": 20305,
+   "counts_epyt": {
+    "junctions": 418,
+    "reservoirs": 3,
+    "tanks": 1,
+    "pipes": 475,
+    "pumps": 3,
+    "valves": 8,
+    "patterns": 8,
+    "curves": 6,
+    "controls": 0
+   },
+   "counts_match": true,
+   "flow_units": "LPS",
+   "headloss": "HW",
+   "specific_gravity": 0.9980000257492065,
+   "toolkit_check": {
+    "head_m": 0.0005,
+    "pressure_m": 0.0005,
+    "flow_rel_pct": 0.05,
+    "compared": 33250,
+    "outside": 0,
+    "worst": {
+     "head": [
+      "J-286",
+      12,
+      167.99,
+      167.991
+     ],
+     "pressure": [
+      "J-361",
+      23,
+      17.883,
+      17.884
+     ],
+     "flow": [
+      "P-212",
+      0,
+      0.0995,
+      0.1
+     ]
+    }
+   },
+   "engine_22_vs_23": {
+    "head_m": 0.0,
+    "pressure_m": 0.138,
+    "flow_rel_pct": 0.0,
+    "compared": 33250,
+    "outside": 10375,
+    "worst": {
+     "pressure": [
+      "59207-B",
+      0,
+      69.238,
+      69.1
+     ]
+    },
+    "pressure_gap_after_sg_max_m": 0.001
+   },
+   "warnings": 25,
+   "warning_sample": [
+    "WARNING 5: WARNING: Valves cannot deliver enough flow.",
+    "WARNING: FCV FCV-12 open but cannot deliver flow at 5:00:00 hrs.",
+    "WARNING: FCV FCV-13 open but cannot deliver flow at 5:00:00 hrs.",
+    "WARNING: FCV FCV-14 open but cannot deliver flow at 5:00:00 hrs.",
+    "WARNING: FCV FCV-12 open but cannot deliver flow at 6:00:00 hrs.",
+    "WARNING: FCV FCV-13 open but cannot deliver flow at 6:00:00 hrs."
+   ],
+   "negative_pressure_hours": [],
+   "unbalanced": [],
+   "disconnected_nodes": [],
+   "disconnected_count": 0,
+   "parse_errors": 0,
+   "result": "pass"
+  },
+  "etawah": {
+   "epyt": "2.3.5.4",
+   "epyt_engine": 20305,
+   "counts_epyt": {
+    "junctions": 282,
+    "reservoirs": 3,
+    "tanks": 1,
+    "pipes": 336,
+    "pumps": 4,
+    "valves": 7,
+    "patterns": 7,
+    "curves": 8,
+    "controls": 0
+   },
+   "counts_match": true,
+   "flow_units": "LPS",
+   "headloss": "HW",
+   "specific_gravity": 0.9980000257492065,
+   "toolkit_check": {
+    "head_m": 0.0005,
+    "pressure_m": 0.0005,
+    "flow_rel_pct": 0.0499,
+    "compared": 22975,
+    "outside": 0,
+    "worst": {
+     "head": [
+      "J-105",
+      14,
+      182.132,
+      182.133
+     ],
+     "pressure": [
+      "J-194",
+      2,
+      32.672,
+      32.671
+     ],
+     "flow": [
+      "P-38",
+      0,
+      -0.4115,
+      -0.412
+     ]
+    }
+   },
+   "engine_22_vs_23": {
+    "head_m": 0.0,
+    "pressure_m": 0.103,
+    "flow_rel_pct": 0.0,
+    "compared": 22975,
+    "outside": 7000,
+    "worst": {
+     "pressure": [
+      "3332-B",
+      5,
+      51.214,
+      51.111
+     ]
+    },
+    "pressure_gap_after_sg_max_m": 0.001
+   },
+   "warnings": 0,
+   "warning_sample": [],
+   "negative_pressure_hours": [],
+   "unbalanced": [],
+   "disconnected_nodes": [],
+   "disconnected_count": 0,
+   "parse_errors": 0,
+   "result": "pass"
+  },
+  "etawah.without10": {
+   "epyt": "2.3.5.4",
+   "epyt_engine": 20305,
+   "counts_epyt": {
+    "junctions": 282,
+    "reservoirs": 3,
+    "tanks": 1,
+    "pipes": 336,
+    "pumps": 4,
+    "valves": 7,
+    "patterns": 7,
+    "curves": 8,
+    "controls": 0
+   },
+   "counts_match": true,
+   "flow_units": "LPS",
+   "headloss": "HW",
+   "specific_gravity": 0.9980000257492065,
+   "toolkit_check": {
+    "head_m": 0.0005,
+    "pressure_m": 0.0005,
+    "flow_rel_pct": 0.05,
+    "compared": 22975,
+    "outside": 0,
+    "worst": {
+     "head": [
+      "J-95",
+      8,
+      179.477,
+      179.478
+     ],
+     "pressure": [
+      "J-78",
+      23,
+      29.572,
+      29.571
+     ],
+     "flow": [
+      "P-74",
+      4,
+      -0.7375,
+      -0.737
+     ]
+    }
+   },
+   "engine_22_vs_23": {
+    "head_m": 0.0,
+    "pressure_m": 0.103,
+    "flow_rel_pct": 0.0,
+    "compared": 22975,
+    "outside": 7000,
+    "worst": {
+     "pressure": [
+      "3332-B",
+      7,
+      51.131,
+      51.028
+     ]
+    },
+    "pressure_gap_after_sg_max_m": 0.001
+   },
+   "warnings": 0,
+   "warning_sample": [],
+   "negative_pressure_hours": [],
+   "unbalanced": [],
+   "disconnected_nodes": [],
+   "disconnected_count": 0,
+   "parse_errors": 0,
+   "result": "pass"
+  }
+ }
+}

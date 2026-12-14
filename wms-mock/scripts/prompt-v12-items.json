@@ -1,0 +1,426 @@
+{
+ "_about": "Features the BA build prompt v1.2 asks for (sections 3-14). The gap audit marks an item present when every listed screen exists and every grep pattern is found in src/ or mock/. Markers named data-feature=\"...\" are put in the UI for items that have no unique text.",
+ "items": [
+  {
+   "id": "3.2",
+   "batch": "A",
+   "title": "SA Project switcher with status and ownership mode",
+   "reqs": "M1-16 M1-17 M1-19",
+   "grep": [
+    "project-switcher",
+    "All projects \\(platform"
+   ]
+  },
+  {
+   "id": "3.3",
+   "batch": "A",
+   "title": "Second demo PA log-in for Purnia",
+   "grep": [
+    "pa\\.purnia@demo"
+   ]
+  },
+  {
+   "id": "3.4",
+   "batch": "A",
+   "title": "Switch role (demo) in the user menu",
+   "grep": [
+    "Switch role \\(demo\\)"
+   ]
+  },
+  {
+   "id": "4",
+   "batch": "A",
+   "title": "UMPESL logo and logo per level with inheritance",
+   "reqs": "CA-15",
+   "screens": [
+    "ADD-01"
+   ],
+   "grep": [
+    "Use the logo above"
+   ]
+  },
+  {
+   "id": "7.1",
+   "batch": "A",
+   "title": "Project list with status and ownership",
+   "screens": [
+    "WEB-M1-06"
+   ]
+  },
+  {
+   "id": "7.2",
+   "batch": "A",
+   "title": "SA grant banner and refused-action message",
+   "reqs": "M1-16 AR-12 WF-27 AC-26",
+   "grep": [
+    "sa-banner"
+   ]
+  },
+  {
+   "id": "7.3",
+   "batch": "A",
+   "title": "Level labels EN/HI and zones-only project",
+   "reqs": "M1-01 M1-18",
+   "screens": [
+    "WEB-M1-07"
+   ]
+  },
+  {
+   "id": "7.4",
+   "batch": "A",
+   "title": "ULB data-live flag and go-live checklist",
+   "reqs": "M1-19",
+   "screens": [
+    "ADD-02"
+   ]
+  },
+  {
+   "id": "7.16",
+   "batch": "A",
+   "title": "Audit trail search and export",
+   "reqs": "M1-10 SEC-12",
+   "screens": [
+    "WEB-M1-20"
+   ]
+  },
+  {
+   "id": "7.17",
+   "batch": "A",
+   "title": "Data retention information page",
+   "reqs": "AV-08",
+   "screens": [
+    "ADD-04"
+   ]
+  },
+  {
+   "id": "7.18",
+   "batch": "A",
+   "title": "Global search within scope",
+   "reqs": "TP-32",
+   "grep": [
+    "SearchPalette"
+   ]
+  },
+  {
+   "id": "7.21",
+   "batch": "A",
+   "title": "Session timeout and idle warning",
+   "reqs": "CA-05",
+   "grep": [
+    "IdleWarning"
+   ]
+  },
+  {
+   "id": "7.22",
+   "batch": "A",
+   "title": "Notification centre with SA-change notices",
+   "reqs": "M6-09",
+   "grep": [
+    "sa_change"
+   ]
+  },
+  {
+   "id": "5",
+   "batch": "F",
+   "title": "Dashboard edit mode, catalogue, custom data card, saved layouts",
+   "grep": [
+    "Edit dashboard",
+    "Custom data"
+   ]
+  },
+  {
+   "id": "5.tiles",
+   "batch": "F",
+   "title": "Twin and forecast tiles in the card catalogue",
+   "grep": [
+    "data-feature=\"card-forecast\"",
+    "data-feature=\"card-model-live\"",
+    "data-feature=\"card-network-state\""
+   ]
+  },
+  {
+   "id": "7.7",
+   "batch": "E",
+   "title": "Sectioned plant SCADA view for the Jhansi WTP",
+   "reqs": "M2-20 M2-09",
+   "screens": [
+    "M2-097",
+    "M2-098"
+   ]
+  },
+  {
+   "id": "7.9",
+   "batch": "E",
+   "title": "P&ID builder custom elements and My components",
+   "reqs": "M2-18 CA-16",
+   "grep": [
+    "My components"
+   ]
+  },
+  {
+   "id": "7.10",
+   "batch": "E",
+   "title": "PLC/SCADA logins and keys (shown once, 429)",
+   "reqs": "M2-21 M2-01",
+   "screens": [
+    "M2-044"
+   ]
+  },
+  {
+   "id": "7.11",
+   "batch": "E",
+   "title": "PLC health and PLC not sending alarm",
+   "reqs": "M2-16 M2-15",
+   "screens": [
+    "M2-086"
+   ],
+   "grep": [
+    "PLC not sending"
+   ]
+  },
+  {
+   "id": "7.12",
+   "batch": "D",
+   "title": "Equipment performance comparison: three graphs + overlay for every electrical item",
+   "reqs": "EN-09 M2-13 M4-26",
+   "screens": [
+    "WEB-EN-05"
+   ],
+   "grep": [
+    "data-feature=\"three-graphs\""
+   ]
+  },
+  {
+   "id": "7.13",
+   "batch": "E",
+   "title": "Meter installation mapping (Aadhaar last 4)",
+   "reqs": "M3-20",
+   "screens": [
+    "WEB-M3-04"
+   ]
+  },
+  {
+   "id": "7.14",
+   "batch": "E",
+   "title": "Meter gateway status and late data",
+   "reqs": "M3-06",
+   "screens": [
+    "WEB-M3-07"
+   ],
+   "grep": [
+    "GW-JHS-07"
+   ]
+  },
+  {
+   "id": "7.15",
+   "batch": "E",
+   "title": "Manual reading separate; readings missing flag",
+   "reqs": "TP-06 TP-24",
+   "screens": [
+    "WEB-M3-08"
+   ],
+   "grep": [
+    "readings missing"
+   ]
+  },
+  {
+   "id": "7.19",
+   "batch": "B",
+   "title": "Treatment plants on the GIS map",
+   "reqs": "M4-36",
+   "grep": [
+    "Treatment plant"
+   ]
+  },
+  {
+   "id": "7.20",
+   "batch": "E",
+   "title": "Consumer KYC boundary: OTP only",
+   "grep": [
+    "KYC"
+   ]
+  },
+  {
+   "id": "8.1",
+   "batch": "D",
+   "title": "Instrument-wise graphs: tag drawer with presets, aggregation, gaps, export",
+   "reqs": "M2-06 W-15",
+   "grep": [
+    "data-feature=\"tag-graphs\"",
+    "aggregation"
+   ]
+  },
+  {
+   "id": "8.2",
+   "batch": "D",
+   "title": "Graph set per instrument type (FIT PIT RLT HLT NTU RCA PHA CDS valve pump)",
+   "grep": [
+    "INSTRUMENT_TYPES"
+   ]
+  },
+  {
+   "id": "8.3",
+   "batch": "D",
+   "title": "Electrical three graphs, Proposed calculated expected switch",
+   "reqs": "EN-09",
+   "grep": [
+    "Calculated, not simulated"
+   ]
+  },
+  {
+   "id": "8.4",
+   "batch": "D",
+   "title": "Electrical alerts EN-04, EN-05, R3, R4 and F-36 tooltip",
+   "grep": [
+    "16\\.815",
+    "EN-05"
+   ]
+  },
+  {
+   "id": "8.5",
+   "batch": "D",
+   "title": "Equipment datasheet library with 13 pumps and 3-point fit",
+   "reqs": "CA-16 M5-10",
+   "screens": [
+    "ADD-05"
+   ],
+   "grep": [
+    "3-point fit"
+   ]
+  },
+  {
+   "id": "9.menu",
+   "batch": "B",
+   "title": "Main menu: Map (GIS), Hydraulic model, Digital Twin group",
+   "grep": [
+    "['\"]hyd['\"]",
+    "Digital Twin"
+   ]
+  },
+  {
+   "id": "9.settings",
+   "batch": "B",
+   "title": "Settings: GIS, Hydraulic model and Digital Twin groups",
+   "grep": [
+    "['\"]hydmodels['\"]",
+    "['\"]twinset['\"]"
+   ]
+  },
+  {
+   "id": "9.codes",
+   "batch": "B",
+   "title": "Module codes GIS / HYD / DTW replace GHM",
+   "check": "modules"
+  },
+  {
+   "id": "9.3",
+   "batch": "B",
+   "title": "New HYD pages: home, simulation runs, model elements",
+   "reqs": "M4-02 M4-24 M4-28",
+   "screens": [
+    "WEB-M4-21",
+    "WEB-M4-22",
+    "WEB-M4-23"
+   ]
+  },
+  {
+   "id": "9.hyd",
+   "batch": "B",
+   "title": "HYD pages interactive: validation, comparison, run set-up, results, recommendations, calibration",
+   "screens": [
+    "WEB-M4-07",
+    "WEB-M4-08",
+    "WEB-M4-11",
+    "WEB-M4-12",
+    "WEB-M4-13",
+    "WEB-M4-14"
+   ],
+   "interactive": true
+  },
+  {
+   "id": "10.3",
+   "batch": "C",
+   "title": "Digital Twin pages",
+   "screens": [
+    "WEB-DTW-01",
+    "WEB-DTW-02",
+    "WEB-DTW-03",
+    "WEB-M5-15",
+    "WEB-DTW-05",
+    "WEB-M5-14",
+    "WEB-DTW-07",
+    "WEB-DTW-08",
+    "WEB-DTW-09",
+    "WEB-DTW-10",
+    "WEB-DTW-11",
+    "WEB-DTW-12",
+    "WEB-DTW-13",
+    "WEB-DTW-14"
+   ],
+   "interactive": true
+  },
+  {
+   "id": "10.4",
+   "batch": "C",
+   "title": "Twin and forecast links on existing pages",
+   "grep": [
+    "Replay this alarm",
+    "Open in Digital Twin",
+    "View in twin",
+    "Show on twin"
+   ]
+  },
+  {
+   "id": "10.5",
+   "batch": "C",
+   "title": "Twin demo story: burst DMA-3 02:40 IST 08-12-2026, run R-JHS-0412",
+   "grep": [
+    "R-JHS-0412",
+    "Forecast not yet available: insufficient history"
+   ]
+  },
+  {
+   "id": "11",
+   "batch": "G",
+   "title": "Responsive layout and viewport switcher",
+   "grep": [
+    "data-feature=\"viewport-switcher\"",
+    "@media \\(max-width: 767px\\)"
+   ]
+  },
+  {
+   "id": "12",
+   "batch": "H",
+   "title": "Coverage page built from gap data",
+   "grep": [
+    "data-feature=\"coverage\""
+   ]
+  },
+  {
+   "id": "13",
+   "batch": "H",
+   "title": "Demo controls v1.2 additions (twin, faults, viewport, efficiency flag)",
+   "grep": [
+    "Inject model drift",
+    "Jump to burst event",
+    "data-feature=\"fault-inject\""
+   ]
+  },
+  {
+   "id": "14",
+   "batch": "H",
+   "title": "Checks page for v1.2 acceptance checks",
+   "grep": [
+    "data-feature=\"checks-v12\""
+   ]
+  },
+  {
+   "id": "15",
+   "batch": "H",
+   "title": "Single-file build dist/UMPESL_WMS_Mock_v1.2.html",
+   "grep": [
+    "UMPESL_WMS_Mock_v1\\.2\\.html"
+   ]
+  }
+ ]
+}

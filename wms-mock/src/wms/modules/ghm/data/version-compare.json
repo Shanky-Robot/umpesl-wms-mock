@@ -1,0 +1,926 @@
+{
+ "source": "WMS folder 9, approved with 10 % length",
+ "ulbs": {
+  "lakhimpur": {
+   "with_10_inp": "LAKHIMPUR.inp",
+   "without_10_inp": "LAKHIMPUR-2.inp",
+   "element_counts": {
+    "junctions": {
+     "with_10": 308,
+     "without_10": 308
+    },
+    "reservoirs": {
+     "with_10": 2,
+     "without_10": 2
+    },
+    "tanks": {
+     "with_10": 1,
+     "without_10": 1
+    },
+    "pipes": {
+     "with_10": 357,
+     "without_10": 357
+    },
+    "pumps": {
+     "with_10": 2,
+     "without_10": 2
+    },
+    "valves": {
+     "with_10": 11,
+     "without_10": 11
+    }
+   },
+   "total_length_m": {
+    "with_10": 21611.0,
+    "without_10": 19711.3
+   },
+   "pipes_length_changed": 357,
+   "pipes_diameter_changed": 0,
+   "top20_length_change": [
+    {
+     "pipe": "P-13",
+     "without_10_m": 436.7,
+     "with_10_m": 480.37,
+     "delta_m": 43.67,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-31",
+     "without_10_m": 346.84,
+     "with_10_m": 381.52,
+     "delta_m": 34.69,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-10",
+     "without_10_m": 289.22,
+     "with_10_m": 318.14,
+     "delta_m": 28.92,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-176",
+     "without_10_m": 217.82,
+     "with_10_m": 239.6,
+     "delta_m": 21.78,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-102",
+     "without_10_m": 206.12,
+     "with_10_m": 226.73,
+     "delta_m": 20.62,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-151",
+     "without_10_m": 203.38,
+     "with_10_m": 223.72,
+     "delta_m": 20.34,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-164",
+     "without_10_m": 197.28,
+     "with_10_m": 217.01,
+     "delta_m": 19.73,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-112",
+     "without_10_m": 196.17,
+     "with_10_m": 215.79,
+     "delta_m": 19.62,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-116",
+     "without_10_m": 187.26,
+     "with_10_m": 205.99,
+     "delta_m": 18.73,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-199",
+     "without_10_m": 179.06,
+     "with_10_m": 196.97,
+     "delta_m": 17.91,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-338",
+     "without_10_m": 178.59,
+     "with_10_m": 196.45,
+     "delta_m": 17.86,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-118",
+     "without_10_m": 176.27,
+     "with_10_m": 193.9,
+     "delta_m": 17.63,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-19",
+     "without_10_m": 174.03,
+     "with_10_m": 191.43,
+     "delta_m": 17.4,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-125",
+     "without_10_m": 171.62,
+     "with_10_m": 188.78,
+     "delta_m": 17.16,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-52",
+     "without_10_m": 169.28,
+     "with_10_m": 186.21,
+     "delta_m": 16.93,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-341",
+     "without_10_m": 161.62,
+     "with_10_m": 178.0,
+     "delta_m": 16.38,
+     "ratio": 1.1013
+    },
+    {
+     "pipe": "P-183",
+     "without_10_m": 156.8,
+     "with_10_m": 172.48,
+     "delta_m": 15.68,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-202",
+     "without_10_m": 156.53,
+     "with_10_m": 172.18,
+     "delta_m": 15.65,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-130",
+     "without_10_m": 153.44,
+     "with_10_m": 168.78,
+     "delta_m": 15.35,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-30",
+     "without_10_m": 152.17,
+     "with_10_m": 167.39,
+     "delta_m": 15.22,
+     "ratio": 1.1
+    }
+   ],
+   "pressure_diff_base_m": {
+    "definition": "with_10 minus without_10, steady state at average demand, all junctions",
+    "n": 282,
+    "min": -0.02,
+    "mean": -0.01,
+    "max": 0.0,
+    "mean_abs": 0.01,
+    "top10": [
+     {
+      "node": "J-202",
+      "with_10_m": 19.4,
+      "without_10_m": 19.42,
+      "diff_m": -0.02
+     },
+     {
+      "node": "J-169",
+      "with_10_m": 19.24,
+      "without_10_m": 19.26,
+      "diff_m": -0.02
+     },
+     {
+      "node": "J-211",
+      "with_10_m": 19.33,
+      "without_10_m": 19.35,
+      "diff_m": -0.02
+     },
+     {
+      "node": "J-230",
+      "with_10_m": 18.99,
+      "without_10_m": 19.01,
+      "diff_m": -0.02
+     },
+     {
+      "node": "J-243",
+      "with_10_m": 19.24,
+      "without_10_m": 19.26,
+      "diff_m": -0.02
+     },
+     {
+      "node": "J-209",
+      "with_10_m": 19.4,
+      "without_10_m": 19.42,
+      "diff_m": -0.02
+     },
+     {
+      "node": "J-268",
+      "with_10_m": 18.99,
+      "without_10_m": 19.01,
+      "diff_m": -0.02
+     },
+     {
+      "node": "J-264",
+      "with_10_m": 16.81,
+      "without_10_m": 16.83,
+      "diff_m": -0.02
+     },
+     {
+      "node": "J-221",
+      "with_10_m": 19.55,
+      "without_10_m": 19.57,
+      "diff_m": -0.02
+     },
+     {
+      "node": "J-187",
+      "with_10_m": 19.36,
+      "without_10_m": 19.38,
+      "diff_m": -0.02
+     }
+    ]
+   },
+   "pressure_diff_eps_m": {
+    "definition": "per junction, the largest |with_10 - without_10| over the 24 hourly EPS values (signed)",
+    "n": 282,
+    "min": -0.1,
+    "mean": -0.045,
+    "max": 0.0,
+    "top10": [
+     {
+      "node": "J-264",
+      "diff_m": -0.1,
+      "hour": 7
+     },
+     {
+      "node": "J-252",
+      "diff_m": -0.1,
+      "hour": 7
+     },
+     {
+      "node": "J-263",
+      "diff_m": -0.1,
+      "hour": 7
+     },
+     {
+      "node": "J-262",
+      "diff_m": -0.1,
+      "hour": 7
+     },
+     {
+      "node": "J-260",
+      "diff_m": -0.1,
+      "hour": 8
+     },
+     {
+      "node": "J-268",
+      "diff_m": -0.1,
+      "hour": 7
+     },
+     {
+      "node": "J-266",
+      "diff_m": -0.1,
+      "hour": 7
+     },
+     {
+      "node": "J-269",
+      "diff_m": -0.1,
+      "hour": 7
+     },
+     {
+      "node": "J-267",
+      "diff_m": -0.1,
+      "hour": 7
+     },
+     {
+      "node": "J-265",
+      "diff_m": -0.1,
+      "hour": 7
+     }
+    ]
+   }
+  },
+  "farrukhabad": {
+   "with_10_inp": "FARRUKHABAD.inp",
+   "without_10_inp": "FARRUKHABAD-2.inp",
+   "element_counts": {
+    "junctions": {
+     "with_10": 418,
+     "without_10": 418
+    },
+    "reservoirs": {
+     "with_10": 3,
+     "without_10": 3
+    },
+    "tanks": {
+     "with_10": 1,
+     "without_10": 1
+    },
+    "pipes": {
+     "with_10": 475,
+     "without_10": 475
+    },
+    "pumps": {
+     "with_10": 3,
+     "without_10": 3
+    },
+    "valves": {
+     "with_10": 8,
+     "without_10": 8
+    }
+   },
+   "total_length_m": {
+    "with_10": 20442.2,
+    "without_10": 18653.4
+   },
+   "pipes_length_changed": 475,
+   "pipes_diameter_changed": 0,
+   "top20_length_change": [
+    {
+     "pipe": "P-33",
+     "without_10_m": 182.13,
+     "with_10_m": 200.34,
+     "delta_m": 18.21,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-225",
+     "without_10_m": 166.99,
+     "with_10_m": 183.69,
+     "delta_m": 16.7,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-188",
+     "without_10_m": 159.42,
+     "with_10_m": 175.36,
+     "delta_m": 15.94,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-125",
+     "without_10_m": 157.83,
+     "with_10_m": 173.61,
+     "delta_m": 15.78,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-401",
+     "without_10_m": 156.1,
+     "with_10_m": 171.71,
+     "delta_m": 15.61,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-64",
+     "without_10_m": 155.96,
+     "with_10_m": 171.56,
+     "delta_m": 15.59,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-135(1)",
+     "without_10_m": 150.71,
+     "with_10_m": 165.78,
+     "delta_m": 15.07,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-138",
+     "without_10_m": 149.96,
+     "with_10_m": 164.96,
+     "delta_m": 14.99,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-14",
+     "without_10_m": 149.7,
+     "with_10_m": 164.67,
+     "delta_m": 14.97,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-23",
+     "without_10_m": 146.0,
+     "with_10_m": 160.6,
+     "delta_m": 14.6,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-71",
+     "without_10_m": 139.59,
+     "with_10_m": 153.55,
+     "delta_m": 13.96,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-180",
+     "without_10_m": 137.5,
+     "with_10_m": 151.25,
+     "delta_m": 13.75,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-131",
+     "without_10_m": 135.35,
+     "with_10_m": 148.88,
+     "delta_m": 13.54,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-133",
+     "without_10_m": 133.38,
+     "with_10_m": 146.72,
+     "delta_m": 13.34,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-4",
+     "without_10_m": 127.65,
+     "with_10_m": 140.41,
+     "delta_m": 12.77,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-170",
+     "without_10_m": 118.36,
+     "with_10_m": 130.2,
+     "delta_m": 11.83,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-20",
+     "without_10_m": 117.64,
+     "with_10_m": 129.4,
+     "delta_m": 11.76,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-190",
+     "without_10_m": 110.48,
+     "with_10_m": 121.53,
+     "delta_m": 11.05,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-144",
+     "without_10_m": 102.68,
+     "with_10_m": 112.95,
+     "delta_m": 10.27,
+     "ratio": 1.1
+    },
+    {
+     "pipe": "P-263",
+     "without_10_m": 99.54,
+     "with_10_m": 109.49,
+     "delta_m": 9.96,
+     "ratio": 1.1001
+    }
+   ],
+   "pressure_diff_base_m": {
+    "definition": "with_10 minus without_10, steady state at average demand, all junctions",
+    "n": 396,
+    "min": -0.03,
+    "mean": -0.013,
+    "max": 0.0,
+    "mean_abs": 0.013,
+    "top10": [
+     {
+      "node": "J-349",
+      "with_10_m": 19.7,
+      "without_10_m": 19.73,
+      "diff_m": -0.03
+     },
+     {
+      "node": "J-350",
+      "with_10_m": 20.5,
+      "without_10_m": 20.53,
+      "diff_m": -0.03
+     },
+     {
+      "node": "J-330",
+      "with_10_m": 19.93,
+      "without_10_m": 19.96,
+      "diff_m": -0.03
+     },
+     {
+      "node": "J-297",
+      "with_10_m": 20.54,
+      "without_10_m": 20.57,
+      "diff_m": -0.03
+     },
+     {
+      "node": "J-327",
+      "with_10_m": 18.49,
+      "without_10_m": 18.52,
+      "diff_m": -0.03
+     },
+     {
+      "node": "J-340",
+      "with_10_m": 20.49,
+      "without_10_m": 20.52,
+      "diff_m": -0.03
+     },
+     {
+      "node": "J-352",
+      "with_10_m": 20.47,
+      "without_10_m": 20.5,
+      "diff_m": -0.03
+     },
+     {
+      "node": "J-307",
+      "with_10_m": 20.59,
+      "without_10_m": 20.62,
+      "diff_m": -0.03
+     },
+     {
+      "node": "J-319",
+      "with_10_m": 20.31,
+      "without_10_m": 20.34,
+      "diff_m": -0.03
+     },
+     {
+      "node": "J-351",
+      "with_10_m": 19.66,
+      "without_10_m": 19.69,
+      "diff_m": -0.03
+     }
+    ]
+   },
+   "pressure_diff_eps_m": {
+    "definition": "per junction, the largest |with_10 - without_10| over the 24 hourly EPS values (signed)",
+    "n": 396,
+    "min": -0.13,
+    "mean": -0.061,
+    "max": 0.0,
+    "top10": [
+     {
+      "node": "J-358",
+      "diff_m": -0.13,
+      "hour": 7
+     },
+     {
+      "node": "J-349",
+      "diff_m": -0.12,
+      "hour": 8
+     },
+     {
+      "node": "J-347",
+      "diff_m": -0.12,
+      "hour": 7
+     },
+     {
+      "node": "J-326",
+      "diff_m": -0.12,
+      "hour": 7
+     },
+     {
+      "node": "J-346",
+      "diff_m": -0.12,
+      "hour": 7
+     },
+     {
+      "node": "J-348",
+      "diff_m": -0.12,
+      "hour": 8
+     },
+     {
+      "node": "J-315",
+      "diff_m": -0.12,
+      "hour": 7
+     },
+     {
+      "node": "J-342",
+      "diff_m": -0.12,
+      "hour": 8
+     },
+     {
+      "node": "J-330",
+      "diff_m": -0.12,
+      "hour": 7
+     },
+     {
+      "node": "J-329",
+      "diff_m": -0.12,
+      "hour": 7
+     }
+    ]
+   }
+  },
+  "etawah": {
+   "with_10_inp": "Etawah_ULB_with10%.inp",
+   "without_10_inp": "Etawah_ULB_without10%.inp",
+   "element_counts": {
+    "junctions": {
+     "with_10": 282,
+     "without_10": 282
+    },
+    "reservoirs": {
+     "with_10": 3,
+     "without_10": 3
+    },
+    "tanks": {
+     "with_10": 1,
+     "without_10": 1
+    },
+    "pipes": {
+     "with_10": 336,
+     "without_10": 336
+    },
+    "pumps": {
+     "with_10": 4,
+     "without_10": 4
+    },
+    "valves": {
+     "with_10": 7,
+     "without_10": 7
+    }
+   },
+   "total_length_m": {
+    "with_10": 18850.7,
+    "without_10": 17134.8
+   },
+   "pipes_length_changed": 336,
+   "pipes_diameter_changed": 0,
+   "top20_length_change": [
+    {
+     "pipe": "P-8(2)",
+     "without_10_m": 364.35,
+     "with_10_m": 400.4,
+     "delta_m": 36.05,
+     "ratio": 1.0989
+    },
+    {
+     "pipe": "P-188",
+     "without_10_m": 261.54,
+     "with_10_m": 288.2,
+     "delta_m": 26.66,
+     "ratio": 1.1019
+    },
+    {
+     "pipe": "P-35",
+     "without_10_m": 241.08,
+     "with_10_m": 265.1,
+     "delta_m": 24.02,
+     "ratio": 1.0997
+    },
+    {
+     "pipe": "P-4",
+     "without_10_m": 219.07,
+     "with_10_m": 240.9,
+     "delta_m": 21.83,
+     "ratio": 1.0997
+    },
+    {
+     "pipe": "P-250",
+     "without_10_m": 182.79,
+     "with_10_m": 201.3,
+     "delta_m": 18.51,
+     "ratio": 1.1013
+    },
+    {
+     "pipe": "P-237",
+     "without_10_m": 180.67,
+     "with_10_m": 199.1,
+     "delta_m": 18.43,
+     "ratio": 1.102
+    },
+    {
+     "pipe": "P-180",
+     "without_10_m": 177.86,
+     "with_10_m": 195.8,
+     "delta_m": 17.94,
+     "ratio": 1.1009
+    },
+    {
+     "pipe": "P-255",
+     "without_10_m": 173.53,
+     "with_10_m": 191.4,
+     "delta_m": 17.87,
+     "ratio": 1.103
+    },
+    {
+     "pipe": "P-252",
+     "without_10_m": 175.07,
+     "with_10_m": 192.5,
+     "delta_m": 17.43,
+     "ratio": 1.0995
+    },
+    {
+     "pipe": "P-10(2)",
+     "without_10_m": 170.97,
+     "with_10_m": 188.1,
+     "delta_m": 17.13,
+     "ratio": 1.1002
+    },
+    {
+     "pipe": "P-3(2)",
+     "without_10_m": 166.76,
+     "with_10_m": 183.7,
+     "delta_m": 16.94,
+     "ratio": 1.1016
+    },
+    {
+     "pipe": "P-240",
+     "without_10_m": 152.72,
+     "with_10_m": 168.3,
+     "delta_m": 15.58,
+     "ratio": 1.102
+    },
+    {
+     "pipe": "P-276",
+     "without_10_m": 153.95,
+     "with_10_m": 169.4,
+     "delta_m": 15.45,
+     "ratio": 1.1003
+    },
+    {
+     "pipe": "P-24",
+     "without_10_m": 146.68,
+     "with_10_m": 161.7,
+     "delta_m": 15.02,
+     "ratio": 1.1024
+    },
+    {
+     "pipe": "P-185",
+     "without_10_m": 148.23,
+     "with_10_m": 162.8,
+     "delta_m": 14.57,
+     "ratio": 1.0983
+    },
+    {
+     "pipe": "P-227",
+     "without_10_m": 146.24,
+     "with_10_m": 160.6,
+     "delta_m": 14.36,
+     "ratio": 1.0982
+    },
+    {
+     "pipe": "P-176",
+     "without_10_m": 139.08,
+     "with_10_m": 152.9,
+     "delta_m": 13.82,
+     "ratio": 1.0994
+    },
+    {
+     "pipe": "P-181",
+     "without_10_m": 135.86,
+     "with_10_m": 149.6,
+     "delta_m": 13.74,
+     "ratio": 1.1011
+    },
+    {
+     "pipe": "P-208",
+     "without_10_m": 138.09,
+     "with_10_m": 151.8,
+     "delta_m": 13.71,
+     "ratio": 1.0992
+    },
+    {
+     "pipe": "P-97",
+     "without_10_m": 127.71,
+     "with_10_m": 140.8,
+     "delta_m": 13.09,
+     "ratio": 1.1025
+    }
+   ],
+   "pressure_diff_base_m": {
+    "definition": "with_10 minus without_10, steady state at average demand, all junctions",
+    "n": 260,
+    "min": -0.08,
+    "mean": -0.035,
+    "max": 0.08,
+    "mean_abs": 0.037,
+    "top10": [
+     {
+      "node": "RJ-31",
+      "with_10_m": 19.94,
+      "without_10_m": 19.86,
+      "diff_m": 0.08
+     },
+     {
+      "node": "J-78",
+      "with_10_m": 30.75,
+      "without_10_m": 30.83,
+      "diff_m": -0.08
+     },
+     {
+      "node": "J-107",
+      "with_10_m": 31.52,
+      "without_10_m": 31.59,
+      "diff_m": -0.07
+     },
+     {
+      "node": "J-190",
+      "with_10_m": 31.14,
+      "without_10_m": 31.21,
+      "diff_m": -0.07
+     },
+     {
+      "node": "J-16",
+      "with_10_m": 27.66,
+      "without_10_m": 27.73,
+      "diff_m": -0.07
+     },
+     {
+      "node": "J-35",
+      "with_10_m": 32.42,
+      "without_10_m": 32.49,
+      "diff_m": -0.07
+     },
+     {
+      "node": "J-36",
+      "with_10_m": 32.35,
+      "without_10_m": 32.42,
+      "diff_m": -0.07
+     },
+     {
+      "node": "J-41",
+      "with_10_m": 32.21,
+      "without_10_m": 32.28,
+      "diff_m": -0.07
+     },
+     {
+      "node": "J-57",
+      "with_10_m": 32.19,
+      "without_10_m": 32.26,
+      "diff_m": -0.07
+     },
+     {
+      "node": "J-72",
+      "with_10_m": 31.12,
+      "without_10_m": 31.19,
+      "diff_m": -0.07
+     }
+    ]
+   },
+   "pressure_diff_eps_m": {
+    "definition": "per junction, the largest |with_10 - without_10| over the 24 hourly EPS values (signed)",
+    "n": 260,
+    "min": -0.41,
+    "mean": -0.201,
+    "max": 0.09,
+    "top10": [
+     {
+      "node": "J-78",
+      "diff_m": -0.41,
+      "hour": 7
+     },
+     {
+      "node": "J-106",
+      "diff_m": -0.4,
+      "hour": 8
+     },
+     {
+      "node": "J-167",
+      "diff_m": -0.4,
+      "hour": 7
+     },
+     {
+      "node": "J-190",
+      "diff_m": -0.39,
+      "hour": 7
+     },
+     {
+      "node": "J-105",
+      "diff_m": -0.39,
+      "hour": 7
+     },
+     {
+      "node": "J-112",
+      "diff_m": -0.39,
+      "hour": 7
+     },
+     {
+      "node": "J-202",
+      "diff_m": -0.39,
+      "hour": 7
+     },
+     {
+      "node": "J-203",
+      "diff_m": -0.39,
+      "hour": 7
+     },
+     {
+      "node": "J-204",
+      "diff_m": -0.39,
+      "hour": 7
+     },
+     {
+      "node": "J-206",
+      "diff_m": -0.39,
+      "hour": 7
+     }
+    ]
+   }
+  }
+ }
+}

@@ -1,4 +1,4 @@
-// Non-console channels: sign-in pages, operator app, consumer app, citizen portal, printed sheets.
+// Non-console channels: sign-in pages and printed sheets (the operator and consumer apps and the citizen portal were removed, D-60).
 import { useLocation, Link } from 'react-router-dom'
 import { SCREENS, screenFor } from '../spec/registry'
 import { SpecScreen } from '../spec/SpecScreen'
@@ -9,8 +9,6 @@ import { REACT_SCREENS } from '../modules/registry'
 export function SoloRoute({ channel }: { channel: string }) {
   const loc = useLocation()
   let s = screenFor(loc.pathname, loc.search)
-  if (!s && (loc.pathname === '/m/operator' || loc.pathname === '/m/operator/')) s = SCREENS.find(x => x.id === 'APP-OP-01')
-  if (!s && (loc.pathname === '/m/consumer' || loc.pathname === '/m/consumer/')) s = SCREENS.find(x => x.id === 'APP-CN-01')
   if (!s) return <div className="v12"><div className="app solo"><NotFound /></div></div>
   const R = REACT_SCREENS[s.id]
   const siblings = SCREENS.filter(x => x.channel === s!.channel)

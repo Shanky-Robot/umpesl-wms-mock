@@ -4,7 +4,12 @@ import type { Screen } from '../spec/registry'
 import { Approvals } from './uam/Approvals'
 import { Users } from './uam/Users'
 import { Audit } from './uam/Audit'
+import Iwa from './v13/Iwa'
+import AuditTrail from './v13/AuditTrail'
+import { Diagrams, SitePids } from './v13/dwg/Diagrams'
+import { DwgImport } from './v13/dwg/DwgImport'
 import { Consumers } from './uam/Consumers'
+import { NetworkOverview } from './uam/NetworkOverview'
 import { Roles } from './uam/Roles'
 import { Profile } from './uam/Profile'
 import { Projects, Onboarding } from './tenancy/Onboarding'
@@ -20,22 +25,25 @@ import { ComplaintList, ComplaintDetail, NewComplaint, ServiceRequests, OutageNo
 import { AssetRegistry, AssetDetail } from './acw/Assets'
 import { WorkOrders, WorkOrderDetail, WorkOrderTypes, PmCalendar, Spares, Predictive } from './acw/Work'
 import { UlbDashboard, WaterQuality, ExecutiveDashboard, BillingDashboard, SystemHealth } from './dap/Dashboards'
-import { ReportLibrary, ReportRuns, ExportCentre, OpenApi, ReportBuilder, PortalContent } from './dap/Reports'
-import { EnergyDashboard, PumpEnergy, EnergyLoss } from './ena/Energy'
+import { ReportLibrary, ReportRuns, ExportCentre, OpenApi, ReportBuilder } from './dap/Reports'
+import { EnergyDashboard, PumpEnergy, EnergyLoss, EquipmentComparison } from './ena/Energy'
 import { ConfigHome, Thresholds, UiText, Templates, Lookups, FeatureToggles, Rules, ConfigHistory } from './cfg/Settings'
-import { OperatorApp } from '../mobile/Operator'
-import { ConsumerApp } from '../mobile/Consumer'
-import { PortalPage } from '../portal/Portal'
 import { PrintSheet } from '../print/Print'
 import { lazy } from 'react'
-import { TrendsWorkspace, Datasheets, Parameters } from './inst/Pages'
-import { EquipmentPerformance } from './inst/Equipment'
+import { DtwOverview, NetworkState, PressureProfile, ModelHealth, SupplyDemand, TankOutlook, Anomalies, MaintenanceOutlook, PumpPoints, TwinWaterQuality, Scenarios, TwinSettings, Forecasts, Playback } from './dtw/Dtw'
+import { Datasheets } from './graphs/Datasheets'
+import { TrendsWorkspace } from './graphs/InstrumentGraphs'
+import { GisModelUploads, IntakeGates, LayerSettings, GisExport, LeakHeatmap, SupplyDemandBalance, AnomalyReview, RecycleBin, SupportAccess, AccessReview } from './v12/Interactive'
+import { PumpSchedule } from './v12/PumpSchedule'
+import { HydHome, SimRuns, ModelElements, Validation, VersionCompare, RunSetup, Recommendations, Calibration, HydSettings } from './hyd/Hyd'
+import { AcceptInvite, TwoFactorSetup } from '../auth/SignUp'
 // MapLibre + network data load on first visit to a GIS screen (keeps the first load small).
 const GisMap = lazy(() => import('./ghm/GisMap').then(m => ({ default: m.GisMap })))
 export const REACT_SCREENS: Record<string, ComponentType<{ screen: Screen }>> = {
   'WEB-M1-17': Approvals,
   'WEB-M1-08': Users, 'WEB-M1-09': Users, 'WEB-M1-10': Users,
-  'WEB-M1-20': Audit,
+  'WEB-M1-02': AcceptInvite, 'WEB-M1-24': TwoFactorSetup, // v1.5: rebuilt from Figma (were v1.2 static screens)
+  'WEB-M1-20': AuditTrail,
   'WEB-M1-35': Consumers,
   'WEB-M1-12': Roles,
   'WEB-M1-11': Profile,
@@ -48,6 +56,14 @@ export const REACT_SCREENS: Record<string, ComponentType<{ screen: Screen }>> = 
   'WEB-M3-12': Tariffs, 'WEB-M3-13': BillRun, 'WEB-M3-14': Bills, 'WEB-M3-16': Bills,
   // GIS and model (step 5)
   'WEB-M4-01': GisMap, 'WEB-M4-04': GisMap, 'WEB-M4-09': GisMap, 'WEB-M4-10': GisMap, 'WEB-M4-12': GisMap, 'WEB-M4-16': GisMap,
+  // UI review decision 13-12-2026 (Q6, D-45): Network overview re-seeded from the mock organisation (was the M2 engine page)
+  'M2-034': NetworkOverview,
+  // BA prompt v1.2 §9: Hydraulic model (HYD)
+  'WEB-M4-21': HydHome, 'WEB-M4-22': SimRuns, 'WEB-M4-23': ModelElements, 'WEB-M4-07': Validation, 'WEB-M4-08': VersionCompare, 'WEB-M4-11': RunSetup, 'WEB-M4-13': Recommendations, 'WEB-M4-14': Calibration, 'ADD-06': HydSettings, 'ADD-05': Datasheets, 'M2-100': TrendsWorkspace,
+  // BA prompt v1.2 Batch E: static screens made interactive
+  'WEB-M4-05': GisModelUploads, 'WEB-M4-06': IntakeGates, 'WEB-M4-02': LayerSettings, 'WEB-M4-17': GisExport, 'WEB-M5-13': LeakHeatmap, 'WEB-M5-07': SupplyDemandBalance, 'WEB-M5-10': AnomalyReview, 'WEB-M1-36': RecycleBin, 'WEB-M1-21': SupportAccess, 'WEB-M1-19': AccessReview, 'ADD-07': PumpSchedule, 'ADD-09': Iwa, 'ADD-11': SitePids, 'M2-065': Diagrams, ...Object.fromEntries(['M2-070', 'M2-071', 'M2-072', 'M2-073', 'M2-074', 'M2-075'].map(id => [id, DwgImport])),
+  // BA prompt v1.2 §10: Digital Twin and Forecasting (DTW)
+  'WEB-DTW-01': DtwOverview, 'WEB-DTW-02': NetworkState, 'WEB-DTW-03': PressureProfile, 'WEB-DTW-05': ModelHealth, 'WEB-DTW-07': SupplyDemand, 'WEB-DTW-08': TankOutlook, 'WEB-DTW-09': Anomalies, 'WEB-DTW-10': MaintenanceOutlook, 'WEB-DTW-11': PumpPoints, 'WEB-DTW-12': TwinWaterQuality, 'WEB-DTW-13': Scenarios, 'WEB-DTW-14': TwinSettings, 'WEB-M5-14': Forecasts, 'WEB-M5-15': Playback,
   // Water balance and alarms (step 6)
   'WEB-M5-01': NrwOverview, 'WEB-M5-02': DmaBalance, 'WEB-M5-03': SubDmaBalance, 'WEB-M5-04': Mnf, 'WEB-M5-05': LossEvents, 'WEB-M5-06': LossEventDetail, 'WEB-M5-08': TankTimeToEmpty,
   'WEB-M6-01': AlarmConsole, 'WEB-M6-02': AlarmDetail, 'WEB-M6-03': RuleList, 'WEB-M6-04': RuleEditor, 'WEB-M6-05': EscalationMatrix, 'WEB-M6-06': CalibrationDue, 'WEB-M6-07': DeliveryLog,
@@ -55,21 +71,13 @@ export const REACT_SCREENS: Record<string, ComponentType<{ screen: Screen }>> = 
   'WEB-M7-01': AssetRegistry, 'WEB-M7-02': AssetDetail, 'WEB-M7-03': ComplaintList, 'WEB-M7-04': ComplaintDetail, 'WEB-M7-05': NewComplaint, 'WEB-M7-06': ServiceRequests, 'WEB-M7-07': OutageNotices, 'WEB-M7-08': SlaSettings, 'WEB-M7-09': FaultIntake,
   'WEB-M7-10': WorkOrders, 'WEB-M7-11': WorkOrderDetail, 'WEB-M7-12': WorkOrderTypes, 'WEB-M7-13': PmCalendar, 'WEB-M7-14': Spares, 'WEB-M7-15': Predictive,
   // Dashboards, reports, exports, energy (step 7b)
-  'WEB-M8-01': UlbDashboard, 'WEB-M8-03': ReportLibrary, 'WEB-M8-04': ReportRuns, 'WEB-M8-05': ExportCentre, 'WEB-M8-06': WaterQuality, 'WEB-M8-07': PortalContent, 'WEB-M8-08': OpenApi,
+  'WEB-M8-01': UlbDashboard, 'WEB-M8-03': ReportLibrary, 'WEB-M8-04': ReportRuns, 'WEB-M8-05': ExportCentre, 'WEB-M8-06': WaterQuality, 'WEB-M8-08': OpenApi,
   'WEB-M8-09': ExecutiveDashboard, 'WEB-M8-10': SystemHealth, 'WEB-M8-11': ReportBuilder, 'WEB-M8-12': BillingDashboard,
-  'WEB-EN-02': EnergyDashboard, 'WEB-EN-03': PumpEnergy, 'WEB-EN-04': EnergyLoss, 'WEB-EN-05': EquipmentPerformance,
-  // BA prompt v1.1: instrument-wise trends, datasheets, parameters
-  'M2-100': TrendsWorkspace, 'ADD-05': Datasheets, 'ADD-06': Parameters,
+  'WEB-EN-02': EnergyDashboard, 'WEB-EN-03': PumpEnergy, 'WEB-EN-04': EnergyLoss, 'WEB-EN-05': EquipmentComparison,
   // Configuration (step 7c)
   'WEB-CA-01': ConfigHome, 'WEB-CA-02': UiText, 'WEB-CA-03': Templates, 'WEB-CA-04': Lookups, 'WEB-CA-05': FeatureToggles, 'WEB-CA-06': Rules, 'WEB-CA-07': Thresholds, 'WEB-CA-08': ConfigHistory,
   // M2 P&ID builder states on @xyflow/react (M2-084 Plant pages stays on the ported M2 engine)
   ...Object.fromEntries(['M2-076', 'M2-077', 'M2-078', 'M2-079', 'M2-080', 'M2-081', 'M2-082', 'M2-083', 'M2-085'].map(id => [id, PidBuilder])),
-  // Operator app (step 8)
-  'APP-OP-01': OperatorApp, 'APP-OP-02': OperatorApp, 'APP-OP-03': OperatorApp, 'APP-OP-04': OperatorApp, 'APP-OP-05': OperatorApp, 'APP-OP-06': OperatorApp, 'APP-OP-07': OperatorApp, 'APP-OP-08': OperatorApp, 'APP-OP-09': OperatorApp, 'APP-OP-10': OperatorApp, 'APP-OP-11': OperatorApp, 'APP-OP-12': OperatorApp, 'APP-OP-13': OperatorApp, 'APP-OP-14': OperatorApp, 'APP-OP-15': OperatorApp, 'APP-OP-16': OperatorApp, 'APP-OP-17': OperatorApp, 'APP-OP-18': OperatorApp, 'APP-OP-19': OperatorApp, 'APP-OP-20': OperatorApp,
-  // Consumer app (step 8)
-  'APP-CN-01': ConsumerApp, 'APP-CN-02': ConsumerApp, 'APP-CN-03': ConsumerApp, 'APP-CN-04': ConsumerApp, 'APP-CN-05': ConsumerApp, 'APP-CN-06': ConsumerApp, 'APP-CN-07': ConsumerApp, 'APP-CN-08': ConsumerApp, 'APP-CN-09': ConsumerApp, 'APP-CN-10': ConsumerApp, 'APP-CN-11': ConsumerApp, 'APP-CN-12': ConsumerApp, 'APP-CN-13': ConsumerApp, 'APP-CN-14': ConsumerApp, 'APP-CN-15': ConsumerApp, 'APP-CN-16': ConsumerApp, 'APP-CN-17': ConsumerApp, 'APP-CN-18': ConsumerApp,
-  // Citizen portal (step 8, Expansion)
-  'PTL-01': PortalPage, 'PTL-02': PortalPage, 'PTL-03': PortalPage, 'PTL-04': PortalPage, 'PTL-05': PortalPage, 'PTL-06': PortalPage, 'PTL-07': PortalPage, 'PTL-08': PortalPage, 'PTL-09': PortalPage, 'PTL-10': PortalPage, 'PTL-11': PortalPage,
   // Printed sheets (step 8)
   'WEB-M3-15': PrintSheet, 'WEB-M8-13': PrintSheet, 'WEB-M8-14': PrintSheet, 'WEB-M8-15': PrintSheet, 'WEB-M8-16': PrintSheet, 'WEB-M8-17': PrintSheet, 'WEB-M8-18': PrintSheet, 'WEB-M8-19': PrintSheet,
 }

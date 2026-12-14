@@ -3,60 +3,184 @@
   "key": "jhansi",
   "ulb_id": "ulb_jhs",
   "name": "Jhansi",
-  "nodes": 562,
-  "pipes": 663,
+  "nodes": 591,
+  "pipes": 689,
   "consumers": 2957,
   "model": true,
-  "model_note": "Solved (base demand and peak × 2.5)",
-  "p_min": 1,
-  "p_max": 44.58
+  "model_note": "Solved: 24 h EPS with the delivered patterns; base = average demand, peak = demand x 2.5",
+  "p_min": 2.3,
+  "p_max": 47.28,
+  "inp": "Jhansi_SourceToEnd.inp",
+  "source": "WMS folder 9, approved with 10 % length",
+  "variants": [
+   {
+    "key": "jhansi",
+    "label": "Delivered model",
+    "inp": "Jhansi_SourceToEnd.inp",
+    "model_file": "jhansi.model.json",
+    "ok": true,
+    "note": "Solved",
+    "pipes": 689,
+    "total_length_m": 64728.8,
+    "p_min": 2.3,
+    "p_max": 47.28,
+    "approved": true
+   }
+  ]
  },
  {
   "key": "bareilly",
   "ulb_id": "ulb_brl",
   "name": "Bareilly",
-  "nodes": 370,
-  "pipes": 459,
+  "nodes": 395,
+  "pipes": 476,
   "consumers": 2981,
-  "model": false,
-  "model_note": "Hydraulically unbalanced: parts of the delivered network have no path to a source. No results shown.",
-  "p_min": null,
-  "p_max": null
+  "model": true,
+  "model_note": "Solved: 24 h EPS with the delivered patterns; base = average demand, peak = demand x 2.5. EPANET warning: Valves cannot deliver enough flow.",
+  "p_min": 22.26,
+  "p_max": 29,
+  "inp": "BAREILLY.inp",
+  "source": "WMS folder 9, approved with 10 % length",
+  "variants": [
+   {
+    "key": "bareilly",
+    "label": "Delivered model",
+    "inp": "BAREILLY.inp",
+    "model_file": "bareilly.model.json",
+    "ok": true,
+    "note": "Solved",
+    "pipes": 476,
+    "total_length_m": 18884.5,
+    "p_min": 22.26,
+    "p_max": 29,
+    "approved": true
+   }
+  ]
  },
  {
   "key": "lakhimpur",
   "ulb_id": "ulb_lkp",
   "name": "Lakhimpur",
-  "nodes": 290,
-  "pipes": 340,
+  "nodes": 311,
+  "pipes": 357,
   "consumers": 2371,
-  "model": false,
-  "model_note": "Hydraulically unbalanced: parts of the delivered network have no path to a source. No results shown.",
-  "p_min": null,
-  "p_max": null
+  "model": true,
+  "model_note": "Solved: 24 h EPS with the delivered patterns; base = average demand, peak = demand x 2.5. EPANET warning: Valves cannot deliver enough flow.",
+  "p_min": 16.81,
+  "p_max": 42.55,
+  "inp": "LAKHIMPUR.inp",
+  "source": "WMS folder 9, approved with 10 % length",
+  "variants": [
+   {
+    "key": "lakhimpur",
+    "label": "Approved with 10 % length",
+    "inp": "LAKHIMPUR.inp",
+    "model_file": "lakhimpur.model.json",
+    "ok": true,
+    "note": "Solved",
+    "pipes": 357,
+    "total_length_m": 21611.1,
+    "p_min": 16.81,
+    "p_max": 42.55,
+    "approved": true
+   },
+   {
+    "key": "lakhimpur.without10",
+    "label": "Without 10 % length",
+    "inp": "LAKHIMPUR-2.inp",
+    "model_file": "lakhimpur.without10.model.json",
+    "ok": true,
+    "note": "Solved",
+    "pipes": 357,
+    "total_length_m": 19711.3,
+    "p_min": 16.83,
+    "p_max": 42.55,
+    "approved": false
+   }
+  ]
  },
  {
   "key": "farrukhabad",
   "ulb_id": "ulb_fkb",
   "name": "Farrukhabad",
-  "nodes": 399,
-  "pipes": 458,
+  "nodes": 422,
+  "pipes": 475,
   "consumers": 2033,
-  "model": false,
-  "model_note": "Hydraulically unbalanced: parts of the delivered network have no path to a source. No results shown.",
-  "p_min": null,
-  "p_max": null
+  "model": true,
+  "model_note": "Solved: 24 h EPS with the delivered patterns; base = average demand, peak = demand x 2.5. EPANET warning: Valves cannot deliver enough flow.",
+  "p_min": 17.3,
+  "p_max": 33.8,
+  "inp": "FARRUKHABAD.inp",
+  "source": "WMS folder 9, approved with 10 % length",
+  "variants": [
+   {
+    "key": "farrukhabad",
+    "label": "Approved with 10 % length",
+    "inp": "FARRUKHABAD.inp",
+    "model_file": "farrukhabad.model.json",
+    "ok": true,
+    "note": "Solved",
+    "pipes": 475,
+    "total_length_m": 20442.2,
+    "p_min": 17.3,
+    "p_max": 33.8,
+    "approved": true
+   },
+   {
+    "key": "farrukhabad.without10",
+    "label": "Without 10 % length",
+    "inp": "FARRUKHABAD-2.inp",
+    "model_file": "farrukhabad.without10.model.json",
+    "ok": true,
+    "note": "Solved",
+    "pipes": 475,
+    "total_length_m": 18653.4,
+    "p_min": 17.32,
+    "p_max": 33.8,
+    "approved": false
+   }
+  ]
  },
  {
   "key": "etawah",
   "ulb_id": "ulb_etw",
   "name": "Etawah",
-  "nodes": 254,
-  "pipes": 310,
+  "nodes": 286,
+  "pipes": 336,
   "consumers": 1159,
-  "model": false,
-  "model_note": "Did not solve: Error 110: cannot solve network hydraulic equations",
-  "p_min": null,
-  "p_max": null
+  "model": true,
+  "model_note": "Solved: 24 h EPS with the delivered patterns; base = average demand, peak = demand x 2.5",
+  "p_min": 18.67,
+  "p_max": 33,
+  "inp": "Etawah_ULB_with10%.inp",
+  "source": "WMS folder 9, approved with 10 % length",
+  "variants": [
+   {
+    "key": "etawah",
+    "label": "Approved with 10 % length",
+    "inp": "Etawah_ULB_with10%.inp",
+    "model_file": "etawah.model.json",
+    "ok": true,
+    "note": "Solved",
+    "pipes": 336,
+    "total_length_m": 18850.7,
+    "p_min": 18.67,
+    "p_max": 33,
+    "approved": true
+   },
+   {
+    "key": "etawah.without10",
+    "label": "Without 10 % length",
+    "inp": "Etawah_ULB_without10%.inp",
+    "model_file": "etawah.without10.model.json",
+    "ok": true,
+    "note": "Solved",
+    "pipes": 336,
+    "total_length_m": 17134.8,
+    "p_min": 18.67,
+    "p_max": 33.02,
+    "approved": false
+   }
+  ]
  }
 ]

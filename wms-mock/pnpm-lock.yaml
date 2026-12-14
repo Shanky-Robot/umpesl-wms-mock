@@ -11,12 +11,18 @@ importers:
       '@faker-js/faker':
         specifier: ^10.6.0
         version: 10.6.0
+      '@fontsource/plus-jakarta-sans':
+        specifier: 5.3.1
+        version: 5.3.1
       '@medusajs/icons':
         specifier: 2.22.7
         version: 2.22.7(react@18.3.1)
       '@medusajs/ui':
         specifier: 4.2.14
         version: 4.2.14(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3)
+      '@mlightcad/libredwg-web':
+        specifier: 0.9.11
+        version: 0.9.11
       '@turf/turf':
         specifier: ^7.5.1
         version: 7.5.1
@@ -35,6 +41,9 @@ importers:
       echarts:
         specifier: ^6.1.0
         version: 6.1.0
+      epanet-js:
+        specifier: 0.9.0
+        version: 0.9.0
       i18next:
         specifier: ^27.2.12
         version: 27.2.12(typescript@5.9.3)
@@ -63,6 +72,9 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@material-symbols/svg-400':
+        specifier: 0.51.0
+        version: 0.51.0
       '@medusajs/ui-preset':
         specifier: 2.22.7
         version: 2.22.7(tailwindcss@3.4.19)
@@ -81,9 +93,6 @@ importers:
       autoprefixer:
         specifier: ^10.7.1
         version: 10.7.1(postcss@8.5.35)
-      epanet-js:
-        specifier: 0.9.0
-        version: 0.9.0
       postcss:
         specifier: ^8.5.35
         version: 8.5.35
@@ -386,6 +395,9 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
+  '@fontsource/plus-jakarta-sans@5.3.1':
+    resolution: {integrity: sha512-69CJHuzGRXTqjLASkPMomwWcv/DBC34jMnQulLyag+2hjfFtcCg8MwRcCgquIVRPx99AZq3rqvKBDOu8a/WCaQ==}
+
   '@inquirer/ansi@2.1.2':
     resolution: {integrity: sha512-gs91nc/KlpNAEWKdSrxZ+Sqwv/IxWMXvGkORdr0gmAz1eDre1o9Y7RCusRMS78TvUyNGiy+nPjQpIsMk2FDZfg==}
     engines: {node: '>=23.5.0 || ^22.13.0 || ^20.17.0'}
@@ -475,6 +487,9 @@ packages:
   '@maplibre/vt-pbf@4.3.4':
     resolution: {integrity: sha512-JhgKgXpkbU+lHyn4dTFeVY1gAsWsybHR7WlbGx1kOm/PuwUE4xMieooPpHBlug1cJjQksC+wLnktrXeFyPBESw==}
 
+  '@material-symbols/svg-400@0.51.0':
+    resolution: {integrity: sha512-PYDkdBO+hmIkI+2+AKXdQChuF7r+s6YvjfOJG9HaNE8K6e2t6lYb5xjTt+iu8LwJQsc0oOBwKj0n97wgge/Uxg==}
+
   '@medusajs/icons@2.22.7':
     resolution: {integrity: sha512-PNWwc+jWaB4gIvfxbnaE22LMfsgWeWjzVtYS2GoD/gLNFK7e7Ix4fcW6Vck3NIpbxtppsgqy1+geeXpQ2UoXgQ==}
     peerDependencies:
@@ -490,6 +505,10 @@ packages:
     peerDependencies:
       react: ^18.3.1
       react-dom: ^18.3.1
+
+  '@mlightcad/libredwg-web@0.9.11':
+    resolution: {integrity: sha512-Dc7RRotH3am4V0f+1yAbpZgZNEd9W6yVWy3dgLCJI+f7q60w2nNrqqczGYhSX5YQ+5SLMti8cg6HyKCFYRr9ag==}
+    engines: {node: '>=20'}
 
   '@msw/url@0.1.3':
     resolution: {integrity: sha512-IvN0kCVRFtr12gBS3Nk8PRqjWjE/80ydze2DNQ0Z74ZjnMDWibVoaYFqGv9vR2LoiUfcVgEVaBWLFyp15M5YJg==}
@@ -3035,6 +3054,8 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
+  '@fontsource/plus-jakarta-sans@5.3.1': {}
+
   '@inquirer/ansi@2.1.2': {}
 
   '@inquirer/confirm@6.4.2(@types/node@26.6.12)':
@@ -3131,6 +3152,8 @@ snapshots:
       '@types/geojson': 7946.0.16
       pbf: 5.2.1
 
+  '@material-symbols/svg-400@0.51.0': {}
+
   '@medusajs/icons@2.22.7(react@18.3.1)':
     dependencies:
       react: 18.3.1
@@ -3169,6 +3192,8 @@ snapshots:
       - '@types/react'
       - '@types/react-dom'
       - typescript
+
+  '@mlightcad/libredwg-web@0.9.11': {}
 
   '@msw/url@0.1.3': {}
 

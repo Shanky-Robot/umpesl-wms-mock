@@ -5,10 +5,10 @@ import { http, HttpResponse, delay } from 'msw'
 import { getDB, persist, audit, now } from '../../db'
 import { homeUlb } from '../util'
 import { sendError, currentUser, scopeIds, scopeMatch } from '../util'
-import { syncElecAlarms } from './inst'
 import { makerChecker, ON_APPROVE, ON_REJECT } from './governance'
 import type { StaffUser } from '../../seed/users'
 import { costRate } from '../../seed/cfg'
+import { remapText } from '../../master'
 import { ops, dmaWeeks, ulbWeek, subDmaBalance, mnf, TANKS, tankNow, tankLevel24h, PERIOD, COST_RATE, COMPLETENESS_MIN, APPARENT_RATE, escalation, stateOf, limitsText, KIND_LABEL, lostVolume, typeCategory, LOSS_TYPES, nameFor,
   type Rule, type Alarm, type LossEvent } from '../../seed/ops'
 
@@ -38,7 +38,8 @@ function alarmView(a: Alarm) {
   if (a.closed_at) events.push({ at: a.closed_at, what: 'Closed' + (a.close_note ? ` · “${a.close_note}”` : ''), who: a.closed_by } as any)
   a.events.forEach(e => events.push(e as any))
   events.sort((x, y) => Date.parse(x.at) - Date.parse(y.at))
-  return { ...a, state: st, priority_label: fmtPri(a.priority), escalation_level: esc.level, events }
+  // Tag IDs shown under their current ID from the master register (D-41); the received value is untouched (SEC-19).
+  return { ...a, tag: remapText(a.tag), rule: remapText(a.rule), state: st, priority_label: fmtPri(a.priority), escalation_level: esc.level, events }
 }
 
 ON_APPROVE.alarm_rule = a => { const r = ops().rules.find(x => x.id === a.entity_id); if (!r) return
@@ -171,7 +172,7 @@ export const opsHandlers = [
   // ------------------------------------------------------------------ alarms
   http.get('*/admin/wms/alarms', ({ request }) => {
     const u = auth(request); if (!u) return unauth(); if (u.role === 'CO') return sendError('FORBIDDEN', 'No access.')
-    syncElecAlarms(); const q = new URL(request.url).searchParams; const ulb = ulbFor(u, q)
+    const q = new URL(request.url).searchParams; const ulb = ulbFor(u, q)
     const all = ops().alarms.filter(a => a.ulb_id === ulb && seesNode(u, a.dma_id, ulb) && scopeMatch(q, { dma_id: a.dma_id, sub_dma_id: (a as any).sub_dma_id }, true)).map(alarmView)
     const todayStart = Date.parse('2026-12-08T18:30:00.000Z') + Math.floor((now() - Date.parse('2026-12-08T18:30:00.000Z')) / 86400e3) * 86400e3
     const acked = all.filter(a => a.ack_at && Date.parse(a.ack_at) >= todayStart); const mtta = acked.length ? Math.round(acked.reduce((s, a) => s + (Date.parse(a.ack_at!) - Date.parse(a.raised_at)), 0) / acked.length / 60e3) : null
@@ -203,7 +204,7 @@ export const opsHandlers = [
   // ------------------------------------------------------------------ alarm rules
   http.get('*/admin/wms/alarm-rules', ({ request }) => {
     const u = auth(request); if (!u) return unauth(); const q = new URL(request.url).searchParams; const ulb = ulbFor(u, q)
-    const rows = ops().rules.filter(r => r.ulb_id === ulb && seesNode(u, r.dma_id, ulb)).map(r => ({ ...r, kind_label: KIND_LABEL[r.kind], limits: limitsText(r) }))
+    const rows = ops().rules.filter(r => r.ulb_id === ulb && seesNode(u, r.dma_id, ulb)).map(r => ({ ...r, tag: remapText(r.tag || ''), target: remapText(r.target || ''), kind_label: KIND_LABEL[r.kind], limits: limitsText(r) }))
     return HttpResponse.json({ data: rows, ulb_id: ulb, can_edit: can(u, ['SA', 'PA', 'DE', 'UA']) })
   }),
   http.get('*/admin/wms/alarm-rules/:id', ({ request, params }) => {
@@ -253,7 +254,7 @@ export const opsHandlers = [
         for (const ch of e.channels || []) { if (ch === 'SMS' && !sms) { rows.push({ at: t, event: ev, recipient: who, channel: 'SMS', status: 'Not sent · SMS provider off (S-14)' }); continue }
           const f = (a.id.charCodeAt(a.id.length - 1) + i + ch.length) % 11 === 0; rows.push({ at: t, event: ev, recipient: who, channel: ch, status: f ? 'Failed · device unreachable, retried 3×' : ch === 'In-app' && a.ack_at ? `Read ${new Date(Date.parse(a.ack_at)).toISOString()}` : 'Delivered' }) } })
     }
-    rows.push({ at: '2026-12-09T01:50:15.000Z', event: 'Outage notice DMA-05', recipient: '214 consumers', channel: 'App', status: 'Sent 214 / failed 3' })
+    rows.push({ at: '2026-12-09T01:50:15.000Z', event: 'Outage notice DMA-02', recipient: '214 consumers', channel: 'App', status: 'Sent 214 / failed 3' })
     rows.sort((x, y) => Date.parse(y.at) - Date.parse(x.at))
     return HttpResponse.json({ data: rows, sms_enabled: sms })
   }),

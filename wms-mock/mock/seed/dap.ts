@@ -69,7 +69,7 @@ export function dap(): DapState {
 }
 // Water quality: WTP outlet chlorine series for December (deterministic), 3 days below 0.2 mg/L.
 export const WQ_SITES = [
-  { site: 'WTP outlet', cl: 0.62, ntu: 1.4, ph: 7.3 }, { site: 'TW-04', cl: 0.48, ntu: 0.6, ph: 7.4 }, { site: 'CWR Lahargird', cl: 0.31, ntu: 0.8, ph: 7.2 }, { site: 'TW-3 Sipri', cl: 0.42, ntu: 0.8, ph: 7.3 },
+  { site: 'WTP outlet', cl: 0.62, ntu: 1.4, ph: 7.3 }, { site: 'TW-04', cl: 0.48, ntu: 0.6, ph: 7.4 }, { site: 'CWR Lahargird', cl: 0.31, ntu: 0.8, ph: 7.2 }, { site: 'TW-3 Lahargird', cl: 0.42, ntu: 0.8, ph: 7.3 },
 ]
 export const WQ_CL = Array.from({ length: 9 }, (_, i) => +(0.55 + Math.sin(i * 1.3) * 0.18 - (i === 3 || i === 6 ? 0.42 : 0) - (i === 7 ? 0.38 : 0)).toFixed(2))
 export const ENERGY_PUMPS = [

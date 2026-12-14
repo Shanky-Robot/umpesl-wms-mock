@@ -1,0 +1,16 @@
+{
+ "_note": "BA prompt v1.2 §12: cross-cutting PRD rows (AR, WF, AC, SEC, NFR, AV) have no screen of their own. 'screens' lists the screens that demonstrate the row in the mock; 'backend' marks rows that a front-end mock cannot show (they are tested on the real system). Read by scripts/gap-audit.ts and the Coverage page.",
+ "screens": {
+  "AR-02": ["WEB-M1-15"], "AR-05": ["WEB-M5-01", "WEB-DTW-02"], "AR-06": ["WEB-M6-02"], "AR-07": ["WEB-M1-36"], "AR-08": ["WEB-M1-19"], "AR-09": ["WEB-M4-03"],
+  "EN-01": ["WEB-EN-05", "ADD-05"], "SRS-EN-001": ["WEB-EN-05", "ADD-05"],
+  "WF-01": ["WEB-M1-01", "SHR-01"], "WF-02": ["APP-CN-01", "APP-CN-02"], "WF-03": ["WEB-M1-08"], "WF-04": ["WEB-M1-15"], "WF-05": ["WEB-M1-34"], "WF-06": ["WEB-M1-36"],
+  "WF-07": ["M2-044", "M2-046", "M2-053"], "WF-08": ["M2-087", "M2-088", "M2-096", "WEB-M5-15"], "WF-09": ["WEB-M3-01", "WEB-M3-06"], "WF-10": ["WEB-M3-07"], "WF-11": ["WEB-M4-05", "WEB-M4-06"], "WF-12": ["WEB-M4-05", "WEB-M4-07", "WEB-M4-22"],
+  "WF-13": ["WEB-M5-02"], "WF-16": ["WEB-M6-02", "WEB-M7-10"], "WF-17": ["WEB-M8-03", "WEB-M8-05"], "WF-18": ["WEB-M1-20", "WEB-M1-19"], "WF-19": ["M2-053"], "WF-20": ["WEB-CA-07", "WEB-M1-17"], "WF-21": ["WEB-M7-09", "WEB-M7-10"],
+  "WF-22": ["WEB-M8-19"], "WF-23": ["M2-076"], "WF-24": ["WEB-M3-13", "WEB-M3-14"], "WF-25": ["WEB-M3-16", "APP-OP-13"], "WF-26": ["WEB-M4-04"], "WF-27": ["WEB-M1-33"], "WF-28": ["WEB-M1-26", "WEB-M1-32"], "WF-29": ["M2-044", "M2-053", "M2-086"], "WF-30": ["WEB-M3-04"],
+  "AC-01": ["SHR-03"], "AC-02": ["WEB-M1-15"], "AC-03": ["WEB-M5-01"], "AC-04": ["WEB-M1-35"], "AC-07": ["WEB-M4-13"], "AC-08": ["WEB-M4-06"], "AC-09": ["WEB-M4-08", "WEB-M4-05"], "AC-10": ["WEB-M5-03"], "AC-11": ["APP-CN-02"], "AC-12": ["WEB-M1-36"],
+  "AC-13": ["WEB-CA-01"], "AC-14": ["WEB-M1-17"], "AC-15": ["WEB-M5-14", "WEB-DTW-14"], "AC-17": ["WEB-M4-13", "WEB-DTW-13"], "AC-18": ["WEB-EN-02"], "AC-19": ["WEB-M6-01"], "AC-20": ["WEB-DTW-08", "WEB-M5-08"], "AC-21": ["WEB-M7-09"], "AC-22": ["WEB-M1-04"],
+  "AC-26": ["WEB-M1-33"], "AC-27": ["WEB-M4-06"], "AC-28": ["WEB-M3-14"], "AC-29": ["WEB-M1-26"], "AC-33": ["M2-046"], "AC-34": ["WEB-M3-04"], "AC-35": ["WEB-M6-01", "M2-096"],
+  "SEC-19": ["WEB-M5-15", "WEB-M5-10"], "SEC-06": ["M2-088"]
+ },
+ "backend": ["TP-48", "SRS-TP-048", "NFR-01", "NFR-02", "NFR-03", "NFR-04", "NFR-05", "NFR-06", "NFR-08", "NFR-09", "NFR-10", "SEC-02", "SEC-03", "SEC-04", "SEC-05", "SEC-07", "SEC-10", "SEC-11", "SEC-13", "SEC-14", "SEC-15", "SEC-16", "SEC-17", "SEC-18", "AV-01", "AV-02", "AV-04", "AV-07", "AV-09", "AC-05", "AC-06", "AC-16", "AC-23", "AC-24", "AC-25", "AC-30", "AC-31", "AC-32"]
+}

@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Drawer, toast } from '@medusajs/ui'
-import { Page, DataTable, Status, Kpi, useApi, Loading, ErrorBanner } from '../shr/kit'
+import { Page, DataTable, Status, Kpi, useApi, Loading, ErrorBanner, useScopeQ } from '../shr/kit'
 import { api } from '../../lib/api'
 import { fmtDate, fmtDateTime, fmtINR, fmtNum } from '../../lib/format'
 import type { Screen } from '../../spec/registry'
@@ -18,7 +18,7 @@ export function Exceptions({ screen }: { screen: Screen }) {
   const [showMissing, setShowMissing] = useState(false)
   return <Page id={screen.id} title="Reading exceptions" sub={data ? `${data.open} open in your scope · ${data.manual} manual readings kept separate from received values (TP-06, TP-24)` : '…'}
     actions={data && <Button size="small" variant="secondary" onClick={() => setShowMissing(!showMissing)}>{showMissing ? 'Hide' : 'Show'} readings missing ({data.missing.length})</Button>}>
-    {data && showMissing && <div className="card" style={{ padding: 12, marginBottom: 12 }} data-testid="readings-missing"><h3 className="h">Readings missing this cycle</h3><table className="t sm"><thead><tr><th>Meter</th><th>Connection</th><th>Last reading</th><th>Flag</th></tr></thead><tbody>{data.missing.map((m: any) => <tr key={m.dev_eui}><td className="mono">{m.dev_eui}</td><td>{m.connection}</td><td>{m.last_read}</td><td><Status v="pending" label={m.flag} /></td></tr>)}</tbody></table><p className="txt s">A field engineer can enter a manual reading with a photo (APP-OP-12). It is stored as a manual entry, never over the received value.</p></div>}
+    {data && showMissing && <div className="card" style={{ padding: 12, marginBottom: 12 }} data-testid="readings-missing"><h3 className="h">Readings missing this cycle</h3><table className="t sm"><thead><tr><th>Meter</th><th>Connection</th><th>Last reading</th><th>Flag</th></tr></thead><tbody>{data.missing.map((m: any) => <tr key={m.dev_eui}><td className="mono">{m.dev_eui}</td><td>{m.connection}</td><td>{m.last_read}</td><td><Status v="pending" label={m.flag} /></td></tr>)}</tbody></table><p className="txt s">A manual reading with a photo is entered by a field engineer (how, now that the operator app is removed, is open: OP-73). It is stored as a manual entry, never over the received value.</p></div>}
     {loading && !data && <Loading />}{error && <ErrorBanner e={error} />}
     {data && <DataTable exportName="reading-exceptions" search="Search meter or connection" onRow={setSel} pills={['open', 'decided', 'all'].map(s => ({ label: 'State: ' + s, active: state === s, onClick: () => setState(s) }))}
       columns={[{ key: 'dev_eui', label: 'Meter', render: (x: any) => <span className="mono">{x.dev_eui}</span> }, { key: 'connection', label: 'Connection' }, { key: 'reading_time', label: 'Reading time' }, { key: 'rule', label: 'Rule', render: (x: any) => <Status v={x.rule === 'Manual reading' ? 'invited' : 'pending'} label={x.rule} /> },
@@ -86,10 +86,10 @@ export function BillRun({ screen }: { screen: Screen }) {
 
 export function Bills({ screen }: { screen: Screen }) {
   const qs = new URLSearchParams(location.search); const [cycle, setCycle] = useState(qs.get('cycle') || '2611'); const [state, setState] = useState(''); const [est, setEst] = useState(false)
-  const { data, error, loading, reload } = useApi<any>(`/admin/wms/bills?limit=200&cycle=${cycle}${state ? '&state=' + state : ''}${est ? '&estimated=1' : ''}`, [cycle, state, est])
+  const sq = useScopeQ(); const { data, error, loading, reload } = useApi<any>(`/admin/wms/bills?limit=200&cycle=${cycle}${state ? '&state=' + state : ''}${est ? '&estimated=1' : ''}${sq ? '&' + sq : ''}`, [cycle, state, est, sq])
   const [sel, setSel] = useState<string | null>(null)
   useEffect(() => { if (screen.id === 'WEB-M3-16' && data?.data && !sel) setSel((data.data.find((b: any) => b.state === 'part-paid') || data.data.find((b: any) => b.balance > 0))?.id || null) }, [data]); const [pay, setPay] = useState(screen.id === 'WEB-M3-16')
-  return <Page id={screen.id === 'WEB-M3-16' ? 'WEB-M3-14' : screen.id} title="Bills" sub={`Jhansi · cycle ${cycle === '2611' ? 'Nov 2026' : 'Dec 2026'}`}
+  return <Page id={screen.id === 'WEB-M3-16' ? 'WEB-M3-14' : screen.id} title="Billing – bills" sub={`Jhansi · cycle ${cycle === '2611' ? 'Nov 2026' : 'Dec 2026'}`}
     actions={<select className="inp" aria-label="Cycle" value={cycle} onChange={e => setCycle(e.target.value)}><option value="2611">Cycle: Nov 2026</option><option value="2612">Cycle: Dec 2026</option></select>}>
     {loading && !data && <Loading />}{error && <ErrorBanner e={error} />}
     {data && !data.issued && <div className="ban info" role="status">Bills for this cycle are not issued yet. Run the cycle in Billing cycles; issued bills appear here.</div>}

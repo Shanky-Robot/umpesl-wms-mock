@@ -6,6 +6,8 @@ export interface OrgNode {
   id: string; kind: NodeKind; code: string; name: string; parent_id: string | null
   status: 'live' | 'onboarding'; phase?: 'pilot' | 'expansion'
   population?: number; connections?: number; supply_hours?: number
+  /** v1.3 (V13-Q6): optional local name shown after the code; null until the ULB names its DMAs. */
+  display_name?: string | null
 }
 
 export const PROJECT: OrgNode = { id: 'prj_ump', kind: 'project', code: 'UMP', name: 'UMPESL AMRUT 2.0', parent_id: null, status: 'live' }
@@ -13,40 +15,40 @@ export const PROJECT: OrgNode = { id: 'prj_ump', kind: 'project', code: 'UMP', n
 export const PROJECT_PUR: OrgNode = { id: 'prj_pur', kind: 'project', code: 'PUR', name: 'Purnia Water Supply', parent_id: null, status: 'live' }
 export const PURNIA_ZONES: [string, string][] = [['PZ1', 'Zone 1 Central'], ['PZ2', 'Zone 2 North'], ['PZ3', 'Zone 3 East'], ['PZ4', 'Zone 4 South'], ['PZ5', 'Zone 5 West'], ['PZ6', 'Zone 6 Station Road'], ['PZ7', 'Zone 7 Riverside']]
 
-const CIRCLES: [string, string][] = [['BUN', 'Bundelkhand'], ['ROH', 'Rohilkhand'], ['AWD', 'Awadh'], ['DOA', 'Doab']]
-const PILOT: [string, string, string, number][] = [
-  // code, name, circle, DMA count
-  ['JHS', 'Jhansi', 'BUN', 15], ['LKP', 'Lakhimpur', 'AWD', 6], ['BRL', 'Bareilly', 'ROH', 8], ['FKB', 'Farrukhabad', 'DOA', 6], ['ETW', 'Etawah', 'DOA', 5],
+// BA prompt v1.3 §3 (D-50): circles and ULBs from the approval letters (5. P&IDs of NRW Project, scanned – read page by page)
+// cross-checked with the folders 10 and 11 (scripts/v13/read-org.py → docs/v13/data/org-sources.json). 4 circles, 17 ULBs.
+const CIRCLES: [string, string][] = [['JHN', 'Jhansi'], ['KNP', 'Kanpur'], ['BRY', 'Bareilly'], ['LKO', 'Lucknow']]
+/** Pilot ULBs: DMAs and sub-DMAs as coded in the delivered GIS (scripts/v13/read-gis.py). Codes only (V13-Q6); a display
+ *  name can be set per DMA later (display_name). Farrukhabad: GIS DMA-01 with 1A–1D (the boundary folder and the tag list
+ *  show DMA-1…4; V13-Q2). Etawah: DMA-01…04 without sub-DMAs. */
+const PILOT: [string, string, string, string[][]][] = [
+  ['JHS', 'Jhansi', 'JHN', [['A', 'B'], ['A', 'B'], ['A', 'B', 'C']]],
+  ['LKP', 'Lakhimpur', 'LKO', [['A', 'B', 'C', 'D'], ['A', 'B', 'C']]],
+  ['BRL', 'Bareilly', 'BRY', [['A', 'B', 'C'], ['A', 'B']]],
+  ['FKB', 'Farrukhabad', 'KNP', [['A', 'B', 'C', 'D']]],
+  ['ETW', 'Etawah', 'KNP', [[], [], [], []]],
 ]
+/** Connections per DMA in the GIS consumer / connection layers (Jhansi DMA-01: blank DMA field, see consumers.ts). */
+const GIS_CONNECTIONS: Record<string, number[]> = { JHS: [0, 984, 1214], BRL: [1334, 1647], LKP: [1359, 1012], FKB: [2033], ETW: [355, 292, 196, 316] }
 const EXPANSION: [string, string, string][] = [
-  ['LLP', 'Lalitpur', 'BUN'], ['BND', 'Banda', 'BUN'], ['MHB', 'Mahoba', 'BUN'], ['ORA', 'Orai', 'BUN'],
-  ['SJP', 'Shahjahanpur', 'ROH'], ['PLB', 'Pilibhit', 'ROH'], ['BDN', 'Budaun', 'ROH'],
-  ['STP', 'Sitapur', 'AWD'], ['HRD', 'Hardoi', 'AWD'], ['RBL', 'Rae Bareli', 'AWD'],
-  ['MNP', 'Mainpuri', 'DOA'], ['KNJ', 'Kannauj', 'DOA'],
+  ['LLP', 'Lalitpur', 'JHN'], ['BND', 'Banda', 'JHN'], ['JLN', 'Jalaun (Orai)', 'JHN'],
+  ['KNR', 'Kanpur', 'KNP'],
+  ['SJP', 'Shahjahanpur', 'BRY'], ['PLB', 'Pilibhit', 'BRY'], ['BDN', 'Badaun', 'BRY'],
+  ['LKN', 'Lucknow', 'LKO'], ['STP', 'Sitapur', 'LKO'], ['HRD', 'Hardoi', 'LKO'], ['RBL', 'Raebareli', 'LKO'], ['UNO', 'Unnao', 'LKO'],
 ]
-// Jhansi DMA names (localities) – fictitious mapping of real locality names.
-// Order matches the v1.2 screens: DMA-02 Civil Lines, DMA-03 Sipri Bazar, DMA-07 Nandanpura.
-const JHS_DMA_NAMES = ['Lahargird', 'Civil Lines', 'Sipri Bazar', 'Nai Basti', 'Sadar Bazar', 'Prem Nagar', 'Nandanpura', 'Pichhore',
-  'Gwalior Road', 'Medical College', 'Babina Road', 'Rani Mahal', 'Talpura', 'Barua Sagar Road', 'Kanpur Road']
 
 export function buildOrg(): OrgNode[] {
   const out: OrgNode[] = [PROJECT]
   for (const [c, n] of CIRCLES) out.push({ id: 'cir_' + c.toLowerCase(), kind: 'circle', code: c, name: n, parent_id: PROJECT.id, status: 'live' })
-  for (const [code, name, cir, ndma] of PILOT) {
+  for (const [code, name, cir, dmas] of PILOT) {
     const ulbId = 'ulb_' + code.toLowerCase()
     out.push({ id: ulbId, kind: 'ulb', code, name, parent_id: 'cir_' + cir.toLowerCase(), status: 'live', phase: 'pilot' })
-    for (let i = 1; i <= ndma; i++) {
-      const d = String(i).padStart(2, '0')
-      const dmaId = `dma_${code.toLowerCase()}_${d}`
-      const label = code === 'JHS' ? JHS_DMA_NAMES[i - 1] : `Zone ${d}`
-      out.push({ id: dmaId, kind: 'dma', code: `DMA-${d}`, name: `DMA-${d} ${label}`, parent_id: ulbId, status: 'live',
-        population: 18000 + ((i * 7919) % 14000), connections: 260 + ((i * 131) % 420), supply_hours: 14 + (i % 7) })
-      const subs = code === 'JHS' ? (i % 3 === 0 ? 3 : 2) : 2
-      for (let s = 0; s < subs; s++) {
-        const L = String.fromCharCode(65 + s)
-        out.push({ id: `${dmaId}_${L.toLowerCase()}`, kind: 'sub_dma', code: `SDMA-${d}${L}`, name: `Sub-DMA ${d}${L}`, parent_id: dmaId, status: 'live' })
-      }
-    }
+    dmas.forEach((subs, k) => {
+      const i = k + 1, d = String(i).padStart(2, '0'), dmaId = `dma_${code.toLowerCase()}_${d}`
+      out.push({ id: dmaId, kind: 'dma', code: `DMA-${d}`, name: `DMA-${d}`, display_name: null, parent_id: ulbId, status: 'live',
+        population: 9000 + ((i * 7919) % 6000), connections: GIS_CONNECTIONS[code][k], supply_hours: 14 + (i % 7) })
+      for (const L of subs) out.push({ id: `${dmaId}_${L.toLowerCase()}`, kind: 'sub_dma', code: `SDMA-${d}${L}`, name: `Sub-DMA ${i}${L}`, display_name: null, parent_id: dmaId, status: 'live' })
+    })
   }
   for (const [code, name, cir] of EXPANSION)
     out.push({ id: 'ulb_' + code.toLowerCase(), kind: 'ulb', code, name, parent_id: 'cir_' + cir.toLowerCase(), status: 'onboarding', phase: 'expansion' })

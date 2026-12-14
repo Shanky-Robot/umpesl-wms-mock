@@ -3,16 +3,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Kbd } from '@medusajs/ui'
-import { SCREENS } from '../spec/registry'
+import { SCREENS, menuIndex } from '../spec/registry'
 import { KitIcon } from './icons'
 import { useSession } from '../auth/session'
 import { m2Route } from '../spec/registry'
 import { api } from '../lib/api'
 
 const JHS_OBJECTS = [
-  { k: 'Site', l: 'TW-3 Lahargird', to: m2Route('site', 'TW3') }, { k: 'Site', l: 'OHT-7 Civil Lines', to: m2Route('site', 'OHT7') },
+  { k: 'Site', l: 'TW-3 Lahargird', to: m2Route('site', 'TW3') }, { k: 'Site', l: 'OHT (Lahargird campus)', to: m2Route('site', 'OHT7') },
   { k: 'Site', l: 'CWR Lahargird', to: m2Route('site', 'CWR') }, { k: 'Plant', l: 'Jhansi WTP 225 MLD', to: m2Route('plant', 'WTP') },
-  { k: 'Tag', l: 'PIT 301 · TW-3 delivery pressure', to: '/scada/trends' }, { k: 'Tag', l: 'FIT 302 · TW-3 flow', to: '/scada/trends' },
   { k: 'Meter', l: 'RPL-JHS-0045121 · JHS/03/004512', to: '/meters/web-m3-02' }, { k: 'Consumer', l: 'JHS/03/004512', to: '/consumers/web-m1-34' },
 ]
 export function SearchPalette() {
@@ -33,7 +32,9 @@ export function SearchPalette() {
     const objs = [...fixed.filter(o => (o.k + ' ' + o.l).toLowerCase().includes(t)), ...api]
     const scr = SCREENS.filter(s => s.channel === 'console' && (s.id.toLowerCase().includes(t) || s.title.toLowerCase().includes(t)) && (!perms || !s.nav || (perms.menus[s.nav] ?? 'V') !== '-'))
       .slice(0, 8).map(s => ({ k: 'Screen ' + s.id, l: s.title, to: s.route }))
-    return [...objs, ...scr].slice(0, 12)
+    const menu = menuIndex().filter(m => (perms?.menus[m.key] ?? 'V') !== '-' && [m.label, ...m.old].some(x => x.toLowerCase().includes(t)))
+      .slice(0, 5).map(m => { const was = m.old.find(x => x.toLowerCase().includes(t) && !m.label.toLowerCase().includes(t)); return { k: 'Menu · ' + m.side, l: `${m.group} › ${m.label}${was ? ` (was “${was}”)` : ''}`, to: m.route } })
+    return [...menu, ...objs, ...scr].slice(0, 12)
   }, [q, perms, found])
   const go = (to: string) => { setOpen(false); nav(to) }
   return (<>

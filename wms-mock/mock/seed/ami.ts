@@ -12,7 +12,7 @@ let meterCache: Meter[] | null = null
 const FIXED: Record<string, Partial<Meter>> = {
   'JHS/03/004512': { dev_eui: '70B3D5E75E01A3F2', serial: 'RPL-15-220913', vendor: 'Ripple', model: 'R15-L', dn: 15, status: 'active', installed: '2026-09-12', gateway: 'GW-JHS-04' },
   'JHS/03/004513': { dev_eui: '70B3D5E75E01A410', serial: 'RPL-15-221004', vendor: 'Ripple', model: 'R15-L', dn: 15, status: 'not_reporting', installed: '2026-09-12', last_read: '2026-12-05T12:30:00.000Z', gateway: 'GW-JHS-04', battery_v: 3.52 },
-  'JHS/05/007781': { dev_eui: '70B3D5E75E01B077', serial: 'RPL-20-230118', vendor: 'Ripple', status: 'faulty', installed: '2026-10-03', last_read: '2026-11-29T00:30:00.000Z', dn: 20, model: 'R20-L' },
+  'JHS/02/007781': { dev_eui: '70B3D5E75E01B077', serial: 'RPL-20-230118', vendor: 'Ripple', status: 'faulty', installed: '2026-10-03', last_read: '2026-11-29T00:30:00.000Z', dn: 20, model: 'R20-L' },
 }
 export function meters(): Meter[] {
   if (meterCache) return meterCache
@@ -46,7 +46,7 @@ export function exceptions(): ReadingException[] {
   const base: ReadingException[] = [
     { id: 'EXC-1', dev_eui: '70B3D5E75E01A3F2', connection: 'JHS/03/004512', reading_time: '07-12 05:00', rule: 'Register decrease', received: '27.904', previous: '28.112', age: '1 d', dma_id: 'dma_jhs_03' },
     { id: 'EXC-2', dev_eui: '70B3D5E75E01A6C0', connection: 'JHS/03/004633', reading_time: '06-12 21:00', rule: 'Spike', received: '+4.20 m³/h', previous: 'avg 0.03', age: '2 d', dma_id: 'dma_jhs_03' },
-    { id: 'EXC-3', dev_eui: '70B3D5E75E01B310', connection: 'JHS/04/005120', reading_time: '01–07 Dec', rule: 'Long zero', received: '0 for 7 d', previous: '0.41/day', age: '1 d', dma_id: 'dma_jhs_04' },
+    { id: 'EXC-3', dev_eui: '70B3D5E75E01B310', connection: 'JHS/01/005120', reading_time: '01–07 Dec', rule: 'Long zero', received: '0 for 7 d', previous: '0.41/day', age: '1 d', dma_id: 'dma_jhs_01' },
     { id: 'EXC-4', dev_eui: '70B3D5E75E01A422', connection: 'JHS/03/004640', reading_time: '08-12 06:00', rule: 'Manual reading', received: '31.250 (photo)', previous: '30.110', age: '2 h', dma_id: 'dma_jhs_03' },
   ]
   const ms = meters().filter(m => m.connection && h(m.id + 'x') < 0.013).slice(0, 60)

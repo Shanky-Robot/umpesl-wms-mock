@@ -10,6 +10,8 @@ import { useSession } from './session'
 import { getDB } from '@mock/db'
 import { safeStorage } from '@mock/storage'
 import { PlatformLogo } from '../brand/Logo'
+import { ui, useUi } from '../lib/ui-state'
+import { Segmented } from '../ui/kit'
 
 const Logo = () => (<div className="login-logo"><PlatformLogo h={60} /></div>)
 type Step = 'password' | 'totp' | 'phone' | 'phone-otp' | 'forgot' | 'forgot-sent'
@@ -31,13 +33,13 @@ export function DemoUsersTable({ onPick }: { onPick?: (email: string) => void })
     <div className="cb" style={{ padding: 0, maxHeight: 300, overflow: 'auto' }}><table className="t sm"><thead><tr><th>Role</th><th>Persona</th><th>Log-in</th><th>Scope</th><th>2FA</th></tr></thead><tbody>
       {rows.map(r => <tr key={r[2]} className={onPick && r[2].includes('@') ? 'cl' : ''} tabIndex={onPick && r[2].includes('@') ? 0 : undefined} onClick={() => onPick && r[2].includes('@') && onPick(r[2])} onKeyDown={e => e.key === 'Enter' && onPick && r[2].includes('@') && onPick(r[2])}>{r.map((c, i) => <td key={i}>{i === 2 ? <code>{c}</code> : c}</td>)}</tr>)}
     </tbody></table></div>
-    <div style={{ padding: '8px 16px', fontSize: 12, color: 'var(--fg-muted)' }}>Click a row to fill the email. Mock only: no real accounts, no real personal data. <Link to="/m/consumer">Consumer app</Link> · <Link to="/m/operator">Operator app</Link> · <Link to="/portal">Citizen portal</Link> · <Link to="/__screens">Screen index</Link></div>
+    <div style={{ padding: '8px 16px', fontSize: 12, color: 'var(--fg-muted)' }}>Click a row to fill the email. Mock only: no real accounts, no real personal data. <Link to="/__screens">Screen index</Link></div>
   </div>)
 }
 
 export function Login({ initial = 'password' as Step }) {
   const [sp] = useSearchParams()
-  const [step, setStep] = useState<Step>(initial)
+  const [step, setStep] = useState<Step>(initial); const uiState = useUi()
   const [email, setEmail] = useState(''); const [pw, setPw] = useState(''); const [show, setShow] = useState(false)
   const [code, setCode] = useState(''); const [mobile, setMobile] = useState(''); const [err, setErr] = useState<string | null>(null); const [busy, setBusy] = useState(false)
   const [pending, setPending] = useState<string | null>(safeStorage.get('wms-mock-pending'))
@@ -88,5 +90,6 @@ export function Login({ initial = 'password' as Step }) {
         <button type="button" className="btn btn-secondary wfull" onClick={() => nav('/auth/set-password-invitation-expired')}>Demo: open the reset link</button><div className="lk"><b role="button" tabIndex={0} onClick={() => setStep('password')}>Back to sign-in</b></div></>}
     </form>
     {step === 'password' && <DemoUsersTable onPick={e => { setEmail(e); setPw('Demo@1234') }} />}
+    <div className="auth-theme no-print"><span>Theme</span><Segmented label="Theme" value={uiState.theme} onChange={t => ui.set({ theme: t })} options={[['light', 'Light'], ['dark', 'Dark'], ['system', 'System']]} /></div>
   </main></div></div>)
 }

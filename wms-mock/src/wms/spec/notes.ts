@@ -25,34 +25,55 @@ const RET = N('assumption', 'Retention follows AV-08: raw push log 7 days in the
 const KYC = N('decision', 'Consumer KYC: OTP sign-in only in Phase 1; no document upload (Phase 2).', 'PRD 5.2 note, 5.3 #22, #38')
 const AADHAAR = N('assumption', 'Aadhaar is never shown or stored in full: only the last 4 digits (M3-20, W-55).', 'PRD M3-20, W-55')
 
-// ---- BA build prompt v1.1 (14-12-2026) ----
-const K_PA = N('decision', 'BA build prompt v1.1 §3.3 repeats that the Project Admin has no P&ID builder rights. Shanky\'s 12-12-2026 decision stands: the Project Admin builds and publishes diagrams in their own project (OP-71).', 'BA prompt v1.1 §3.3 · Shanky 12-12-2026')
-const K_SUB = N('decision', 'Where BA build prompt v1.1 describes the scope levels without a separate Sub-DMA level, Shanky\'s 12-12-2026 decision stands: Sub-DMA is its own level (PRD W-01 five drop-downs, W-09 tree) (OP-72).', 'BA prompt v1.1 · PRD W-01, W-09 · Shanky 12-12-2026')
-const K_PD = N('decision', 'Where BA build prompt v1.1 masks personal data for every role except SA, PA and UA, Shanky\'s OP-52 decision stands: other roles see full names, mobiles and addresses only when the access is granted on the user (OP-73).', 'BA prompt v1.1 · OP-52 · Shanky 12-12-2026')
-const K_EXP = N('decision', 'Where BA build prompt v1.1 follows a fixed PRD 15.2 approval expiry, Shanky\'s 12-12-2026 decision stands: 72 h by default, settable to a custom duration or date (OP-74).', 'BA prompt v1.1 · PRD 15.2 · Shanky 12-12-2026')
-const PROP_API = N('proposed', 'Instrument and equipment graph paths (/admin/wms/instruments/series, /admin/wms/equipment/{id}, /admin/wms/datasheets) are Proposed: SRS v1.3 names only /tags/trend (OP-75).', 'SRS v1.3 M2 API list · BA prompt v1.1 §8')
-const AGG = N('assumption', 'Graph rules from BA v1.1 §8.1: raw up to 6 h, 1-minute up to 48 h, 15-minute up to 30 d, hourly beyond, with a min–max envelope; gaps shaded "No data", late values marked, stale after 3 missed intervals; at most 8 tags and 2 axes.', 'BA prompt v1.1 §8.1')
-const SIM_NP = N('proposed', 'Calculated expected values for non-pump equipment (transformer, servo, DG, VFD) are Proposed behind the Demo controls switch and labelled "Calculated, not simulated"; this needs a change request to EN-09 (OP-76).', 'BA prompt v1.1 §8.3 · PRD EN-09')
-const F34 = N('disagreement', 'BA v1.1 asks for a 3-point F-34 fit (shut-off, duty, max discharge), but no datasheet gives the head at maximum discharge. The mock fits F-34 on shut-off and duty and draws the curve to maximum discharge (OP-77).', 'BA prompt v1.1 §8.5 · PRD 16.4 F-34 · pump datasheets')
-const FKB = N('disagreement', 'Farrukhabad head: the summary sheet says 65 m; the datasheet says 55 m requested and 63.92 m at the duty point. The mock uses the datasheet values (OP-78).', 'UMPESL Data summary xlsx vs Farrukhabad datasheet')
-const PF = N('disagreement', 'EN-05 flags PF under 0.95, but the F-36 example uses pump PF 0.86 (and 0.85 as the estimate). The mock applies the 0.95 band at the LT-1 incomer after APFC and shows the pump PF unflagged (OP-79).', 'PRD EN-05, F-36 · BA prompt v1.1 §8.4')
-const PHASE = N('assumption', 'The tag sheet has no per-phase voltage or current and no PF, so EN-05 unbalance cannot be computed from real tags. Etawah per-phase values (412/415/409 V, 26.8/27.9/27.5 A, PF 0.86) are demo values; elsewhere F-36 uses the 0.85 estimate (OP-80).', 'Tag sheet · BA prompt v1.1 D')
-const DSDATA = N('assumption', 'Datasheet notes: Etawah power absorbed reads 12.7 kW on the scan, BA text says 12.5 kW (mock shows 12.7 with the source); the Banda folder holds the Lalitpur sheet; Jalaun is mapped to Orai; the transformer type sheet from Banda is applied to Etawah; 18 of 29 datasheets are scans and instrument accuracies still need keying in (OP-81).', 'UMPESL Data folder · BA prompt v1.1 D')
-const HLT = N('disagreement', 'HLT range: the I/O list says "2 PSI"; PRD 15.2 default is 0–20 m. The mock uses 0–20 m (OP-82).', 'I/O list vs PRD 15.2')
-const ENPH = N('disagreement', 'SRS v1.3 marks the EN rows Pilot; PRD v2.4.1 has them as EXP. The mock shows the EXP badge (OP-83).', 'SRS v1.3 vs PRD v2.4.1 Section 8')
-const TRND = N('disagreement', 'Hand-off v1.1 removed trends for Field Engineer and Viewer, but BA v1.1 §8 puts graphs in the tag drawer opened from any live value. The mock keeps the Trends menu hidden for FE and VW and lets the tag drawer open for them (OP-84).', 'Hand-off v1.1 access · BA prompt v1.1 §8')
-const AWAIT = N('assumption', 'Jhansi, Hardoi, Raebareli, Unnao and Badaun have no electrical datasheets: their pumps show "Datasheet awaited" and the Datasheet graph shows "Not available" (OP-85).', 'BA prompt v1.1 §8.5, D')
+// UI review decisions, BA decision 13-12-2026 (docs/ui-review/UI_REVIEW.md; DECISIONS D-38 … D-48).
+const UR = 'BA decision 13-12-2026 · UI review'
+const R_NAMES = N('decision', 'Menu and titles renamed (UI review N1–N9): Water quality map, Demand forecast, Pressure profile, Network overview (group Water network), sentence case in Settings, Work order types, "Billing – bills". The v1.2 screen titles differ; the other v1.2 titles stay until Q9 is decided.', UR + ' N1–N9 · D-38')
+const R_TABS = N('decision', 'The Digital Twin tab bar (DtwNav) is removed; the sidebar is the only twin menu and the DTW chip stays in the page header.', UR + ' N8 · D-39')
+const R_MAINT = N('decision', 'Maintenance signals now holds predictive maintenance (TP-54, EXP), meter battery (TP-21) and sensor calibration due (TP-22). The leak ranking moved out: leak likelihood (TP-16) stays a layer on Network state and the Leak-likelihood heatmap.', UR + ' Q3 · D-40')
+const R_MASTER = N('decision', 'Tag and pump IDs come from one master register (mock/master.ts). A tag sheet approved through maker-checker re-maps IDs on every page; old IDs stay as aliases. Received values are never edited (SEC-19).', UR + ' Q7 · D-41, D-44')
+const R_FIT = N('decision', 'DMA-03 inlet flow is FIT 332 (was FIT 330 in the twin; the link stays FCV&FM-03, FCV 330 stays the valve). PIT 336 and PIT 339 are added to the SCADA DMA-03 site; twin and SCADA show one series for them.', UR + ' Q7 · D-42')
+const R_PMP = N('decision', 'Pumps show the master pump ID first ("PMP-14 · Pump 001 · TW-3 Lahargird"). PMP-01…13 are the datasheet rows; the other pumps take the next free number. AST-PMP-… stays the asset record ID, EQ-… is an alias. Jhansi pumps keep "Datasheet awaited".', UR + ' Q8 · D-43')
+const R_NET = N('decision', 'Network overview is re-seeded from the mock organisation (circles, ULBs, DMA-01…15 with names, sub-DMAs) so its counts match the Consumers, Meters and dashboard pages. Level names follow the project (Purnia: zones only).', UR + ' Q6 · D-45')
+const R_DASH = N('decision', 'With a DMA or Sub-DMA in the scope bar, cards that can split by DMA follow it and the rest say "ULB-level figure". Each DMA has its own inflow curve (UI-30). Custom cards use the scope bar DMA.', UR + ' Q4 · D-46')
+const R_EXEC = N('decision', 'The executive dashboard stays at project and ULB level; with a DMA in the scope bar its subtitle says so.', UR + ' Q4 · D-46')
+const R_WO = N('decision', 'Work orders carry the DMA and Sub-DMA from DB Baseline 1.3 work_order.scope_path, filled from the source complaint, fault, loss event or asset. The list and its counts follow the scope bar.', UR + ' Q5 · D-47 · DB Baseline 1.3 work_order')
+const R_TWIN = N('decision', 'With a DMA in the scope bar the twin tables filter to it and the map outlines it. DMAs outside the delivered model (DMA-01…15) show a note; another ULB keeps the pilot banner.', UR + ' §5 · D-46')
 
+// v1.3 (BA prompt v1.3, DECISIONS D-49 … D-58)
+const V13_IWA: Note = { kind: 'decision', text: 'IWA water balance per DMA and day. Boxes always add up (SIV = authorised + losses; NRW = SIV − billed). Apparent losses are 2 % of metered consumption (assumed); real losses are the remainder. Hatched boxes are not split in Phase 1. ILI is shown as Not valid below 3,000 connections. Viewers get 403.', sources: 'BA v1.3 §3 · IWA 2000 · D-54' }
+const V13_AUDIT: Note = { kind: 'decision', text: 'Every change is logged with who, role, scope, before / after, maker and checker, and sealed in a SHA-256 hash chain. Personal data is masked without the grant. UA sees own ULB; Viewer, field and consumer roles get 403. Exports are logged.', sources: 'BA v1.3 §4 · SEC-19 · D-55' }
+const V13_DRAW: Note = { kind: 'decision', text: 'Published site P&IDs with live values, drawn in the builder or imported from DWG. Imported tags of ULBs without a live feed show simulated values on the mock clock. WTP drawings were removed (client decision 14-12-2026).', sources: 'D-59 · M2-018 · SEC-01' }
+const V13_DWG: Note = { kind: 'proposed', text: 'DWG to SCADA P&ID import: Proposed for Phase 1 Expansion (UMPESL design note 07-12-2026), not in PRD v2.4.1 / SRS v1.3; needs a change request. Reader LibreDWG (GPL-3.0), licence to be cleared (OQ-D4). The tag list wins for names, the drawing for position (OQ-D2).', sources: 'D-59 · OQ-D1 … OQ-D6' }
+const V13_BUILD: Note = { kind: 'disagreement', text: 'PRD §5 lets Project Admin edit SCADA layouts; OP-17 limits editing to Design Engineers with PA / SA publishing. The mock follows OP-17 (OP-71). Publishing by a DE goes through maker-checker. DWG reading is Proposed (V13-Q8).', sources: 'BA v1.3 §5 · OP-17 · OP-71 · D-57' }
+const V13_GIS: Note = { kind: 'assumption', text: 'Network rebuilt from the WMS GIS delivery and the approved with-10 % models. Pipe cover depth is not in the data: 1.0 m is assumed (V13-Q9). Consumer points keep ID, DMA, sub-DMA, base flow and linked pipe only.', sources: 'BA v1.3 §6 · D-56' }
+// BA prompt v1.4, 14-12-2026 (Hydraulic model workspace) – DECISIONS D-63…D-74
+const V14_SRC = 'BA prompt v1.4, 14-12-2026'
+const V14_ENGINE = N('decision', 'D-63: simulations run EPANET 2.2 in a Web Worker in the browser (epanet-js with its 2.2 engine pinned; its default is 2.3.5, which the v1.3 GIS results had used). The start clock is written into [TIMES] because 2.2 refuses to set it through the toolkit (V14-Q6).', V14_SRC + ' §5.1 · V14-Q6')
+const V14_QA = N('assumption', 'D-64: the independent check uses EPyT, which can only load EPANET 2.3.5. It agrees with epanet-js on the same engine (0.0006 m head); 2.2 and 2.3 differ by up to 0.14 m in pressure because 2.3 divides SI pressure by the specific gravity. See docs/v14/MODEL_QA.md.', V14_SRC + ' §2.5')
+const V14_STREETS = N('decision', 'D-65: the street map is an offline OpenStreetMap extract (ODbL) built at build time; labels are drawn in the browser, with no font server. The Hindi label toggle is greyed (the extract has no Hindi names). Online tiles are Proposed and off (V14-Q5).', V14_SRC + ' §3 · V14-Q5')
+const V14_MENU = N('decision', 'D-66: Network › Hydraulic model is one workspace with six tabs (Model map, Elements, Simulations, Versions, Calibration, Recommendations). The old screen IDs still open as deep links, and WEB-M4-21 became the per-ULB header strip.', V14_SRC + ' §1.2')
+const V14_SEED = N('decision', 'D-67: the approved versions are the delivered files: Jhansi v3 = Jhansi_SourceToEnd.inp, Bareilly v1, and for Lakhimpur, Farrukhabad and Etawah v1 = without 10 % (archived) and v2 = with 10 % (approved). Demo data seed s14a.', V14_SRC + ' §6')
+const V14_RUNS = N('decision', 'D-68: every run is solved in the browser and its results are kept in the browser (IndexedDB). Seeded runs are re-solved from their stored set-up the first time they are opened. Base results come from scripts/v14/run-base.mjs.', V14_SRC + ' §5')
+const V14_SUMMARY = N('assumption', 'D-69: the run summary leaves out the end nodes of pumps and valves (suction sides) from the service-pressure figures. 21 m terminal pressure and 2 m/s are assumed (V14-Q2).', V14_SRC + ' §5.3 · V14-Q2')
+const V14_ETW = N('disagreement', 'D-70: the prompt says the two Etawah files are identical. Etawah_ULB_with10%.inp and Etawah_ULB_without10%.inp differ (336 pipe lengths, +10.0 % total length). The identical pair is Etawah_ULB_10.inp and Etawah_ULB_without10%.inp (same SHA-1).', V14_SRC + ' §6.4')
+const V14_UPLOAD = N('decision', 'D-71: a new .inp is checked in the browser (parse errors with line numbers, connectivity, trial steady-state run, GIS match, CRS) and then submitted through maker-checker (202). On approval it becomes the approved version and the previous one is archived.', V14_SRC + ' §6.1–6.3 · V14-Q1')
+const V14_DL = N('decision', 'D-72: .inp, CSV, Excel, report and PDF downloads are for Design Engineer, Project Admin and Super Admin, and each one is audited (V14-Q4).', V14_SRC + ' · V14-Q4')
+const V14_LIVE = N('assumption', 'D-73: Live values next to model results exist for Jhansi only (sensors mapped in the twin). They are taken at the run\'s clock time when it falls inside the demo data (08–10-12-2026 IST), otherwise the latest reading, and always show their IST time.', V14_SRC + ' §7 · V14-Q3')
+const V14_ADVICE = N('decision', 'D-74: recommendations are rules on a model run, recorded as accepted or dismissed (audited) with no apply. Calibration runs on request and goes through maker-checker; continuous live calibration, fire flow and pump optimisation are Not in Phase 1.', V14_SRC + ' §1.1 · SEC-01')
+const V14_ALL = [V14_ENGINE, V14_MENU]
 export const NOTES: Record<string, Note[]> = {
-  'WEB-M1-05': [SWITCHER, SA_SCOPE, LABELS], 'SHR-02': [SWITCHER, LABELS, K_SUB], 'SHR-03': [LABELS], 'WEB-M1-01': [SA_SCOPE], 'SHR-01': [SA_SCOPE],
-  'WEB-M1-06': [SA_SCOPE, PURNIA, SWITCHER], 'WEB-M1-33': [GRANT, OWN], 'WEB-M1-26': [PURNIA], 
-  'WEB-M8-01': [DASH, IDS], 'WEB-M8-09': [DASH, IDS], 'APP-OP-01': [DASH], 'SHR-07': [DASH],
-  'WEB-M5-10': [PH_M510], 'WEB-M7-02': [PH_M702, AGG, PROP_API], 'PTL-09': [PH_PTL09], 'PTL-11': [PH_PTL11],
+  'ADD-09': [V13_IWA], 'ADD-11': [V13_DRAW], 'M2-070': [V13_DWG], 'M2-076': [V13_BUILD], 'WEB-M4-01': [V13_GIS], 'WEB-M4-05': [V13_GIS],
+  'WEB-M1-05': [SWITCHER, SA_SCOPE, LABELS], 'SHR-02': [SWITCHER, LABELS], 'SHR-03': [LABELS], 'WEB-M1-01': [SA_SCOPE], 'SHR-01': [SA_SCOPE],
+  'WEB-M1-06': [SA_SCOPE, PURNIA, SWITCHER], 'WEB-M1-07': [LABELS, PURNIA], 'WEB-M1-33': [GRANT, OWN], 'WEB-M1-26': [PURNIA], 'WEB-M1-17': [OWN],
+  'WEB-M8-01': [DASH, IDS, R_DASH], 'WEB-M8-09': [DASH, IDS, R_EXEC, R_PMP], 'APP-OP-01': [DASH], 'SHR-07': [DASH],
+  'WEB-M5-10': [PH_M510], 'WEB-M7-02': [PH_M702, R_PMP], 'PTL-09': [PH_PTL09], 'PTL-11': [PH_PTL11],
   'M2-044': [RATE], 'M2-045': [RATE], 'M2-046': [RATE], 'M2-047': [RATE], 'M2-048': [RATE],
-  'APP-CN-02': [KYC], 'APP-CN-01': [KYC], 'APP-CN-17': [KYC], 'WEB-M1-34': [KYC], 'WEB-M3-04': [AADHAAR], 'WEB-M1-20': [RET], 'ADD-04': [RET], 'ADD-01': [], 'ADD-02': [],
-  'M2-100': [AGG, PROP_API, TRND], 'WEB-EN-05': [PROP_API, SIM_NP, PF, PHASE, ENPH, AWAIT], 'WEB-EN-04': [PF, ENPH], 'ADD-05': [F34, FKB, DSDATA, AWAIT, PROP_API], 'ADD-06': [HLT, AGG],
-  'WEB-M1-17': [OWN, K_EXP], 'WEB-M1-08': [K_PD], 'WEB-M1-09': [K_PD], 'WEB-M1-10': [K_PD], 'WEB-M1-07': [LABELS, PURNIA, K_SUB],
-  ...Object.fromEntries(['M2-065', 'M2-066', 'M2-067', 'M2-068', 'M2-069', 'M2-076', 'M2-077', 'M2-078', 'M2-079', 'M2-080', 'M2-081', 'M2-082', 'M2-083', 'M2-084', 'M2-085'].map(id => [id, [PID, K_PA]])),
+  'APP-CN-02': [KYC], 'APP-CN-01': [KYC], 'APP-CN-17': [KYC], 'WEB-M1-34': [KYC], 'WEB-M3-04': [AADHAAR], 'WEB-M1-20': [RET, V13_AUDIT], 'ADD-04': [RET], 'ADD-01': [], 'ADD-02': [],
+  ...Object.fromEntries(['M2-065', 'M2-066', 'M2-067', 'M2-068', 'M2-069', 'M2-076', 'M2-077', 'M2-078', 'M2-079', 'M2-080', 'M2-081', 'M2-082', 'M2-083', 'M2-084', 'M2-085'].map(id => [id, [PID]])),
+  'WEB-DTW-10': [R_MAINT, R_TABS, R_TWIN], 'WEB-DTW-03': [R_NAMES, R_TABS], 'WEB-DTW-12': [R_NAMES, R_TABS], 'WEB-DTW-02': [R_FIT, R_MAINT, R_TWIN, R_TABS], 'WEB-DTW-05': [R_FIT, R_TWIN, R_TABS],
+  'WEB-DTW-01': [R_TABS], 'WEB-DTW-07': [R_FIT, R_TWIN, R_TABS], 'WEB-DTW-08': [R_TABS], 'WEB-DTW-09': [R_TWIN, R_TABS], 'WEB-DTW-11': [R_PMP, R_TABS], 'WEB-DTW-13': [R_TABS], 'WEB-DTW-14': [R_TABS],
+  'M2-034': [R_NET, R_NAMES], 'M2-058': [R_MASTER, R_FIT], 'M2-061': [R_MASTER, R_FIT, R_PMP], 'M2-094': [R_PMP], 'WEB-M7-01': [R_PMP], 'WEB-M3-14': [R_NAMES],
+  'WEB-EN-02': [R_PMP], 'ADD-05': [R_PMP], 'WEB-M7-10': [R_WO, R_PMP], 'WEB-M7-11': [R_WO, R_PMP], 'WEB-M6-06': [R_MASTER, R_FIT],
   ...Object.fromEntries(['M2-070', 'M2-071', 'M2-072', 'M2-073', 'M2-074', 'M2-075'].map(id => [id, [DWG]])),
 }
 /** Every distinct note, for the end-of-build list. */
@@ -80,6 +101,11 @@ const S2: [string, string, string, string[]][] = [
   ['S2-19', 'API documentation', 'SA PA DE V · SUP T', ['M2-051']],
 ]
 export const HANDOFF: Record<string, { id: string; title: string; access: string }> = Object.fromEntries(S2.flatMap(([id, title, access, ids]) => ids.map(x => [x, { id, title, access }])))
+for (const [sid, list] of Object.entries({
+  'WEB-M4-21': [...V14_ALL, V14_STREETS, V14_SEED, V14_LIVE, V14_DL], 'WEB-M4-23': [V14_MENU, V14_DL], 'WEB-M4-22': [V14_ENGINE, V14_RUNS, V14_SUMMARY, V14_DL],
+  'WEB-M4-11': [V14_ENGINE, V14_RUNS, V14_LIVE], 'WEB-M4-08': [V14_ETW, V14_UPLOAD, V14_SEED], 'WEB-M4-07': [V14_QA, V14_ENGINE], 'WEB-M4-13': [V14_ADVICE, V14_SUMMARY],
+  'WEB-M4-14': [V14_ADVICE, V14_LIVE], 'WEB-M4-12': [V14_ENGINE, V14_STREETS], 'WEB-M4-01': [V14_STREETS],
+} as Record<string, Note[]>)) NOTES[sid] = [...(NOTES[sid] || []), ...list.filter(n => !(NOTES[sid] || []).includes(n))]
 for (const sid of Object.keys(HANDOFF)) {
   const extra = [M2HO, ...(['S2-02', 'S2-07', 'S2-08'].includes(HANDOFF[sid].id) ? [M2PA] : []), ...(['S2-15', 'S2-17', 'S2-18'].includes(HANDOFF[sid].id) ? [M2ACC] : [])]
   NOTES[sid] = [...(NOTES[sid] || []), ...extra.filter(n => !(NOTES[sid] || []).includes(n))]

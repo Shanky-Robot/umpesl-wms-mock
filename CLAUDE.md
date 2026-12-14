@@ -538,3 +538,13 @@ Update [docs/INDEX.md](docs/INDEX.md) and [docs/README.md](docs/README.md) with 
 6. **Order Cycle Time** — Shortened tender-to-payment cycle
 7. **Compliance & Audit Trail** — Complete, audit-ready histories
 8. **Tender Success Rate** — Higher conversion, better-qualified bids
+
+---
+
+## UMPESL WMS clickable mock (`wms-mock/`)
+
+`wms-mock/` is a separate, front-end-only clickable mock of the UMPESL Smart Water Management System (Vite + React + MSW, no backend). It is the reference for the real build on Cortex and is updated through numbered BA prompts (latest: v1.5, Figma design, 14-12-2026).
+
+**Before working in `wms-mock/`, read [wms-mock/CLAUDE.md](wms-mock/CLAUDE.md).** It holds the run and check commands, demo sign-in, code layout, the mock's rules (SEC-01 read-only, Viewer never sees NRW, IST, scope, masking, maker-checker, phase badges), the v1.5 design-token rules, Figma source handling, tests, version history, open items and the per-prompt way of working. Keep it up to date at the end of every BA prompt.
+
+The git rules above apply to the mock too: stage only, never commit, propose messages with the prefixes listed. The Cerbos/MedusaJS module rules do not apply to the mock.

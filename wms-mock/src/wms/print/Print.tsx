@@ -11,7 +11,6 @@ import { now } from '@mock/db'
 import { fmtDate, fmtDateTime, fmtNum, fmtINR } from '../lib/format'
 import { useApi, Loading, ErrorBanner } from '../modules/shr/kit'
 import { BarList, LineChart } from '../modules/shr/charts'
-import { cnToken } from '../mobile/Consumer'
 
 const ORG = 'Jal Kal Vibhag · UMPESL AMRUT 2.0'
 function Sheet({ id, code, title, period, children, draft }: { id: string; code: string; title: string; period: string; children: React.ReactNode; draft?: string }) {
@@ -95,9 +94,8 @@ function Rpt07() {
 function BillSheet() {
   const [sp] = useSearchParams(); const { user } = useSession(); const id = sp.get('bill') || 'BL-JHS-2611-004512'
   const staff = useApi<any>(user ? '/admin/wms/bills/' + id : null, [id, user?.id]); const [cons, setCons] = React.useState<any>(null); const [err, setErr] = React.useState<any>(null)
-  React.useEffect(() => { if (!user && cnToken.get()) api<any>('/consumer/v1/bills/' + id, { auth: cnToken.get() }).then(setCons).catch(setErr) }, [id, user])
   const b = staff.data?.bill || cons?.bill; const e = staff.error || err
-  if (!user && !cnToken.get()) return <div className="solo-wrap"><div className="ban info">Sign in to view this bill. <Link to="/m/consumer/02">Consumer sign-in</Link> · <Link to="/login">Staff sign-in</Link></div></div>
+  if (!user) return <div className="solo-wrap"><div className="ban info">Sign in to view this bill. <Link to="/login">Staff sign-in</Link></div></div>
   if (e) return <ErrorBanner e={e} />; if (!b) return <Loading />
   return <div className="solo-wrap"><article className="sheet bill" data-screen-id="WEB-M3-15" lang="hi">
     <header className="sh-hd"><div className="sh-logos"><ScopeLogo nodeId={b.ulb_id || 'ulb_jhs'} h={44} /><PlatformLogo h={30} chip={false} /></div><div><b>Jhansi Nagar Nigam – Jal Kal Vibhag</b><small>जल बिल / Water Bill · AMRUT 2.0 Smart Water Bill</small></div><div className="sh-meta"><span>Bill no. / बिल सं.: {b.id}</span><span>Bill date / बिल तिथि: 05-12-2026</span></div></header>

@@ -9,6 +9,8 @@ import { api } from '../../lib/api'
 import { fmtDate, fmtDateTime, fmtTime } from '../../lib/format'
 import { now } from '@mock/db'
 import type { Screen } from '../../spec/registry'
+import { EQUIPMENT, elecAlerts } from '../graphs/equipment'
+import { useV12 } from '@mock/v12'
 
 const STV: Record<string, [string, string]> = { open: ['open', 'Open'], acknowledged: ['acknowledged', 'Acknowledged'], cleared: ['cleared', 'Cleared'], closed: ['closed', 'Closed'] }
 export const Pri = ({ p }: { p: string }) => <span className={'pri ' + p.toLowerCase()}>{p === 'P1' ? 'P1 · Critical' : p === 'P2' ? 'P2 · Warning' : p === 'P3' ? 'P3 · Advisory' : 'Low'}</span>
@@ -41,6 +43,7 @@ export function AlarmConsole({ screen }: { screen: Screen }) {
         { key: 'priority', label: 'Priority', text: (a: any) => a.priority, render: (a: any) => <Pri p={a.priority} /> },
         { key: 'state', label: 'State', text: (a: any) => a.state, render: (a: any) => <Status v={STV[a.state][0]} label={STV[a.state][1] + (a.state === 'open' && a.escalation_level > 1 ? ` · L${a.escalation_level}` : '')} /> },
         { key: 'raised_at', label: 'Raised', text: (a: any) => t24(a.raised_at), render: (a: any) => t24(a.raised_at) }]} />
+    <ElectricalAlerts />
   </Page>
 }
 
@@ -72,7 +75,7 @@ export function AlarmDetail({ screen }: { screen: Screen }) {
   const can = a.can_act && a.state !== 'closed'
   return <Page id={screen.id} title={`${a.id} · ${a.site} · ${a.rule}`} sub={<><Pri p={a.priority} /> · <Status v={STV[a.state][0]} label={STV[a.state][1]} /> · raised {fmtDateTime(a.raised_at)}</>}
     actions={<>{can && !a.ack_at && <Button size="small" onClick={() => setMode('ack')}>Acknowledge</Button>}{can && <Button size="small" variant="secondary" onClick={() => setMode('close')}>Close</Button>}
-      {a.state !== 'closed' && <Button size="small" variant="secondary" onClick={() => setMode('fault')}>Report fault</Button>}<ExpButton label="Raise work order" to={`/work-orders?from=${a.id}`} /></>}
+      {a.state !== 'closed' && <Button size="small" variant="secondary" onClick={() => setMode('fault')}>Report fault</Button>}<ExpButton label="Raise work order" to={`/work-orders?from=${a.id}`} /><Button size="small" variant="secondary" onClick={() => nav(`/gis/web-m5-15?t=${Date.parse(a.raised_at) - 30 * 60e3}&alarm=${a.id}`)}>Replay this alarm</Button>{/JHS/.test(a.id) && <Button size="small" variant="secondary" onClick={() => nav(`/twin/network?t=${Math.max(Date.parse(a.raised_at), 0)}`)}>Show on twin</Button>}</>}
     banner={!a.can_act ? <div className="ban info" style={{ margin: '12px 24px 0' }}>View only for your role. Field Engineers see alarms but do not acknowledge or close them (AR-06).</div> : undefined}>
     {mode && <div className="card" style={{ padding: 16, marginBottom: 16 }}>
       {mode === 'close' && a.condition_active && <div className="ban warn" style={{ marginBottom: 8 }}>The condition is still present ({a.value}). An alarm cannot close until the value is back inside the limit plus deadband (SRS-M6-003).</div>}
@@ -210,4 +213,14 @@ export function DeliveryLog({ screen }: { screen: Screen }) {
       columns={[{ key: 'at', label: 'Time', render: (r: any) => fmtTime(r.at) + ':' + new Date(r.at).getUTCSeconds().toString().padStart(2, '0') }, { key: 'event', label: 'Event', render: (r: any) => <span className="mono">{r.event}</span> }, { key: 'recipient', label: 'Recipient' }, { key: 'channel', label: 'Channel' },
         { key: 'status', label: 'Status', render: (r: any) => <Status v={kind(r.status)} label={r.status.startsWith('Read ') ? 'Read ' + fmtTime(r.status.slice(5)) : r.status} /> }]} />
   </Page>
+}
+
+/** Electrical equipment alerts (BA prompt v1.2 §8.4): EN-04, EN-05, R3 and M2-16, evaluated on the live electrical tags.
+ *  Faults can be injected from Demo controls. Read-only: alerts advise, nothing is switched. */
+function ElectricalAlerts() {
+  useV12(); const rows = EQUIPMENT.flatMap(e => elecAlerts(e).map((x, i) => ({ ...x, rule_id: x.id, id: `${e.id}-${x.id}-${i}`, eq: e.id, name: e.name, ulb: e.ulb })))
+  return <div className="card" style={{ padding: 16, marginTop: 16 }} data-testid="electrical-alerts"><b>Electrical alerts</b> <span className="subtle" style={{ fontSize: 12 }}>EN-04 flow 75–120 % of rated and efficiency · EN-05 PF and unbalance · R3 efficiency vs rated · M2-16 PLC not sending</span>
+    {rows.length ? <DataTable rows={rows} columns={[{ key: 'priority', label: 'Priority' }, { key: 'rule_id', label: 'Rule ID' }, { key: 'rule', label: 'Rule' }, { key: 'name', label: 'Equipment', render: (r: any) => <span data-tag={r.eq}>{r.name}</span> }, { key: 'ulb', label: 'ULB' }, { key: 'text', label: 'Value' }]} />
+      : <div className="subtle" style={{ fontSize: 13, marginTop: 6 }}>No electrical alert now. Use “Fault injection” in Demo controls to show EN-04, EN-05 (PF 0.88 &lt; 0.95, unbalance) and M2-16.</div>}
+  </div>
 }

@@ -9,6 +9,7 @@ export default defineConfig(({ mode }) => ({
   base: './',
   plugins: [react(), ...(mode === 'file' ? [viteSingleFile()] : [])],
   resolve: { alias: { '@': path.resolve(__dirname, 'src'), '@mock': path.resolve(__dirname, 'mock') } },
+  worker: { format: 'es' },
   build: { outDir: mode === 'file' ? 'dist-file' : 'dist', chunkSizeWarningLimit: 6000, sourcemap: false },
   server: { port: 5199, host: true },
   preview: { port: 5199 },

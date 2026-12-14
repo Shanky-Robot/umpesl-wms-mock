@@ -17,9 +17,9 @@ const api = (page: Page, path: string) => page.evaluate(async p => { const t = l
 
 test.beforeEach(async ({ page }) => { await page.goto('/__screens'); await page.evaluate(() => fetch('/__mock/reset', { method: 'POST' })) })
 
-test('screen index lists all 271 v1.2 screens plus 5 added (ADD-01, 02, 04, 05, 06)', async ({ page }) => {
+test('screen index lists all 271 v1.2 screens plus 3 added (ADD-01, 02, 04)', async ({ page }) => {
   await page.goto('/__screens'); await page.waitForTimeout(800)
-  await expect(page.locator('tbody tr')).toHaveCount(276)
+  await expect(page.locator('tbody tr')).toHaveCount(274)
 })
 
 test('Super Admin dashboard: no console errors; demo log-ins marked "Demo build"', async ({ page }) => {

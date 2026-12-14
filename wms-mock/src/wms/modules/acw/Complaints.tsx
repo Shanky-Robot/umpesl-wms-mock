@@ -131,7 +131,7 @@ export function NewComplaint({ screen }: { screen: Screen }) {
 
 const SRST: Record<string, [string, string]> = { in_progress: ['pending', 'In progress'], waiting: ['invited', 'Waiting for consumer'], completed: ['resolved', 'Completed'], rejected: ['rejected', 'Rejected'] }
 export function ServiceRequests({ screen }: { screen: Screen }) {
-  const uq = useUlbQ(); const { data, error, reload } = useApi<any>(`/admin/wms/service-requests?${uq}`, [uq]); const [sel, setSel] = useState<any>(null); const [note, setNote] = useState(''); const [err, setErr] = useState('')
+  const uq = useScopeQ(); const { data, error, reload } = useApi<any>(`/admin/wms/service-requests?${uq}`, [uq]); const [sel, setSel] = useState<any>(null); const [note, setNote] = useState(''); const [err, setErr] = useState('')
   const [type, setType] = useState(''); const [st, setSt] = useState('open')
   if (!data) return <Page id={screen.id} title="Service requests">{error ? <ErrorBanner e={error} /> : <Loading />}</Page>
   const open = data.data.filter((r: any) => ['in_progress', 'waiting'].includes(r.status)); const cur = sel && data.data.find((r: any) => r.id === sel)

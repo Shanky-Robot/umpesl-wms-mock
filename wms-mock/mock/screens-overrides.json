@@ -1,0 +1,129 @@
+{
+ "WEB-M4-01": {
+  "module": "GIS",
+  "where": "Main menu › Water network › Map (GIS)"
+ },
+ "WEB-M4-04": {
+  "module": "GIS",
+  "where": "Main menu › Water network › Map (GIS)"
+ },
+ "WEB-M4-03": {
+  "module": "GIS",
+  "where": "Main menu › Water network › Map (GIS)"
+ },
+ "WEB-M4-09": {
+  "module": "GIS",
+  "where": "Main menu › Water network › Map (GIS)"
+ },
+ "WEB-M4-10": {
+  "module": "GIS",
+  "where": "Main menu › Water network › Map (GIS)"
+ },
+ "WEB-M4-16": {
+  "module": "GIS",
+  "where": "Main menu › Water network › Map (GIS)"
+ },
+ "WEB-M4-17": {
+  "module": "GIS",
+  "where": "Main menu › Water network › Map (GIS)"
+ },
+ "WEB-M4-18": {
+  "module": "GIS",
+  "where": "Main menu › Water network › Map (GIS)"
+ },
+ "WEB-M4-20": {
+  "module": "GIS",
+  "where": "Main menu › Water network › Map (GIS)"
+ },
+ "WEB-M4-02": {
+  "module": "GIS",
+  "where": "Settings › GIS › GIS layers"
+ },
+ "WEB-M4-05": {
+  "module": "GIS + HYD",
+  "where": "Settings › GIS › GIS packages (tab) · Settings › Hydraulic model › Hydraulic models (.inp) (tab)"
+ },
+ "WEB-M4-06": {
+  "module": "GIS + HYD"
+ },
+ "WEB-M4-07": {
+  "module": "HYD",
+  "nav": "hyd",
+  "where": "Main menu › Water network › Hydraulic model"
+ },
+ "WEB-M4-08": {
+  "module": "HYD",
+  "nav": "hyd",
+  "where": "Main menu › Water network › Hydraulic model"
+ },
+ "WEB-M4-11": {
+  "module": "HYD",
+  "nav": "hyd",
+  "where": "Main menu › Water network › Hydraulic model"
+ },
+ "WEB-M4-12": {
+  "module": "HYD",
+  "nav": "hyd",
+  "where": "Main menu › Water network › Hydraulic model"
+ },
+ "WEB-M4-13": {
+  "module": "HYD",
+  "nav": "hyd",
+  "where": "Main menu › Water network › Hydraulic model"
+ },
+ "WEB-M4-14": {
+  "module": "HYD",
+  "nav": "hyd",
+  "where": "Main menu › Water network › Hydraulic model",
+  "reqs": "M4-31 M4-35 W-45 M4-11"
+ },
+ "WEB-M5-14": {
+  "module": "DTW",
+  "nav": "forecasts",
+  "where": "Main menu › Digital Twin › Demand forecast (also Water balance › Water balance / NRW)"
+ },
+ "WEB-M5-15": {
+  "module": "DTW",
+  "nav": "playback",
+  "where": "Main menu › Digital Twin › Playback (also Water network › Map (GIS))"
+ },
+ "WEB-M1-11": {
+  "where": "Settings › Monitoring and logging › Field access log"
+ },
+ "WEB-M1-34": {
+  "where": "Main menu › Water network › Consumers"
+ },
+ "WEB-M1-35": {
+  "where": "Main menu › Water network › Consumers"
+ },
+ "M2-034": {
+  "title": "Network overview (re-seeded from the mock organisation)",
+  "where": "Water network › Network overview"
+ },
+ "M2-087": {
+  "where": "Monitoring and logging › Ingestion log"
+ },
+ "M2-088": {
+  "where": "Monitoring and logging › Ingestion log"
+ },
+ "WEB-M8-10": {
+  "where": "Settings › Monitoring and logging › System health"
+ },
+ "WEB-M3-11": {
+  "where": "Main menu › Water network › Consumers"
+ },
+ "SHR-06": {
+  "where": "Main menu › Water network › Consumers"
+ },
+ "WEB-M8-08": {
+  "where": "Settings › Monitoring and logging › Open API"
+ },
+ "WEB-M1-20": {
+  "where": "Main menu › Governance › Audit trail",
+  "side": "main",
+  "route": "/governance/audit-trail"
+ },
+ "WEB-M7-12": {
+  "where": "Settings › Operations › Work order types"
+ }
+}

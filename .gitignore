@@ -40,3 +40,7 @@ backups/
 
 # Test credentials — copy .env.test.example
 .env.test
+
+# BA inputs (may hold personal data) – never commit
+wms-mock/inputs/
+.claude/settings.local.json

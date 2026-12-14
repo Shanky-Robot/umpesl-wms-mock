@@ -1,7 +1,7 @@
 {
- "run_at": "2026-12-14T08:48:34.431Z",
+ "run_at": "2026-12-13T06:32:52.744Z",
  "base": "http://localhost:5199",
- "screens": 276,
+ "screens": 292,
  "results": [
   {
    "id": 1,
@@ -176,7 +176,7 @@
     {
      "what": "Add card",
      "ok": true,
-     "detail": "12 → 13"
+     "detail": "13 → 14"
     },
     {
      "what": "Reorder with the keyboard",
@@ -186,22 +186,22 @@
     {
      "what": "Remove card",
      "ok": true,
-     "detail": "13 → 12"
+     "detail": "14 → 13"
     },
     {
      "what": "Custom data card added",
      "ok": true,
-     "detail": "12 → 13"
+     "detail": "13 → 14"
     },
     {
      "what": "Saved layout persists after reload",
      "ok": true,
-     "detail": "13 → 13"
+     "detail": "14 → 14"
     },
     {
      "what": "Reset to role default",
      "ok": true,
-     "detail": "13 → 12 (default 12)"
+     "detail": "14 → 13 (default 13)"
     },
     {
      "what": "Viewer default has no NRW cards",
@@ -238,196 +238,19 @@
     {
      "what": "Meter health says batch, not live, with the batch time",
      "ok": true,
-     "detail": "Demo build JHS Jhansi (placeholde… logo placeholder UMPESL AMRUT 2.0 Live · UMPESL-run Inbox 7 Overview + Water Network + SCADA + Meters and billing — Meters Billing Operations + Water balance + Insig"
+     "detail": "Demo build JHS Jhansi (placeholde… logo placeholder UMPESL AMRUT 2.0 Live · UMPESL-run Inbox 7 Overview + Water Network + Digital Twin DTW + SCADA + Meters and billing — Meters Billing Operations + Wa"
     }
    ]
   },
   {
    "id": 8,
-   "title": "Every screen ID opens without console errors (276 screens)",
+   "title": "Every screen ID opens without console errors (292 screens)",
    "pass": true,
    "steps": [
     {
      "what": "Screens that failed",
      "ok": true,
-     "detail": "0 of 276"
-    }
-   ]
-  },
-  {
-   "id": 9,
-   "title": "Instrument graphs: tag drawer three graphs, aggregation, gaps never zero, export audited (§8.1–8.2)",
-   "pass": true,
-   "steps": [
-    {
-     "what": "Live value on a site page opens the tag drawer",
-     "ok": true,
-     "detail": ""
-    },
-    {
-     "what": "Drawer shows Live, Simulated (or Not available) and Datasheet (or Not available)",
-     "ok": true,
-     "detail": ""
-    },
-    {
-     "what": "6 h uses raw data, 30 d uses 15-minute averages with a min–max envelope",
-     "ok": true,
-     "detail": "Raw values (demo samples every 30 s) · 15-minute aggregates (mean, with min–max envelope)"
-    },
-    {
-     "what": "Communication gap is returned as a gap, never as zeros",
-     "ok": true,
-     "detail": "1 gap(s)"
-    },
-    {
-     "what": "Trends workspace draws a third tag under 3 s after it is picked",
-     "ok": true,
-     "detail": "231 ms"
-    },
-    {
-     "what": "Export writes an audit entry",
-     "ok": true,
-     "detail": "export ok"
-    }
-   ]
-  },
-  {
-   "id": 10,
-   "title": "Etawah pump: Live, Simulated and Datasheet graphs, overlay with deviation, F-36 = 16.815 kW (§8.3–8.4)",
-   "pass": true,
-   "steps": [
-    {
-     "what": "Three graphs shown",
-     "ok": true,
-     "detail": ""
-    },
-    {
-     "what": "Overlay shows deviation %",
-     "ok": true,
-     "detail": "9.1 %"
-    },
-    {
-     "what": "F-36 power from 415 V · 27.5 A · PF 0.85 is 16.815 kW",
-     "ok": true,
-     "detail": "16.815 kW"
-    },
-    {
-     "what": "Q–H and efficiency curves (F-34, F-35)",
-     "ok": true,
-     "detail": ""
-    }
-   ]
-  },
-  {
-   "id": 11,
-   "title": "Transformer, servo stabiliser and DG: Simulated \"Not available\" by default, Proposed calculated values behind the switch, Datasheet awaited where missing",
-   "pass": true,
-   "steps": [
-    {
-     "what": "Transformer: Live and Datasheet graphs, Simulated Not available",
-     "ok": true,
-     "detail": ""
-    },
-    {
-     "what": "Servo stabiliser: Live and Datasheet",
-     "ok": true,
-     "detail": ""
-    },
-    {
-     "what": "DG set: Live and Datasheet",
-     "ok": true,
-     "detail": ""
-    },
-    {
-     "what": "Jhansi transformer: Datasheet Not available (awaited)",
-     "ok": true,
-     "detail": ""
-    },
-    {
-     "what": "Demo switch on: transformer Simulated shows \"Calculated, not simulated\" (Proposed)",
-     "ok": true,
-     "detail": ""
-    }
-   ]
-  },
-  {
-   "id": 12,
-   "title": "Electrical faults raise EN-05 (PF, unbalance) and EN-04 (low flow) alerts after their hold time and clear when fixed (§8.4, §11)",
-   "pass": true,
-   "steps": [
-    {
-     "what": "No alert before the hold time",
-     "ok": true,
-     "detail": ""
-    },
-    {
-     "what": "After 30 min: PF, unbalance and low-flow alerts in the Etawah alarm console",
-     "ok": true,
-     "detail": ""
-    },
-    {
-     "what": "Equipment page shows the alerts",
-     "ok": true,
-     "detail": "EN-05 ⚠ Alert raised · Current unbalance 12.2 % above 10 % for 30 minEXP\nEN-04 ⚠ Alert raised · Flow at 60 % of rated (o"
-    },
-    {
-     "what": "Alerts clear when the faults are removed",
-     "ok": true,
-     "detail": ""
-    }
-   ]
-  },
-  {
-   "id": 13,
-   "title": "Responsive at 1440, 1280, 1024, 768 and 390 px: no sideways scroll, rail on tablet, drawer on phone, tables as cards, 44 px targets (§9)",
-   "pass": true,
-   "steps": [
-    {
-     "what": "No horizontal scroll on 6 pages at 5 widths",
-     "ok": true,
-     "detail": "30 of 30 pages fit"
-    },
-    {
-     "what": "Sidebar is a rail at 768",
-     "ok": true,
-     "detail": ""
-    },
-    {
-     "what": "Menu opens as a drawer at 390",
-     "ok": true,
-     "detail": ""
-    },
-    {
-     "what": "Tables show as cards at 390",
-     "ok": true,
-     "detail": ""
-    },
-    {
-     "what": "Top bar touch targets at least 44 px at 390",
-     "ok": true,
-     "detail": "0 smaller"
-    }
-   ]
-  },
-  {
-   "id": 14,
-   "title": "Coverage page: every PRD MVP and EXP ID is Interactive or Static; Parameters page lists 15.2 defaults and F-01..F-50 (§10)",
-   "pass": true,
-   "steps": [
-    {
-     "what": "PRD MVP/EXP IDs \"Not in mock\" = 0",
-     "ok": true,
-     "detail": "PRD Interactive: 261 Static: 65 Not in mock: 0 Phase 2 placeholder: 10 MVP or EXP “Not in mock”: 0 SRS Interactive: 204 Static: 45 Not in mock: 70 Phase 2 placeholder: 10 MVP or EXP “Not in mock”: 70"
-    },
-    {
-     "what": "Coverage table lists every PRD ID (SRS on its own tab)",
-     "ok": true,
-     "detail": "336 rows"
-    },
-    {
-     "what": "Parameters page shows 15.2 defaults and formula settings",
-     "ok": true,
-     "detail": ""
+     "detail": "0 of 292"
     }
    ]
   }

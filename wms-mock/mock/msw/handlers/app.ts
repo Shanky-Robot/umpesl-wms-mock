@@ -12,9 +12,9 @@ import { meters } from '../../seed/ami'
 export const SITES = [
   { id: 'TW3', name: 'TW-3 Lahargird', kind: 'Tubewell', dma_id: 'dma_jhs_03', diagram: 'D-TW3' },
   { id: 'DMA3', name: 'DMA-03 inlet', kind: 'DMA inlet', dma_id: 'dma_jhs_03' },
-  { id: 'OHT7', name: 'OHT-7 Civil Lines', kind: 'Tank', dma_id: 'dma_jhs_02', tank: 'OHT-07' },
+  { id: 'OHT7', name: 'OHT (Lahargird campus)', kind: 'Tank', dma_id: 'dma_jhs_02', tank: 'OHT-07' },
   { id: 'CWR', name: 'CWR Lahargird', kind: 'Clear water reservoir', dma_id: 'dma_jhs_03', tank: 'CWR-LHG' },
-  { id: 'TW7', name: 'TW-7 Pichhore', kind: 'Tubewell', dma_id: 'dma_jhs_05' },
+  { id: 'TW7', name: 'TW-7 Pichhore', kind: 'Tubewell', dma_id: 'dma_jhs_02' },
 ]
 const APP_ROLES = ['FE', 'CR', 'UA', 'MG', 'SA', 'PA']
 function guard(request: Request) { const u = currentUser(request); if (!u) return { err: sendError('UNAUTHENTICATED', 'Sign in to continue.') }; if (!APP_ROLES.includes(u.role)) return { err: sendError('FORBIDDEN', 'The operator app is for FE, CR, UA and MG (SRS 2.5).') }; return { u } }

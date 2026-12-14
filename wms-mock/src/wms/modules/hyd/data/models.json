@@ -1,0 +1,418 @@
+[
+ {
+  "key": "jhansi",
+  "town": "jhansi",
+  "town_name": "Jhansi",
+  "ulb_id": "ulb_jhs",
+  "label": "Delivered model",
+  "inp": "Jhansi_SourceToEnd.inp",
+  "approved": true,
+  "counts": {
+   "junctions": 588,
+   "reservoirs": 1,
+   "tanks": 2,
+   "pipes": 689,
+   "pumps": 3,
+   "valves": 15,
+   "PRV": 3,
+   "PSV": 0,
+   "PBV": 0,
+   "FCV": 5,
+   "TCV": 7,
+   "GPV": 0,
+   "cv_pipes": 0,
+   "patterns": 6,
+   "curves": 6,
+   "controls": 0,
+   "rules": 0,
+   "labels": 0,
+   "vertices": 1724
+  },
+  "units": {
+   "flow": "L/s",
+   "flowCode": "LPS",
+   "headloss_formula": "H-W",
+   "si": true
+  },
+  "demand_model": "DDA",
+  "title": [
+   "Scenario: WTP_Costomer",
+   "Date: 16/11/2026 10:56:33 AM"
+  ],
+  "bbox": [
+   78.456178,
+   25.264781,
+   78.55389,
+   25.480269
+  ],
+  "crs": "EPSG:32644 (WGS 84 / UTM 44N) detected from the coordinate range; projected to EPSG:4326",
+  "georef_median_m": 0,
+  "errors": 0,
+  "warnings": 0,
+  "bytes": 382461
+ },
+ {
+  "key": "bareilly",
+  "town": "bareilly",
+  "town_name": "Bareilly",
+  "ulb_id": "ulb_brl",
+  "label": "Delivered model",
+  "inp": "BAREILLY.inp",
+  "approved": true,
+  "counts": {
+   "junctions": 392,
+   "reservoirs": 2,
+   "tanks": 1,
+   "pipes": 476,
+   "pumps": 2,
+   "valves": 9,
+   "PRV": 0,
+   "PSV": 0,
+   "PBV": 0,
+   "FCV": 4,
+   "TCV": 5,
+   "GPV": 0,
+   "cv_pipes": 0,
+   "patterns": 6,
+   "curves": 4,
+   "controls": 0,
+   "rules": 0,
+   "labels": 0,
+   "vertices": 2512
+  },
+  "units": {
+   "flow": "L/s",
+   "flowCode": "LPS",
+   "headloss_formula": "H-W",
+   "si": true
+  },
+  "demand_model": "DDA",
+  "title": [
+   "Scenario: Without Booster Pump",
+   "Date: 24/10/2026 10:49:21"
+  ],
+  "bbox": [
+   79.421963,
+   28.383076,
+   79.429945,
+   28.391303
+  ],
+  "crs": "EPSG:32644 (WGS 84 / UTM 44N) detected from the coordinate range; projected to EPSG:4326",
+  "georef_median_m": 0,
+  "errors": 0,
+  "warnings": 0,
+  "bytes": 335705
+ },
+ {
+  "key": "lakhimpur",
+  "town": "lakhimpur",
+  "town_name": "Lakhimpur",
+  "ulb_id": "ulb_lkp",
+  "label": "Approved with 10 % length",
+  "inp": "LAKHIMPUR.inp",
+  "approved": true,
+  "counts": {
+   "junctions": 308,
+   "reservoirs": 2,
+   "tanks": 1,
+   "pipes": 357,
+   "pumps": 2,
+   "valves": 11,
+   "PRV": 0,
+   "PSV": 0,
+   "PBV": 0,
+   "FCV": 4,
+   "TCV": 7,
+   "GPV": 0,
+   "cv_pipes": 0,
+   "patterns": 6,
+   "curves": 4,
+   "controls": 0,
+   "rules": 0,
+   "labels": 0,
+   "vertices": 2540
+  },
+  "units": {
+   "flow": "L/s",
+   "flowCode": "LPS",
+   "headloss_formula": "H-W",
+   "si": true
+  },
+  "demand_model": "DDA",
+  "title": [
+   "Scenario: Scenario - 1",
+   "Date: 24/10/2026 11:17:47"
+  ],
+  "bbox": [
+   80.773908,
+   27.926202,
+   80.785952,
+   27.938386
+  ],
+  "crs": "EPSG:32644 (WGS 84 / UTM 44N) detected from the coordinate range; projected to EPSG:4326",
+  "georef_median_m": 0,
+  "errors": 0,
+  "warnings": 0,
+  "bytes": 220066
+ },
+ {
+  "key": "lakhimpur.without10",
+  "town": "lakhimpur",
+  "town_name": "Lakhimpur",
+  "ulb_id": "ulb_lkp",
+  "label": "Without 10 % length",
+  "inp": "LAKHIMPUR-2.inp",
+  "approved": false,
+  "counts": {
+   "junctions": 308,
+   "reservoirs": 2,
+   "tanks": 1,
+   "pipes": 357,
+   "pumps": 2,
+   "valves": 11,
+   "PRV": 0,
+   "PSV": 0,
+   "PBV": 0,
+   "FCV": 4,
+   "TCV": 7,
+   "GPV": 0,
+   "cv_pipes": 0,
+   "patterns": 6,
+   "curves": 4,
+   "controls": 0,
+   "rules": 0,
+   "labels": 0,
+   "vertices": 2540
+  },
+  "units": {
+   "flow": "L/s",
+   "flowCode": "LPS",
+   "headloss_formula": "H-W",
+   "si": true
+  },
+  "demand_model": "DDA",
+  "title": [
+   "Scenario: Scenario - 1",
+   "Date: 24/10/2026 11:32:02"
+  ],
+  "bbox": [
+   80.773908,
+   27.926202,
+   80.785952,
+   27.938386
+  ],
+  "crs": "EPSG:32644 (WGS 84 / UTM 44N) detected from the coordinate range; projected to EPSG:4326",
+  "georef_median_m": 0,
+  "errors": 0,
+  "warnings": 0,
+  "bytes": 223653
+ },
+ {
+  "key": "farrukhabad",
+  "town": "farrukhabad",
+  "town_name": "Farrukhabad",
+  "ulb_id": "ulb_fkb",
+  "label": "Approved with 10 % length",
+  "inp": "FARRUKHABAD.inp",
+  "approved": true,
+  "counts": {
+   "junctions": 418,
+   "reservoirs": 3,
+   "tanks": 1,
+   "pipes": 475,
+   "pumps": 3,
+   "valves": 8,
+   "PRV": 0,
+   "PSV": 0,
+   "PBV": 0,
+   "FCV": 4,
+   "TCV": 4,
+   "GPV": 0,
+   "cv_pipes": 0,
+   "patterns": 8,
+   "curves": 6,
+   "controls": 0,
+   "rules": 0,
+   "labels": 0,
+   "vertices": 751
+  },
+  "units": {
+   "flow": "L/s",
+   "flowCode": "LPS",
+   "headloss_formula": "H-W",
+   "si": true
+  },
+  "demand_model": "DDA",
+  "title": [
+   "Scenario: Without Booster Pump",
+   "Date: 24/10/2026 13:56:23"
+  ],
+  "bbox": [
+   79.596718,
+   27.379629,
+   79.606547,
+   27.38611
+  ],
+  "crs": "EPSG:32644 (WGS 84 / UTM 44N) detected from the coordinate range; projected to EPSG:4326",
+  "georef_median_m": 0,
+  "errors": 0,
+  "warnings": 0,
+  "bytes": 257354
+ },
+ {
+  "key": "farrukhabad.without10",
+  "town": "farrukhabad",
+  "town_name": "Farrukhabad",
+  "ulb_id": "ulb_fkb",
+  "label": "Without 10 % length",
+  "inp": "FARRUKHABAD-2.inp",
+  "approved": false,
+  "counts": {
+   "junctions": 418,
+   "reservoirs": 3,
+   "tanks": 1,
+   "pipes": 475,
+   "pumps": 3,
+   "valves": 8,
+   "PRV": 0,
+   "PSV": 0,
+   "PBV": 0,
+   "FCV": 4,
+   "TCV": 4,
+   "GPV": 0,
+   "cv_pipes": 0,
+   "patterns": 8,
+   "curves": 6,
+   "controls": 0,
+   "rules": 0,
+   "labels": 0,
+   "vertices": 751
+  },
+  "units": {
+   "flow": "L/s",
+   "flowCode": "LPS",
+   "headloss_formula": "H-W",
+   "si": true
+  },
+  "demand_model": "DDA",
+  "title": [
+   "Scenario: Without Booster Pump",
+   "Date: 24/10/2026 15:14:15"
+  ],
+  "bbox": [
+   79.596718,
+   27.379629,
+   79.606547,
+   27.38611
+  ],
+  "crs": "EPSG:32644 (WGS 84 / UTM 44N) detected from the coordinate range; projected to EPSG:4326",
+  "georef_median_m": 0,
+  "errors": 0,
+  "warnings": 0,
+  "bytes": 262176
+ },
+ {
+  "key": "etawah",
+  "town": "etawah",
+  "town_name": "Etawah",
+  "ulb_id": "ulb_etw",
+  "label": "Approved with 10 % length",
+  "inp": "Etawah_ULB_with10%.inp",
+  "approved": true,
+  "counts": {
+   "junctions": 282,
+   "reservoirs": 3,
+   "tanks": 1,
+   "pipes": 336,
+   "pumps": 4,
+   "valves": 7,
+   "PRV": 0,
+   "PSV": 0,
+   "PBV": 0,
+   "FCV": 4,
+   "TCV": 3,
+   "GPV": 0,
+   "cv_pipes": 0,
+   "patterns": 7,
+   "curves": 8,
+   "controls": 0,
+   "rules": 0,
+   "labels": 0,
+   "vertices": 1308
+  },
+  "units": {
+   "flow": "L/s",
+   "flowCode": "LPS",
+   "headloss_formula": "H-W",
+   "si": true
+  },
+  "demand_model": "DDA",
+  "title": [
+   "Scenario: With BPS",
+   "Date: 30/10/2026 2:33:50 PM"
+  ],
+  "bbox": [
+   79.016218,
+   26.784797,
+   79.033263,
+   26.790294
+  ],
+  "crs": "EPSG:32644 (WGS 84 / UTM 44N) detected from the coordinate range; projected to EPSG:4326",
+  "georef_median_m": 0,
+  "errors": 0,
+  "warnings": 0,
+  "bytes": 175016
+ },
+ {
+  "key": "etawah.without10",
+  "town": "etawah",
+  "town_name": "Etawah",
+  "ulb_id": "ulb_etw",
+  "label": "Without 10 % length",
+  "inp": "Etawah_ULB_without10%.inp",
+  "approved": false,
+  "counts": {
+   "junctions": 282,
+   "reservoirs": 3,
+   "tanks": 1,
+   "pipes": 336,
+   "pumps": 4,
+   "valves": 7,
+   "PRV": 0,
+   "PSV": 0,
+   "PBV": 0,
+   "FCV": 4,
+   "TCV": 3,
+   "GPV": 0,
+   "cv_pipes": 0,
+   "patterns": 7,
+   "curves": 8,
+   "controls": 0,
+   "rules": 0,
+   "labels": 0,
+   "vertices": 1308
+  },
+  "units": {
+   "flow": "L/s",
+   "flowCode": "LPS",
+   "headloss_formula": "H-W",
+   "si": true
+  },
+  "demand_model": "DDA",
+  "title": [
+   "Scenario: With BPS",
+   "Date: 15/10/2026 3:02:29 PM"
+  ],
+  "bbox": [
+   79.016218,
+   26.784797,
+   79.033263,
+   26.790294
+  ],
+  "crs": "EPSG:32644 (WGS 84 / UTM 44N) detected from the coordinate range; projected to EPSG:4326",
+  "georef_median_m": 0,
+  "errors": 0,
+  "warnings": 0,
+  "bytes": 179076
+ }
+]

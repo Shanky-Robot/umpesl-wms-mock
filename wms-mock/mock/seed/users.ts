@@ -18,7 +18,7 @@ export const ROLES: RoleDef[] = [
 
 export interface StaffUser {
   id: string; email: string; name: string; mobile: string; role: RoleCode; scope: string[]; scope_label: string
-  status: 'active' | 'invited' | 'suspended' | 'locked' | 'expired_invite'; two_factor: boolean; demo?: boolean
+  status: 'active' | 'invited' | 'pending' | 'suspended' | 'locked' | 'expired_invite' | 'deactivated'; two_factor: boolean; demo?: boolean
   last_login?: string; support_ticket?: string; support_expires_at?: string; designation?: string
 }
 export interface ConsumerLogin { mobile: string; name: string; connections: string[]; preview?: boolean }
@@ -47,7 +47,7 @@ export function buildDemoUsers(now: number): StaffUser[] {
     { id: 'usr_pur_vw', email: 'observer@purnia.example', name: 'Manish Thakur', mobile: '9876500034', role: 'VW', scope: ['ulb_pz3'], scope_label: 'Zone 3 East', status: 'invited', two_factor: false },
     // Demo-only sign-in states
     { id: 'usr_locked', email: 'locked@demo.umpesl.in', name: 'Deepak Gupta', mobile: '9876500021', role: 'CR', scope: ['ulb_jhs'], scope_label: 'Jhansi', status: 'active', two_factor: true, demo: true },
-    { id: 'usr_invite_exp', email: 'invite.expired@demo.umpesl.in', name: 'Sunita Pal', mobile: '9876500022', role: 'FE', scope: ['dma_jhs_05'], scope_label: 'Jhansi · DMA-05', status: 'expired_invite', two_factor: false, demo: true },
+    { id: 'usr_invite_exp', email: 'invite.expired@demo.umpesl.in', name: 'Sunita Pal', mobile: '9876500022', role: 'FE', scope: ['dma_jhs_02'], scope_label: 'Jhansi · DMA-02', status: 'expired_invite', two_factor: false, demo: true },
     { id: 'usr_suspended', email: 'suspended@demo.umpesl.in', name: 'Manoj Kumar', mobile: '9876500023', role: 'VW', scope: ['ulb_jhs'], scope_label: 'Jhansi', status: 'suspended', two_factor: false, demo: true },
     { id: 'usr_sup_exp', email: 'sup.expired@demo.umpesl.in', name: 'Arjun Nair (Cidroy)', mobile: '9876500024', role: 'SUP', scope: ['ulb_jhs'], scope_label: 'Jhansi · ticket SUP-0987', status: 'active', two_factor: true, demo: true, support_ticket: 'SUP-0987', support_expires_at: new Date(now - 2 * h).toISOString() },
   ]
@@ -55,7 +55,7 @@ export function buildDemoUsers(now: number): StaffUser[] {
 
 export const CONSUMER_LOGINS: ConsumerLogin[] = [
   { mobile: '9876543221', name: 'Ramesh Saxena', connections: ['JHS/03/004512', 'JHS/03/004513'] },
-  { mobile: '9415022107', name: 'Geeta Devi', connections: ['JHS/05/007781'], preview: true },
+  { mobile: '9415022107', name: 'Geeta Devi', connections: ['JHS/02/007781'], preview: true },
 ]
 
 /** ~60 more staff across ULBs, deterministic. */
