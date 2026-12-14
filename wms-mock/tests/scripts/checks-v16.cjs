@@ -74,6 +74,22 @@ const rec = (id, title, steps) => { const pass = steps.every(s => s[1]); results
     ['At least 36 settings', th.rows >= 36, String(th.rows)], ['Grouped', th.groups >= 10, String(th.groups)], ['Project-only rows marked', th.projOnly > 0, String(th.projOnly)],
     ['ULB override of a project-only value refused', !uaBad.ok && [400, 403].includes(uaBad.status), `${uaBad.status} ${uaBad.code} ${uaBad.msg || ''}`]])
 
+  // ---- V16-08 Batch 5 access-management screens on the mock API (maker-checker, narrowing only, gates)
+  await signIn('SA')
+  const role = await api('/admin/v16/roles', { method: 'POST', body: { name: 'Check role ' + Date.now(), template: 'CR', effective: '05-01-2027', reason: 'checks-v16 run', features: { alarm_export: 'O' }, submit: true } })
+  const vwNrw = await api('/admin/v16/roles', { method: 'POST', body: { name: 'Viewer plus', template: 'VW', effective: '05-01-2027', reason: 'x', features: { nrw: 'V' } } })
+  const ta = await api('/admin/v16/temp-access'); const cr = ta.r.users.find(u => u.role === 'CR'); const other = ta.r.ulbs.find(x => !cr.scope.includes(x.id))
+  const long = await api('/admin/v16/temp-access', { method: 'POST', body: { user_id: cr.id, ulb: other.id, from: '2026-12-15T00:00:00+05:30', to: '2027-02-15T00:00:00+05:30', reason: 'cover duty', rights: ['View'] } })
+  const ok = await api('/admin/v16/temp-access', { method: 'POST', body: { user_id: cr.id, ulb: other.id, from: '2026-12-15T00:00:00+05:30', to: '2026-12-22T00:00:00+05:30', reason: 'cover duty', rights: ['View'] } })
+  const cidr = await api('/admin/v16/session-policy', { method: 'PUT', body: { policy: { min_len: 12, expiry_days: 90, lock_after: 5, lock_min: 15, reset_min: 10, idle_min: 30, ip: [{ applies: 'x', ranges: '10.20.0.0' }] } } })
+  const exp = await api('/admin/v16/expansion'); const openU = exp.r.data.find(x => x.gates.some(g => !g[1])); const doneU = exp.r.data.find(x => x.gates.every(g => g[1])); const gate = await api(`/admin/v16/expansion/${openU.id}/live`, { method: 'POST', body: { live: true } })
+  const liveOk = await api(`/admin/v16/expansion/${doneU.id}/live`, { method: 'POST', body: { live: true } })
+  await signIn('VW'); const vwRole = await api('/admin/v16/roles', { method: 'POST', body: { name: 'x', template: 'CR', effective: '05-01-2027' } })
+  rec('V16-08', 'Access screens: custom role via approval, no NRW for Viewer roles, 30-day temporary access, CIDR check, go-live gates', [
+    ['Custom role submit returns 202', role.ok && role.r.__status === 202, JSON.stringify(role).slice(0, 120)], ['Viewer-based role with NRW refused', !vwNrw.ok && vwNrw.code === 'VALIDATION'],
+    ['Temporary access over 30 days refused', !long.ok && long.status === 400], ['Temporary access granted', ok.ok, ok.msg || ''], ['Bad CIDR refused', !cidr.ok && cidr.code === 'VALIDATION'],
+    ['Data live refused with open gates', !gate.ok && gate.code === 'CONFLICT', JSON.stringify(gate).slice(0, 160) ], ['Data live allowed when every gate is done', liveOk.ok, liveOk.msg || ''], ['Viewer cannot create roles', !vwRole.ok && vwRole.status === 403]])
+
   rec('V16-00', 'No page errors during the checks', [['Page errors', errs.length === 0, errs.slice(0, 3).join(' | ')]])
   fs.mkdirSync(path.join(ROOT, 'tests/out'), { recursive: true })
   fs.writeFileSync(path.join(ROOT, 'tests/out/checks-v16.json'), JSON.stringify({ run_at: new Date().toISOString(), results }, null, 1))

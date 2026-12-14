@@ -37,6 +37,7 @@ import { GisModelUploads, IntakeGates, LayerSettings, GisExport, LeakHeatmap, Su
 import { PumpSchedule } from './v12/PumpSchedule'
 import { HydHome, SimRuns, ModelElements, Validation, VersionCompare, RunSetup, Recommendations, Calibration, HydSettings } from './hyd/Hyd'
 import { AcceptInvite, TwoFactorSetup } from '../auth/SignUp'
+import { CustomRoleEditor, ApprovalRules, SessionPolicy, TempAccess, ConsumerFields, ConsumerUpload, ExpansionStatus } from './v16/Uam'
 import { ConsoleShell, ScopePickerPage, IdleTimeoutPage, SearchResults, NotificationCentre, ExportDialogPage, ShareLinkPage, PendingChangePage, ErrorStatesPage, HelpLinksPage } from './v16/Shared'
 // MapLibre + network data load on first visit to a GIS screen (keeps the first load small).
 const GisMap = lazy(() => import('./ghm/GisMap').then(m => ({ default: m.GisMap })))
@@ -84,4 +85,6 @@ export const REACT_SCREENS: Record<string, ComponentType<{ screen: Screen }>> = 
   // BA prompt v1.6 batch 5a: shared patterns made interactive
   'WEB-M1-05': ConsoleShell, 'SHR-02': ConsoleShell, 'SHR-03': ScopePickerPage, 'SHR-09': IdleTimeoutPage, 'SHR-04': SearchResults, 'SHR-05': NotificationCentre,
   'SHR-06': ExportDialogPage, 'SHR-07': ShareLinkPage, 'SHR-08': PendingChangePage, 'SHR-10': ErrorStatesPage, 'SHR-11': ErrorStatesPage, 'SHR-12': ErrorStatesPage, 'SHR-14': HelpLinksPage,
+  // BA prompt v1.6 batch 5b: access management
+  'WEB-M1-13': CustomRoleEditor, 'WEB-M1-16': ApprovalRules, 'WEB-M1-18': SessionPolicy, 'WEB-M1-14': FeatureToggles, 'WEB-M1-15': TempAccess, 'WEB-M1-37': ConsumerFields, 'WEB-M1-34': ConsumerUpload, 'WEB-M1-39': ExpansionStatus,
 }
