@@ -90,6 +90,20 @@ const rec = (id, title, steps) => { const pass = steps.every(s => s[1]); results
     ['Temporary access over 30 days refused', !long.ok && long.status === 400], ['Temporary access granted', ok.ok, ok.msg || ''], ['Bad CIDR refused', !cidr.ok && cidr.code === 'VALIDATION'],
     ['Data live refused with open gates', !gate.ok && gate.code === 'CONFLICT', JSON.stringify(gate).slice(0, 160) ], ['Data live allowed when every gate is done', liveOk.ok, liveOk.msg || ''], ['Viewer cannot create roles', !vwRole.ok && vwRole.status === 403]])
 
+  // ---- V16-09 Batch 5 meter and billing screens
+  await signIn('UA')
+  const dec = await api('/admin/v16/vendors/ripple/decode', { method: 'POST', body: { payload: JSON.stringify({ DevEUI: '70B3D5E75E01A3F2', Date_Time: '2026-12-08T06:00:00+05:30', TotalForwardFlow: [61198, 61241], Voltage: 3.5, AlarmFlags: 4096 }) } })
+  const xyl = await api('/admin/v16/vendors/xylem/decode', { method: 'POST', body: { payload: '{}' } })
+  const imp = await api('/admin/v16/meter-import', { method: 'POST', body: { csv: 'serial,dev_eui,vendor,connection\nA,70B3D5E75E09A001,Ripple,\nB,70B3D5E75E01D0,Ripple,\nC,70B3D5E75E09A003,Riple,', file: 't.csv' } })
+  const low = await api('/admin/v16/meters/70B3D5E75E01B077/replace', { method: 'POST', body: { action: 'replace', close: '2026-12-08', closing: 1, new_meter: '', reason: 'faulty display' } })
+  const rb = await api('/admin/v16/rebill', { method: 'POST', body: { tariff: 'TRF-JHS-COM', pct: 10, from: '2026-11-01' } })
+  const gaps = await api('/admin/v16/gaps?dma=dma_jhs_03'); const pull = await api('/admin/v16/gaps/pull', { method: 'POST', body: { dma: 'dma_jhs_03' } }); const gaps2 = await api('/admin/v16/gaps?dma=dma_jhs_03')
+  await signIn('VW'); const vwUse = await api('/admin/v16/usage/' + encodeURIComponent('JHS/03/004512'))
+  rec('V16-09', 'Meter and billing screens: payload decode, import checks, closing read, re-bill approval, back-fill, Viewer blocked', [
+    ['Ripple sample decodes to m³ with Leakage flag', dec.ok && dec.r.reads[0].m3 === 61.198 && dec.r.flags.includes('Leakage'), JSON.stringify(dec.r || dec).slice(0, 120)], ['Unverified adapter refuses decode', !xyl.ok && xyl.code === 'CONFLICT'],
+    ['Import finds 1 valid and 2 errors', imp.ok && imp.r.import.valid === 1 && imp.r.import.errors.length === 2], ['Closing read below last read refused', !low.ok && low.code === 'VALIDATION'],
+    ['Backdated re-bill goes to approval (202)', rb.ok && rb.r.__status === 202, rb.msg || ''], ['Pull from buffer back-fills days', pull.ok && gaps2.r.back > gaps.r.back, `${gaps.r?.back} → ${gaps2.r?.back}`], ['Viewer cannot open consumer usage', !vwUse.ok && vwUse.status === 403]])
+
   rec('V16-00', 'No page errors during the checks', [['Page errors', errs.length === 0, errs.slice(0, 3).join(' | ')]])
   fs.mkdirSync(path.join(ROOT, 'tests/out'), { recursive: true })
   fs.writeFileSync(path.join(ROOT, 'tests/out/checks-v16.json'), JSON.stringify({ run_at: new Date().toISOString(), results }, null, 1))
