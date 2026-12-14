@@ -116,6 +116,17 @@ const rec = (id, title, steps) => { const pass = steps.every(s => s[1]); results
     ['Geometry change refused', !geo.ok && geo.code === 'VALIDATION'], ['Bulk update makes a new GIS version', bu.ok && bu.r.version !== v0, `${v0} → ${bu.r?.version}`], ['Emergency note added', en.ok], ['Close without note refused', !ec0.ok && ec0.code === 'VALIDATION'],
     ['Management reviews', rev.ok], ['Management cannot approve', !mgAp.ok], ['ULB Admin approves after review', ap.ok, ap.msg || ''], ['Viewer gets 403 on the audit (NRW)', !vwAud.ok && vwAud.status === 403], ['Viewer cannot act on the emergency', !vwEm.ok && vwEm.status === 403]])
 
+  // ---- V16-11 Batch 6 graphs: v1.6 §8.3 extras and AR-04 on graph export
+  await signIn('SA'); await go('/scada/trends?tags=LIT%20901', 2500)
+  const saExp = await p.$$eval('.tagchart .tc-h button', a => a.filter(b => /CSV|Excel/.test(b.textContent)).length); const dte = await p.$eval('[data-extra="days-to-empty"]', e => e.textContent).catch(() => '')
+  const rlt = await p.evaluate(() => document.body.innerText.includes('LL 10 / L 20 / H 90 / HH 100'))
+  await go('/scada/trends?tags=CDS%20107', 2500); const dose = await p.$eval('[data-extra="dose"]', e => e.textContent).catch(() => '')
+  await go('/scada/trends?tags=HLT%20303', 2500); const hlt = await p.evaluate(() => document.body.innerText.includes('0–20 m per PRD 15.2'))
+  await signIn('CR'); await go('/scada/trends?tags=LIT%20901', 2500); const crExp = await p.$$eval('.tagchart .tc-h button', a => a.filter(b => /CSV|Excel/.test(b.textContent)).length)
+  rec('V16-11', 'Graphs: tank bands and days-to-empty, dose per m³, HLT 0–20 m, graph export only with the export right', [
+    ['Tank LL/L/H/HH bands', rlt], ['Days-to-empty line', /days|not falling/.test(dte), dte.slice(0, 90)], ['Dose per m³ (Proposed)', /mL\/m³/.test(dose), dose.slice(0, 80)], ['HLT range 0–20 m', hlt],
+    ['Super Admin sees CSV/Excel on graphs', saExp > 0, String(saExp)], ['Control Room (no export right) sees none', crExp === 0, String(crExp)]])
+
   rec('V16-00', 'No page errors during the checks', [['Page errors', errs.length === 0, errs.slice(0, 3).join(' | ')]])
   fs.mkdirSync(path.join(ROOT, 'tests/out'), { recursive: true })
   fs.writeFileSync(path.join(ROOT, 'tests/out/checks-v16.json'), JSON.stringify({ run_at: new Date().toISOString(), results }, null, 1))

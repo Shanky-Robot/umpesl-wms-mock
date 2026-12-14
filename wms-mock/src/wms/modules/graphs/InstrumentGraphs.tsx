@@ -58,6 +58,10 @@ export function InstrumentGraphs({ tag, hoursInit = 24, compact = false, inDrawe
       : <><div className="g3-tabs" role="tablist" aria-label="Graph">{([1, 2, 3] as const).map(k => <button key={k} role="tab" aria-selected={tab === k} className={'fpill ' + (tab === k ? 'on' : '')} onClick={() => setTab(k)}>{k === 1 ? 'Live' : k === 2 ? 'Simulated' : 'Datasheet'}</button>)}</div>
         <div className={'g3 g3-show-' + (tab === 1 ? 'live' : tab === 2 ? 'sim' : 'ds')}>{g1}{g2}{g3}</div></>}
     {def.type === 'FIT' && !compact && <TagChart title={`${tag} · daily volume (from the totaliser)`} specs={[{ name: 'Daily volume', kind: 'live', unit: 'm³', bars: true, points: dailyVolumes(tag) }]} from={now() - 8 * 864e5} to={now()} height={160} exportName={tag + '_daily'} />}
+    {def.type === 'RLT' && !compact && (() => { const l = liveSample(tag, now()).v; const ago = liveSample(tag, now() - 3600e3).v; const fall = l != null && ago != null ? ago - l : null
+      return <div className="txt s" data-extra="days-to-empty">Level {l ?? '—'} m ({l != null ? Math.round(l * 10) : '—'} %) · {fall && fall > 0 ? <>falling {fall.toFixed(2)} m/h → empty in about <b>{(l! / fall / 24).toFixed(1)} days</b> at this rate (TP-13)</> : 'not falling: no days-to-empty'}</div> })()}
+    {def.type === 'CDS' && !compact && (() => { const lph = liveSample(tag, now()).v; const q = liveSample('FIT 302', now()).v
+      return <div className="txt s" data-extra="dose">Dose per m³ (Proposed): {lph != null && q ? <b>{(lph / q * 1000).toFixed(1)} mL/m³</b> : '—'} = dosing {lph ?? '—'} LPH ÷ flow {q ?? '—'} m³/h (FIT 302)</div> })()}
     {def.type === 'PUMP' && !compact && <div className="txt s">Starts today 2 · run hours today {((now() % 864e5) / 3600e3 > 10 ? 5 : 2.4).toFixed(1)} h · total run hours 18,412 h (PMP_RUN_HR) · no control from WMS (SEC-01).</div>}
   </section>)
 }

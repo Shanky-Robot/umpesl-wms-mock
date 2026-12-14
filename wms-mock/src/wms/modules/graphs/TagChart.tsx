@@ -82,7 +82,7 @@ export function TagChart({ title, specs, from, to, refs = [], bands = [], marker
   exportName?: string; masked?: boolean; footerExtra?: React.ReactNode; now?: number; onRange?: (from: number, to: number) => void
   /** UI-24: series that are already daily / hourly name their own resolution instead of the window's aggregation. */ aggLabel?: string
 }) {
-  const { user } = useSession()
+  const { user, perms } = useSession(); const canExport = perms?.can_export !== false // AR-04: export only with the right or the grant
   const box = useRef<HTMLDivElement>(null); const chart = useRef<echarts.ECharts | null>(null)
   const [loading, setLoading] = useState(true)
   const { out, ag } = useMemo(() => build(specs.slice(0, 8), from, to), [specs, from, to])
@@ -161,7 +161,7 @@ export function TagChart({ title, specs, from, to, refs = [], bands = [], marker
   const kinds = [...new Set(specs.map(s => s.kind))]
   return (<div className="tagchart" data-feature="tag-graphs">
     {!compact && <div className="tc-h"><b>{title}</b><span className="tc-kinds">{kinds.map(k => <span key={k} className={'vk vk-' + k}>{KIND_LABEL[k]}</span>)}</span>
-      <span className="sp" /><button className="btn btn-transparent btn-sm" onClick={() => exportAs('csv')}>CSV</button><button className="btn btn-transparent btn-sm" onClick={() => exportAs('xls')}>Excel</button></div>}
+      <span className="sp" />{canExport && <><button className="btn btn-transparent btn-sm" onClick={() => exportAs('csv')}>CSV</button><button className="btn btn-transparent btn-sm" onClick={() => exportAs('xls')}>Excel</button></>}</div>}
     <div className="tc-box" style={{ height }} aria-label={title} role="img">{loading && <div className="tc-skel" aria-busy="true"><span className="skl" style={{ width: '90%' }} /><span className="skl" style={{ width: '70%' }} /></div>}<div ref={box} style={{ width: '100%', height: '100%' }} /></div>
     {!compact && <div className="tc-legend">{out.map(p => { const st = statsOf(p.rows); const s = specs.find(x => x.name === p.name); return (
       <span key={p.name} className="tc-leg"><i style={{ background: s?.color || tagColor(p.name), borderStyle: p.kind === 'model' ? 'dashed' : p.kind === 'forecast' ? 'dotted' : 'solid' }} className={'vkl vkl-' + p.kind} />{p.name} <small>{st ? `min ${st.min.toFixed(2)} · max ${st.max.toFixed(2)} · avg ${st.avg.toFixed(2)} · last ${st.last.toFixed(2)} ${p.unit}` : 'No data received yet'}</small></span>) })}</div>}

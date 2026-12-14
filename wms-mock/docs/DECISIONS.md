@@ -43,7 +43,7 @@ BA build prompt v1.2 (13-12-2026). Order of precedence when sources disagree: **
 | D-20 | Pump curve | The pump summary gives shut-off head and the duty point, but no head at maximum discharge. | The "3-point fit" is a least-squares H = H0 − bQ² through shut-off and duty. The curve ends at the maximum discharge. Editing the points (audited) refits it. **Ask UMPESL** for the head at maximum discharge. |
 | D-21 | EN-04 efficiency | EN-04 says "efficiency below 75 %". Every rated wire-to-water efficiency in the summary is below 75 % (Etawah 74 % × 83 % = 61.4 %), so read literally it always fires. | Applied as **75 % of the rated value** for 30 min, and only where the ULB's efficiency flag is on (M5-10, needs a saved curve). **Ask UMPESL** which reading is meant. |
 | D-22 | F-36 | PF is not sent by every panel. | PF 0.85 is used as an **Estimate** (chip) when PF is missing. The worked Etawah example gives 16.815 kW (V 412/415/409, I 26.8/27.9/27.5, PF 0.86). |
-| D-23 | HLT range | The I/O list gives the tube-well HLT range as "2 PSI" (about 1.4 m of water), which looks wrong for a borewell. | The graph keeps 0–1.4 m as given and flags it in the range note. **Ask UMPESL.** |
+| D-23 | HLT range | The I/O list gives the tube-well HLT range as "2 PSI" (about 1.4 m of water), which looks wrong for a borewell. | The graph keeps 0–1.4 m as given and flags it in the range note. **Ask UMPESL.** Closed by D-106 (v1.6: 0–20 m). |
 | D-24 | Non-pump equipment | The model has no transformers, stabilisers, DG sets or panels (EN-09). | Their Simulated cell says "Not available". A **Proposed** switch shows a calculated expected curve from the datasheet values, labelled "Calculated, not simulated". It is off by default. |
 | D-25 | Datasheets awaited | Jhansi, Hardoi, Raebareli, Unnao and Badaun have no datasheet. | Listed as "Datasheet awaited". Efficiency rules stay off for them. |
 
@@ -172,6 +172,9 @@ Found while building BA prompt v1.1 in the cloud session (branch `ba-v1.1-cloud`
 | D-103 | Field Engineer and alarms (AR-06) | Acknowledge was hidden for FE. | Shown disabled with the tooltip "Field Engineers cannot acknowledge alarms (AR-06)" on the console and alarm detail. |
 | D-104 | Git (v1.6 §0.2) | v1.6 and CLAUDE.md say stage only. | Shanky 14-12-2026: commit each batch, on branch `wms-mock-v1.6`. |
 | D-105 | Sources (v1.6 §1) | v1.6 cites SRS v1.3; the SRS attached with the prompt was v1.2. | SRS v1.3 extracts in `docs/inputs/` are used; v1.2 only where v1.3 is silent. |
+| D-106 | HLT range (v1.6 §8.3) | v1.6 sets the tube-well HLT range to 0–20 m per PRD 15.2; the I/O list says "2 PSI" (D-23). | Graph 3 uses 0–20 m (PRD wins over the I/O list). D-23 closed. |
+| D-107 | Graph export (v1.6 §8.2, AR-04) | Graph CSV/Excel export was offered to every role. | Graph export buttons follow the same rule as table export: SA, PA, UA, or a user with the Super Admin export grant. |
+| D-108 | Static v1.2 screens (v1.6 §7) | 33 console screens were still static v1.2 content. | All rebuilt as React pages on the mock API (`modules/v16/*`, handlers `v16uam`, `v16ami`, `v16ops`, paths `/admin/v16/*`, Proposed – no SRS path). WEB-M1-14 reuses the Feature toggles page (Emergency off included). |
 
 ## Open questions for UMPESL
 
