@@ -104,6 +104,18 @@ const rec = (id, title, steps) => { const pass = steps.every(s => s[1]); results
     ['Import finds 1 valid and 2 errors', imp.ok && imp.r.import.valid === 1 && imp.r.import.errors.length === 2], ['Closing read below last read refused', !low.ok && low.code === 'VALIDATION'],
     ['Backdated re-bill goes to approval (202)', rb.ok && rb.r.__status === 202, rb.msg || ''], ['Pull from buffer back-fills days', pull.ok && gaps2.r.back > gaps.r.back, `${gaps.r?.back} → ${gaps2.r?.back}`], ['Viewer cannot open consumer usage', !vwUse.ok && vwUse.status === 403]])
 
+  // ---- V16-10 Batch 5 GIS, emergency and water audit
+  await signIn('UA')
+  const geo = await api('/admin/v16/gis/bulk', { method: 'POST', body: { ids: ['SV-3'], field: 'geometry', value: 'x', reason: 'test move' } })
+  const v0 = (await api('/admin/v16/gis/overrides')).r.version; const bu = await api('/admin/v16/gis/bulk', { method: 'POST', body: { ids: ['SV-3', 'SV-4'], field: 'status', value: 'Closed', reason: 'field survey' } })
+  const en = await api('/admin/v16/emergency/note', { method: 'POST', body: { text: 'Valve SV-16 closed on site' } }); const ec0 = await api('/admin/v16/emergency/close', { method: 'POST', body: { note: '' } })
+  await signIn('MG'); const rev = await api('/admin/v16/water-audit/sign', { method: 'POST', body: { ulb: 'ulb_jhs', step: 'review' } }); const mgAp = await api('/admin/v16/water-audit/sign', { method: 'POST', body: { ulb: 'ulb_jhs', step: 'approve' } })
+  await signIn('UA'); const ap = await api('/admin/v16/water-audit/sign', { method: 'POST', body: { ulb: 'ulb_jhs', step: 'approve' } })
+  await signIn('VW'); const vwAud = await api('/admin/v16/water-audit?ulb=ulb_jhs'); const vwEm = await api('/admin/v16/emergency/note', { method: 'POST', body: { text: 'x x x' } })
+  rec('V16-10', 'GIS bulk update (attributes only, new version), emergency timeline, water audit review then approval, Viewer blocked', [
+    ['Geometry change refused', !geo.ok && geo.code === 'VALIDATION'], ['Bulk update makes a new GIS version', bu.ok && bu.r.version !== v0, `${v0} → ${bu.r?.version}`], ['Emergency note added', en.ok], ['Close without note refused', !ec0.ok && ec0.code === 'VALIDATION'],
+    ['Management reviews', rev.ok], ['Management cannot approve', !mgAp.ok], ['ULB Admin approves after review', ap.ok, ap.msg || ''], ['Viewer gets 403 on the audit (NRW)', !vwAud.ok && vwAud.status === 403], ['Viewer cannot act on the emergency', !vwEm.ok && vwEm.status === 403]])
+
   rec('V16-00', 'No page errors during the checks', [['Page errors', errs.length === 0, errs.slice(0, 3).join(' | ')]])
   fs.mkdirSync(path.join(ROOT, 'tests/out'), { recursive: true })
   fs.writeFileSync(path.join(ROOT, 'tests/out/checks-v16.json'), JSON.stringify({ run_at: new Date().toISOString(), results }, null, 1))

@@ -39,6 +39,7 @@ import { HydHome, SimRuns, ModelElements, Validation, VersionCompare, RunSetup, 
 import { AcceptInvite, TwoFactorSetup } from '../auth/SignUp'
 import { CustomRoleEditor, ApprovalRules, SessionPolicy, TempAccess, ConsumerFields, ConsumerUpload, ExpansionStatus } from './v16/Uam'
 import { VendorAdapters, MeterImport, BillNotices, GapFill, MeterReplace, ConsumerUsage, BackdatedTariff } from './v16/Ami'
+import { AttributeTable, ElevationView, GisVisualReport, EmergencyView, WaterAudit } from './v16/GisOps'
 import { ConsoleShell, ScopePickerPage, IdleTimeoutPage, SearchResults, NotificationCentre, ExportDialogPage, ShareLinkPage, PendingChangePage, ErrorStatesPage, HelpLinksPage } from './v16/Shared'
 // MapLibre + network data load on first visit to a GIS screen (keeps the first load small).
 const GisMap = lazy(() => import('./ghm/GisMap').then(m => ({ default: m.GisMap })))
@@ -90,4 +91,6 @@ export const REACT_SCREENS: Record<string, ComponentType<{ screen: Screen }>> = 
   'WEB-M1-13': CustomRoleEditor, 'WEB-M1-16': ApprovalRules, 'WEB-M1-18': SessionPolicy, 'WEB-M1-14': FeatureToggles, 'WEB-M1-15': TempAccess, 'WEB-M1-37': ConsumerFields, 'WEB-M1-34': ConsumerUpload, 'WEB-M1-39': ExpansionStatus,
   // BA prompt v1.6 batch 5c: meters and billing
   'WEB-M3-06': VendorAdapters, 'WEB-M3-03': MeterImport, 'WEB-M3-18': BillNotices, 'WEB-M3-10': GapFill, 'WEB-M3-05': MeterReplace, 'WEB-M3-11': ConsumerUsage, 'WEB-M3-17': BackdatedTariff,
+  // BA prompt v1.6 batch 5d: GIS, emergency and water audit
+  'WEB-M4-03': AttributeTable, 'WEB-M4-20': ElevationView, 'WEB-M4-18': GisVisualReport, 'WEB-M5-09': EmergencyView, 'WEB-M5-11': WaterAudit,
 }
