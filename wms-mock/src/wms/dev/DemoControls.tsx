@@ -5,7 +5,7 @@ import { toast } from '@medusajs/ui'
 import { api } from '../lib/api'
 import { ui, useUi } from '../lib/ui-state'
 import { useSession } from '../auth/session'
-import { getDB } from '@mock/db'
+import { getDB, now } from '@mock/db'
 import { safeStorage } from '@mock/storage'
 import { projects, projectById, expFeaturesOn, ulbDataLive, projectOfNode } from '@mock/projects'
 import { resetAllLayouts } from '../modules/dap/DashEditor'
@@ -22,7 +22,7 @@ export function DemoControls() {
   const force = (k: string) => set({ force: { ...f.force, [k]: !f.force[k] } })
   const Sw = ({ on, onClick, label }: { on: boolean; onClick: () => void; label: string }) => <button role="switch" aria-checked={on} className={'btn ' + (on ? 'btn-primary' : 'btn-secondary')} onClick={onClick}>{on ? '● ' : '○ '}{label}</button>
   return (<div className="v12"><div className="app solo" style={{ overflow: 'auto', height: '100vh' }}><div className="pg" style={{ maxWidth: 1100, margin: '0 auto' }}><div className="ctr"><div className="p" data-screen-id="DEV-DEMO">
-    <div className="ph"><div><h1>Demo controls</h1><div className="sub">Mock only. Settings persist in this browser until “Reset demo data”.</div></div><div className="act"><button className="btn btn-secondary" onClick={() => nav(-1)}>Back</button><Link className="btn btn-secondary" to="/__screens">Screen index</Link></div></div>
+    <div className="ph"><div><h1>Demo controls</h1><div className="sub">Mock only. Settings persist in this browser until “Reset demo data”.</div></div><div className="act"><button className="btn btn-secondary" onClick={() => nav(-1)}>Back</button><Link className="btn btn-secondary" to="/__screens">Screen index</Link><Link className="btn btn-secondary" to="/__coverage" data-testid="demo-coverage">Coverage</Link><Link className="btn btn-secondary" to="/__checks">Checks</Link></div></div>
     <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 16 }}>
       <div className="card" style={{ gridColumn: '1 / -1' }}><div className="ch">Showcase (one click each)</div><div className="cb"><ul className="demo-show">
         <li><b>Maker-checker</b> · ULB Admin submits a threshold change, Super Admin approves it. <button className="btn btn-secondary" onClick={async () => { await switchRole('ua.jhansi@demo.umpesl.in'); nav('/settings/thresholds') }}>1 · Submit as UA</button> <button className="btn btn-secondary" onClick={async () => { await switchRole('sa@demo.umpesl.in'); nav('/approvals') }}>2 · Approve as SA</button></li>
@@ -55,6 +55,18 @@ export function DemoControls() {
         {ulbs.map(n => <Sw key={n.id} on={ulbDataLive(n.id)} onClick={() => projCtl({ data_live: { [n.id]: !ulbDataLive(n.id) } })} label={n.name} />)}
         <span className="txt s" style={{ width: '100%' }}>Dashboards <span className="proposed-badge">Proposed</span>:</span>
         <button className="btn btn-secondary" onClick={() => { resetAllLayouts(); toast.success('Dashboard layouts reset', { description: 'Every saved layout in this browser is cleared; role defaults show again.' }) }}>Reset dashboard layouts</button>
+      </div></div>
+      <div className="card" style={{ gridColumn: '1 / -1' }} data-testid="demo-electrical"><div className="ch">Instruments and electrical (BA prompt v1.1 §8, §11)</div><div className="cb" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+        <span className="txt s" style={{ width: '100%' }}>“Simulated” graph of non-pump equipment: EN-09 models pumps only, so the default is “Not available”. <span className="proposed-badge">Proposed</span></span>
+        <Sw on={!!f.calc_expected} onClick={() => set({ calc_expected: !f.calc_expected })} label="Calculated expected values (Proposed)" />
+        <span className="txt s" style={{ width: '100%' }}>Efficiency flag per ULB (M5-10), on only where a pump curve is saved:</span>
+        {[['ulb_etw', 'Etawah'], ['ulb_fkb', 'Farrukhabad'], ['ulb_brl', 'Bareilly'], ['ulb_lkp', 'Lakhimpur'], ['ulb_jhs', 'Jhansi (no datasheet)']].map(([k, l]) => <Sw key={k} on={!!(f.eff_flag || {})[k]} onClick={async () => { try { await api('/admin/wms/datasheets/eff-flag', { body: { ulb: k, on: !(f.eff_flag || {})[k] } }); load(); toast.success('Efficiency flag changed') } catch (e: any) { toast.error(e.message) } }} label={l} />)}
+        <span className="txt s" style={{ width: '100%' }}>Electrical faults on Etawah Tubewell-1 (each raises its alert after its hold time in demo time):</span>
+        {([['pf_drop', 'PF drop to 0.88 (EN-05, 15 min)'], ['unbalance', '12 % current unbalance (EN-05, 15 min)'], ['low_flow', 'Pump at 60 % of rated flow (EN-04, 30 min)'], ['plc_stop', 'PLC stops sending (M2-16, 5 min)']] as const).map(([k, l]) => { const ef = f.elec_faults || {}; return <Sw key={k} on={!!ef[k]} onClick={() => set({ elec_faults: { ...ef, [k]: ef[k] ? undefined : now() } })} label={l} /> })}
+        <button className="btn btn-secondary" onClick={() => set({ clock_offset_min: (f.clock_offset_min || 0) + 30 })} data-testid="demo-plus30">Advance demo clock 30 min</button>
+        <Link className="btn btn-secondary" to="/energy/web-en-05">Equipment performance</Link><Link className="btn btn-secondary" to="/alarms">Alarms console</Link><Link className="btn btn-secondary" to="/scada/trends">Trends</Link>
+        <span className="txt s" style={{ width: '100%' }}>Viewport (renders the console in a framed width, §9):</span>
+        {(['off', 'desktop', 'laptop', 'tablet', 'phone'] as const).map(v => <Sw key={v} on={u.viewport === v} onClick={() => { ui.set({ viewport: v }); if (v !== 'off') nav('/dashboard') }} label={v === 'off' ? 'Full window' : v === 'desktop' ? 'Desktop 1440' : v === 'laptop' ? 'Laptop 1024' : v === 'tablet' ? 'Tablet 768' : 'Phone 390'} />)}
       </div></div>
       <div className="card"><div className="ch">Channels and flags</div><div className="cb" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         <Sw on={f.offline} onClick={() => set({ offline: !f.offline })} label="Operator app offline" />

@@ -15,4 +15,5 @@ import { dapHandlers } from './dap'
 import { cfgHandlers } from './cfg'
 import { appHandlers } from './app'
 import { consumerHandlers } from './consumer'
-export const handlers = [...platformHandlers, ...authHandlers, ...meHandlers, ...governanceHandlers, ...demoHandlers, ...uamHandlers, ...tenancyHandlers, ...scadaHandlers, ...amiHandlers, ...opsHandlers, ...acwHandlers, ...dapHandlers, ...cfgHandlers, ...appHandlers, ...consumerHandlers, ...dashHandlers, ...searchHandlers]
+import { instHandlers } from './inst'
+export const handlers = [...platformHandlers, ...authHandlers, ...meHandlers, ...governanceHandlers, ...demoHandlers, ...uamHandlers, ...tenancyHandlers, ...instHandlers, ...scadaHandlers, ...amiHandlers, ...opsHandlers, ...acwHandlers, ...dapHandlers, ...cfgHandlers, ...appHandlers, ...consumerHandlers, ...dashHandlers, ...searchHandlers]

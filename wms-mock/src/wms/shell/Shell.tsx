@@ -4,7 +4,7 @@ import { DropdownMenu, Drawer, Badge, Button, Tooltip, toast, Popover, Text } fr
 import { M2DATA, NAV_ROUTE, screenFor, SCREENS } from '../spec/registry'
 import { KitIcon } from './icons'
 import { useSession } from '../auth/session'
-import { useUi, ui } from '../lib/ui-state'
+import { useUi, ui, VIEWPORTS } from '../lib/ui-state'
 import { EXP_KEYS, NRW_KEYS, PHASE2_ITEMS, M2_NAV } from '@mock/access'
 import { ScopePicker } from './ScopePicker'
 import { SearchPalette } from './SearchPalette'
@@ -12,6 +12,7 @@ import { api } from '../lib/api'
 import { fmtDateTime } from '../lib/format'
 import { getDB } from '@mock/db'
 import { IdleWarning } from './IdleWarning'
+import { TagDrawerHost } from '../modules/inst/Pages'
 import { projects, projectById, saReadOnly, expFeaturesOn } from '@mock/projects'
 import { onDB as getDBListen, now } from '@mock/db'
 import { ScopeLogo, PlatformLogo } from '../brand/Logo'
@@ -158,13 +159,15 @@ function Topbar() {
   const [notes, setNotes] = useState<any[]>([])
   const [unread, setUnread] = useState(0)
   const nav = useNavigate(); const u = useUi()
-  const [nk, setNk] = useState('all')
+  const [nk, setNk] = useState('all'); const [scopeSheet, setScopeSheet] = useState(false)
   const load = () => api('/admin/wms/notifications').then(r => { setNotes(r.data); setUnread(r.unread) }).catch(() => {})
   useEffect(() => { load() }, [])
   return (
     <div className="tb" role="banner">
-      <button className="tg" aria-label="Toggle sidebar" style={{ background: 'none', border: 0, cursor: 'pointer' }} onClick={() => ui.set({ sidebar: !u.sidebar })}><KitIcon name="SidebarLeft" /></button>
-      <ScopePicker />
+      <button className="tg tb-ham" aria-label="Menu" data-testid="menu-toggle" style={{ background: 'none', border: 0, cursor: 'pointer' }} onClick={() => ((document.querySelector('.v12') as HTMLElement)?.clientWidth || innerWidth) < 1024 ? window.dispatchEvent(new Event('wms:sb')) : ui.set({ sidebar: !u.sidebar })}><KitIcon name="SidebarLeft" /></button>
+      <div className="scope-inline"><ScopePicker /></div>
+      <button className="btn btn-secondary scope-btn" onClick={() => setScopeSheet(true)} data-testid="scope-btn">Scope</button>
+      <Drawer open={scopeSheet} onOpenChange={setScopeSheet}><Drawer.Content className="scope-sheet"><Drawer.Header><Drawer.Title>Scope</Drawer.Title></Drawer.Header><Drawer.Body className="scope-sheet-b"><ScopePicker /></Drawer.Body><Drawer.Footer><Button onClick={() => setScopeSheet(false)}>Done</Button></Drawer.Footer></Drawer.Content></Drawer>
       <span className="sp" />
       <SearchPalette />
       <button className={'tg np-toggle' + (u.notes ? ' on' : '')} aria-pressed={u.notes} aria-label="Screen notes" title="Screen notes: ID, phase, roles, requirements, disagreements" onClick={() => ui.set({ notes: !u.notes })} data-testid="notes-toggle">Notes</button>
@@ -207,9 +210,16 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const nav = useNavigate()
   useRelabel(project, epoch)
   useEffect(() => { const f = (e: Event) => nav((e as CustomEvent).detail); document.addEventListener('wms-nav', f); return () => document.removeEventListener('wms-nav', f) }, [nav])
+  // Responsive (BA prompt v1.1 §9): under 1024 px the sidebar is an icon rail (tablet) or hidden (phone); the menu button opens it as an overlay.
+  const [over, setOver] = useState(false); const loc = useLocation()
+  useEffect(() => { const f = () => setOver(o => !o); window.addEventListener('wms:sb', f); return () => window.removeEventListener('wms:sb', f) }, [])
+  useEffect(() => setOver(false), [loc.pathname])
   return (
-    <div className="v12"><div className="app">
-      {u.sidebar && <Sidebar />}
+    <div className={'v12' + (VIEWPORTS[u.viewport] ? ' vp-framed' : '')} style={VIEWPORTS[u.viewport] ? { width: VIEWPORTS[u.viewport]! } : undefined} data-viewport={u.viewport}>
+      {VIEWPORTS[u.viewport] && <div className="vp-bar">Viewport {u.viewport} · {VIEWPORTS[u.viewport]} px <button className="lnk" onClick={() => ui.set({ viewport: 'off' })}>Exit</button></div>}
+      <div className={'app' + (over ? ' sb-over' : '')}>
+      {(u.sidebar || over) && <Sidebar />}
+      {over && <div className="sb-scrim" onClick={() => setOver(false)} aria-hidden />}
       <div className="mn">
         <Topbar />
         {user?.role === 'SUP' && <div className="ban warn" role="status" style={{ margin: '8px 24px 0' }}>Support access · ticket {user.support_ticket} · read-only · expires {fmtDateTime(user.support_expires_at!)}</div>}
@@ -218,5 +228,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <div className="shell-body" key={epoch}><div className="shell-main">{children}</div><NotesPanel /></div>
       </div>
       <IdleWarning />
+      <TagDrawerHost />
     </div></div>)
 }

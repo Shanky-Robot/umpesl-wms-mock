@@ -21,13 +21,15 @@ import { AssetRegistry, AssetDetail } from './acw/Assets'
 import { WorkOrders, WorkOrderDetail, WorkOrderTypes, PmCalendar, Spares, Predictive } from './acw/Work'
 import { UlbDashboard, WaterQuality, ExecutiveDashboard, BillingDashboard, SystemHealth } from './dap/Dashboards'
 import { ReportLibrary, ReportRuns, ExportCentre, OpenApi, ReportBuilder, PortalContent } from './dap/Reports'
-import { EnergyDashboard, PumpEnergy, EnergyLoss, EquipmentComparison } from './ena/Energy'
+import { EnergyDashboard, PumpEnergy, EnergyLoss } from './ena/Energy'
 import { ConfigHome, Thresholds, UiText, Templates, Lookups, FeatureToggles, Rules, ConfigHistory } from './cfg/Settings'
 import { OperatorApp } from '../mobile/Operator'
 import { ConsumerApp } from '../mobile/Consumer'
 import { PortalPage } from '../portal/Portal'
 import { PrintSheet } from '../print/Print'
 import { lazy } from 'react'
+import { TrendsWorkspace, Datasheets, Parameters } from './inst/Pages'
+import { EquipmentPerformance } from './inst/Equipment'
 // MapLibre + network data load on first visit to a GIS screen (keeps the first load small).
 const GisMap = lazy(() => import('./ghm/GisMap').then(m => ({ default: m.GisMap })))
 export const REACT_SCREENS: Record<string, ComponentType<{ screen: Screen }>> = {
@@ -55,7 +57,9 @@ export const REACT_SCREENS: Record<string, ComponentType<{ screen: Screen }>> = 
   // Dashboards, reports, exports, energy (step 7b)
   'WEB-M8-01': UlbDashboard, 'WEB-M8-03': ReportLibrary, 'WEB-M8-04': ReportRuns, 'WEB-M8-05': ExportCentre, 'WEB-M8-06': WaterQuality, 'WEB-M8-07': PortalContent, 'WEB-M8-08': OpenApi,
   'WEB-M8-09': ExecutiveDashboard, 'WEB-M8-10': SystemHealth, 'WEB-M8-11': ReportBuilder, 'WEB-M8-12': BillingDashboard,
-  'WEB-EN-02': EnergyDashboard, 'WEB-EN-03': PumpEnergy, 'WEB-EN-04': EnergyLoss, 'WEB-EN-05': EquipmentComparison,
+  'WEB-EN-02': EnergyDashboard, 'WEB-EN-03': PumpEnergy, 'WEB-EN-04': EnergyLoss, 'WEB-EN-05': EquipmentPerformance,
+  // BA prompt v1.1: instrument-wise trends, datasheets, parameters
+  'M2-100': TrendsWorkspace, 'ADD-05': Datasheets, 'ADD-06': Parameters,
   // Configuration (step 7c)
   'WEB-CA-01': ConfigHome, 'WEB-CA-02': UiText, 'WEB-CA-03': Templates, 'WEB-CA-04': Lookups, 'WEB-CA-05': FeatureToggles, 'WEB-CA-06': Rules, 'WEB-CA-07': Thresholds, 'WEB-CA-08': ConfigHistory,
   // M2 P&ID builder states on @xyflow/react (M2-084 Plant pages stays on the ported M2 engine)

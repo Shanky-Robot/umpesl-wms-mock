@@ -7,6 +7,8 @@ import { showToast } from './SpecScreen'
 import { useUi } from '../lib/ui-state'
 import { now } from '@mock/db'
 import { tagById, valueAt, ageAt } from '@mock/telemetry'
+import { findInst } from '@mock/instruments'
+import { openTag, SiteGraphs } from '../modules/inst/Pages'
 
 export function M2Screen({ screen }: { screen: Screen }) {
   const ref = useRef<HTMLDivElement>(null); const eng = useRef<any>(null)
@@ -31,5 +33,11 @@ export function M2Screen({ screen }: { screen: Screen }) {
     if (!q.get('data')) st.data = u.dataMode
     eng.current?.setState(st)
   }, [loc.pathname, loc.search, u.pageState, u.dataMode])
-  return <div ref={ref} className="m2-root" data-screen-id={screen.id} style={{ display: 'contents' }} />
+  // BA prompt v1.1 §8: any live value opens its tag drawer with the instrument graphs.
+  useEffect(() => { const el = ref.current?.parentElement; if (!el) return
+    const f = (e: MouseEvent) => { const t = (e.target as HTMLElement).closest?.('[data-tag]') as HTMLElement | null; if (!t) return; const i = findInst(t.dataset.tag!, 'ulb_jhs'); if (!i) return; e.preventDefault(); e.stopPropagation(); openTag(i.id) }
+    el.addEventListener('click', f, true); return () => el.removeEventListener('click', f, true) }, [])
+  const m = m2PageForPath(loc.pathname); const page = m?.page || screen.m2page; const site = m?.param || (page === 'plant' ? 'WTP' : 'TW3')
+  return <><div ref={ref} className="m2-root" data-screen-id={screen.id} style={{ display: 'contents' }} />
+    {(page === 'site' || page === 'plant') && <div className="m2-graphs"><SiteGraphs site={page === 'plant' ? undefined : site} ulb="ulb_jhs" title={page === 'plant' ? 'Instrument graphs · Jhansi tags' : `Instrument graphs · ${site}`} /></div>}</>
 }

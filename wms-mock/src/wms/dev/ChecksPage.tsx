@@ -1,4 +1,4 @@
-// /__checks: results of the BA build prompt v1.0 §9 acceptance checks (tests/scripts/ba.cjs writes checks.json
+// /__checks: results of the BA build prompt v1.1 §12 acceptance checks (1–8 from v1.0 §9) (tests/scripts/ba.cjs writes checks.json
 // at build time), plus the disagreements recorded in screen Notes. Static: it shows the last run, it does not re-run.
 import { Link } from 'react-router-dom'
 import data from './checks.json'
@@ -11,7 +11,7 @@ const fmt = (iso: string | null) => { if (!iso) return 'not run'; const d = new 
 export function ChecksPage() {
   const res = (data as any).results as Res[]; const pass = res.filter(r => r.pass).length
   return <div className="v12"><div className="app solo"><div className="pg" data-screen-id="CHECKS" style={{ maxWidth: 980, margin: '0 auto', padding: 24 }}>
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}><PlatformLogo h={36} /><div><h1 style={{ margin: 0 }}>Acceptance checks</h1><div className="subtle">BA build prompt v1.0 §9 · last run {fmt((data as any).run_at)} · {(data as any).screens || '–'} screens</div></div></div>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}><PlatformLogo h={36} /><div><h1 style={{ margin: 0 }}>Acceptance checks</h1><div className="subtle">BA build prompt v1.1 §12 · last run {fmt((data as any).run_at)} · {(data as any).screens || '–'} screens</div></div></div>
     <div className={'ban ' + (pass === res.length && res.length ? 'ok' : 'warn')} role="status" style={{ marginTop: 16 }} data-testid="checks-summary"><b>{pass} of {res.length} checks pass.</b> Run by tests/scripts/ba.cjs in a real browser against this build's code; the page shows the last run.</div>
     {res.map(r => <section key={r.id} className="card" style={{ padding: 14, marginTop: 10 }} data-check={r.id} data-pass={r.pass}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><span className={'bdg ' + (r.pass ? 'b-green' : 'b-red')}>{r.pass ? 'Pass' : 'Fail'}</span><b style={{ fontWeight: 500 }}>{r.id}. {r.title}</b></div>

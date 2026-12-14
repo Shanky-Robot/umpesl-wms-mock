@@ -3,7 +3,7 @@
 import type { RoleCode } from './seed/users'
 export type Lvl = 'E' | 'V' | 'A' | 'O' | '-'
 const MAIN = ['dash', 'exec', 'water-network', 'map', 'consumers', 'live', 'trends', 'quality', 'wq', 'health', 'meters', 'billing', 'alarms', 'complaints', 'service', 'assets', 'wo', 'nrw', 'mnf', 'loss', 'reports', 'exports', 'energy', 'approvals'] as const
-const SETTINGS = ['cfg', 'uitext', 'lookups', 'rules', 'thresholds', 'cfgexp', 'projects', 'hier', 'pacc', 'cfields', 'users', 'roles', 'toggles', 'review', 'apprules', 'session', 'support', 'ntpl', 'esc', 'nlog', 'sources', 'ingestion', 'apidocs', 'types', 'sites', 'tags', 'diagrams', 'vendors', 'notices', 'uploads', 'layers', 'slas', 'wotypes', 'audit', 'log', 'syshealth', 'openapi', 'portal', 'recycle', 'logos', 'ulbs', 'retention'] as const
+const SETTINGS = ['cfg', 'uitext', 'lookups', 'rules', 'thresholds', 'cfgexp', 'projects', 'hier', 'pacc', 'cfields', 'users', 'roles', 'toggles', 'review', 'apprules', 'session', 'support', 'ntpl', 'esc', 'nlog', 'sources', 'ingestion', 'apidocs', 'types', 'sites', 'tags', 'diagrams', 'vendors', 'notices', 'uploads', 'layers', 'slas', 'wotypes', 'audit', 'log', 'syshealth', 'openapi', 'portal', 'recycle', 'logos', 'ulbs', 'retention', 'datasheets', 'params'] as const
 export const ALL_KEYS = [...MAIN, ...SETTINGS]
 const all = (l: Lvl) => Object.fromEntries(ALL_KEYS.map(k => [k, l])) as Record<string, Lvl>
 const pick = (base: Record<string, Lvl>, spec: string) => { for (const part of spec.trim().split(/\s+/)) { const [k, l] = part.split(':'); base[k] = l as Lvl } return base }
@@ -13,10 +13,10 @@ const pick = (base: Record<string, Lvl>, spec: string) => { for (const part of s
 export const ACCESS: Record<string, Record<string, Lvl>> = {
   SA: all('E'),
   PA: pick(all('E'), 'openapi:V syshealth:V'),
-  MG: pick(all('-'), 'ulbs:V dash:V exec:V water-network:V map:V consumers:V live:V trends:V quality:V wq:V health:V meters:V billing:V alarms:V complaints:V service:V assets:V wo:V nrw:V mnf:V loss:V reports:V exports:V energy:V approvals:V audit:V sites:V diagrams:V'),
-  DE: pick(all('-'), 'dash:V water-network:V map:E consumers:V live:V trends:V quality:E wq:V health:E meters:V alarms:V assets:V nrw:E mnf:E loss:E reports:V exports:V energy:V approvals:O uploads:E layers:E diagrams:E sites:E tags:E types:V sources:V log:V apidocs:V'),
-  UA: pick(all('E'), 'logos:V ulbs:V retention:V exec:- projects:- pacc:V hier:V roles:V toggles:V apprules:V session:V support:V ingestion:V apidocs:V types:V vendors:V layers:V wotypes:V audit:V log:V syshealth:V openapi:V cfg:V uitext:V rules:V cfields:V cfgexp:- portal:V sources:V tags:V sites:V diagrams:V quality:V'),
-  CR: pick(all('-'), 'dash:V water-network:V map:V consumers:V live:V trends:V quality:- wq:V health:V meters:V billing:V alarms:E complaints:E service:E assets:V wo:E nrw:V mnf:V loss:E reports:V exports:V energy:V approvals:O esc:V nlog:V sites:V tags:V diagrams:V'),
+  MG: pick(all('-'), 'ulbs:V dash:V exec:V water-network:V map:V consumers:V live:V trends:V quality:V wq:V health:V meters:V billing:V alarms:V complaints:V service:V assets:V wo:V nrw:V mnf:V loss:V reports:V exports:V energy:V approvals:V audit:V sites:V diagrams:V datasheets:V params:V'),
+  DE: pick(all('-'), 'dash:V water-network:V map:E consumers:V live:V trends:V quality:E wq:V health:E meters:V alarms:V assets:V nrw:E mnf:E loss:E reports:V exports:V energy:V approvals:O uploads:E layers:E diagrams:E sites:E tags:E types:V sources:V log:V apidocs:V datasheets:E params:V'),
+  UA: pick(all('E'), 'logos:V ulbs:V retention:V datasheets:V params:V exec:- projects:- pacc:V hier:V roles:V toggles:V apprules:V session:V support:V ingestion:V apidocs:V types:V vendors:V layers:V wotypes:V audit:V log:V syshealth:V openapi:V cfg:V uitext:V rules:V cfields:V cfgexp:- portal:V sources:V tags:V sites:V diagrams:V quality:V'),
+  CR: pick(all('-'), 'dash:V water-network:V map:V consumers:V live:V trends:V quality:- wq:V health:V meters:V billing:V alarms:E complaints:E service:E assets:V wo:E nrw:V mnf:V loss:E reports:V exports:V energy:V approvals:O esc:V nlog:V sites:V tags:V diagrams:V datasheets:V'),
   FE: pick(all('-'), 'dash:V water-network:V map:V consumers:V live:V meters:V alarms:V complaints:E service:E assets:V wo:E nrw:V mnf:V loss:V reports:V approvals:O diagrams:V'),
   VW: pick(all('-'), 'dash:V water-network:V map:V live:V wq:V meters:V alarms:V complaints:V service:V assets:V reports:V diagrams:V'),
   SUP: pick(all('-'), 'retention:V dash:V water-network:V live:V trends:V health:V meters:V alarms:V sources:V ingestion:V apidocs:V log:V syshealth:V support:V audit:V'),

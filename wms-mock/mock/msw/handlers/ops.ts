@@ -5,6 +5,7 @@ import { http, HttpResponse, delay } from 'msw'
 import { getDB, persist, audit, now } from '../../db'
 import { homeUlb } from '../util'
 import { sendError, currentUser, scopeIds, scopeMatch } from '../util'
+import { syncElecAlarms } from './inst'
 import { makerChecker, ON_APPROVE, ON_REJECT } from './governance'
 import type { StaffUser } from '../../seed/users'
 import { costRate } from '../../seed/cfg'
@@ -170,7 +171,7 @@ export const opsHandlers = [
   // ------------------------------------------------------------------ alarms
   http.get('*/admin/wms/alarms', ({ request }) => {
     const u = auth(request); if (!u) return unauth(); if (u.role === 'CO') return sendError('FORBIDDEN', 'No access.')
-    const q = new URL(request.url).searchParams; const ulb = ulbFor(u, q)
+    syncElecAlarms(); const q = new URL(request.url).searchParams; const ulb = ulbFor(u, q)
     const all = ops().alarms.filter(a => a.ulb_id === ulb && seesNode(u, a.dma_id, ulb) && scopeMatch(q, { dma_id: a.dma_id, sub_dma_id: (a as any).sub_dma_id }, true)).map(alarmView)
     const todayStart = Date.parse('2026-12-08T18:30:00.000Z') + Math.floor((now() - Date.parse('2026-12-08T18:30:00.000Z')) / 86400e3) * 86400e3
     const acked = all.filter(a => a.ack_at && Date.parse(a.ack_at) >= todayStart); const mtta = acked.length ? Math.round(acked.reduce((s, a) => s + (Date.parse(a.ack_at!) - Date.parse(a.raised_at)), 0) / acked.length / 60e3) : null

@@ -25,14 +25,34 @@ const RET = N('assumption', 'Retention follows AV-08: raw push log 7 days in the
 const KYC = N('decision', 'Consumer KYC: OTP sign-in only in Phase 1; no document upload (Phase 2).', 'PRD 5.2 note, 5.3 #22, #38')
 const AADHAAR = N('assumption', 'Aadhaar is never shown or stored in full: only the last 4 digits (M3-20, W-55).', 'PRD M3-20, W-55')
 
+// ---- BA build prompt v1.1 (14-12-2026) ----
+const K_PA = N('decision', 'BA build prompt v1.1 §3.3 repeats that the Project Admin has no P&ID builder rights. Shanky\'s 12-12-2026 decision stands: the Project Admin builds and publishes diagrams in their own project (OP-71).', 'BA prompt v1.1 §3.3 · Shanky 12-12-2026')
+const K_SUB = N('decision', 'Where BA build prompt v1.1 describes the scope levels without a separate Sub-DMA level, Shanky\'s 12-12-2026 decision stands: Sub-DMA is its own level (PRD W-01 five drop-downs, W-09 tree) (OP-72).', 'BA prompt v1.1 · PRD W-01, W-09 · Shanky 12-12-2026')
+const K_PD = N('decision', 'Where BA build prompt v1.1 masks personal data for every role except SA, PA and UA, Shanky\'s OP-52 decision stands: other roles see full names, mobiles and addresses only when the access is granted on the user (OP-73).', 'BA prompt v1.1 · OP-52 · Shanky 12-12-2026')
+const K_EXP = N('decision', 'Where BA build prompt v1.1 follows a fixed PRD 15.2 approval expiry, Shanky\'s 12-12-2026 decision stands: 72 h by default, settable to a custom duration or date (OP-74).', 'BA prompt v1.1 · PRD 15.2 · Shanky 12-12-2026')
+const PROP_API = N('proposed', 'Instrument and equipment graph paths (/admin/wms/instruments/series, /admin/wms/equipment/{id}, /admin/wms/datasheets) are Proposed: SRS v1.3 names only /tags/trend (OP-75).', 'SRS v1.3 M2 API list · BA prompt v1.1 §8')
+const AGG = N('assumption', 'Graph rules from BA v1.1 §8.1: raw up to 6 h, 1-minute up to 48 h, 15-minute up to 30 d, hourly beyond, with a min–max envelope; gaps shaded "No data", late values marked, stale after 3 missed intervals; at most 8 tags and 2 axes.', 'BA prompt v1.1 §8.1')
+const SIM_NP = N('proposed', 'Calculated expected values for non-pump equipment (transformer, servo, DG, VFD) are Proposed behind the Demo controls switch and labelled "Calculated, not simulated"; this needs a change request to EN-09 (OP-76).', 'BA prompt v1.1 §8.3 · PRD EN-09')
+const F34 = N('disagreement', 'BA v1.1 asks for a 3-point F-34 fit (shut-off, duty, max discharge), but no datasheet gives the head at maximum discharge. The mock fits F-34 on shut-off and duty and draws the curve to maximum discharge (OP-77).', 'BA prompt v1.1 §8.5 · PRD 16.4 F-34 · pump datasheets')
+const FKB = N('disagreement', 'Farrukhabad head: the summary sheet says 65 m; the datasheet says 55 m requested and 63.92 m at the duty point. The mock uses the datasheet values (OP-78).', 'UMPESL Data summary xlsx vs Farrukhabad datasheet')
+const PF = N('disagreement', 'EN-05 flags PF under 0.95, but the F-36 example uses pump PF 0.86 (and 0.85 as the estimate). The mock applies the 0.95 band at the LT-1 incomer after APFC and shows the pump PF unflagged (OP-79).', 'PRD EN-05, F-36 · BA prompt v1.1 §8.4')
+const PHASE = N('assumption', 'The tag sheet has no per-phase voltage or current and no PF, so EN-05 unbalance cannot be computed from real tags. Etawah per-phase values (412/415/409 V, 26.8/27.9/27.5 A, PF 0.86) are demo values; elsewhere F-36 uses the 0.85 estimate (OP-80).', 'Tag sheet · BA prompt v1.1 D')
+const DSDATA = N('assumption', 'Datasheet notes: Etawah power absorbed reads 12.7 kW on the scan, BA text says 12.5 kW (mock shows 12.7 with the source); the Banda folder holds the Lalitpur sheet; Jalaun is mapped to Orai; the transformer type sheet from Banda is applied to Etawah; 18 of 29 datasheets are scans and instrument accuracies still need keying in (OP-81).', 'UMPESL Data folder · BA prompt v1.1 D')
+const HLT = N('disagreement', 'HLT range: the I/O list says "2 PSI"; PRD 15.2 default is 0–20 m. The mock uses 0–20 m (OP-82).', 'I/O list vs PRD 15.2')
+const ENPH = N('disagreement', 'SRS v1.3 marks the EN rows Pilot; PRD v2.4.1 has them as EXP. The mock shows the EXP badge (OP-83).', 'SRS v1.3 vs PRD v2.4.1 Section 8')
+const TRND = N('disagreement', 'Hand-off v1.1 removed trends for Field Engineer and Viewer, but BA v1.1 §8 puts graphs in the tag drawer opened from any live value. The mock keeps the Trends menu hidden for FE and VW and lets the tag drawer open for them (OP-84).', 'Hand-off v1.1 access · BA prompt v1.1 §8')
+const AWAIT = N('assumption', 'Jhansi, Hardoi, Raebareli, Unnao and Badaun have no electrical datasheets: their pumps show "Datasheet awaited" and the Datasheet graph shows "Not available" (OP-85).', 'BA prompt v1.1 §8.5, D')
+
 export const NOTES: Record<string, Note[]> = {
-  'WEB-M1-05': [SWITCHER, SA_SCOPE, LABELS], 'SHR-02': [SWITCHER, LABELS], 'SHR-03': [LABELS], 'WEB-M1-01': [SA_SCOPE], 'SHR-01': [SA_SCOPE],
-  'WEB-M1-06': [SA_SCOPE, PURNIA, SWITCHER], 'WEB-M1-07': [LABELS, PURNIA], 'WEB-M1-33': [GRANT, OWN], 'WEB-M1-26': [PURNIA], 'WEB-M1-17': [OWN],
+  'WEB-M1-05': [SWITCHER, SA_SCOPE, LABELS], 'SHR-02': [SWITCHER, LABELS, K_SUB], 'SHR-03': [LABELS], 'WEB-M1-01': [SA_SCOPE], 'SHR-01': [SA_SCOPE],
+  'WEB-M1-06': [SA_SCOPE, PURNIA, SWITCHER], 'WEB-M1-33': [GRANT, OWN], 'WEB-M1-26': [PURNIA], 
   'WEB-M8-01': [DASH, IDS], 'WEB-M8-09': [DASH, IDS], 'APP-OP-01': [DASH], 'SHR-07': [DASH],
-  'WEB-M5-10': [PH_M510], 'WEB-M7-02': [PH_M702], 'PTL-09': [PH_PTL09], 'PTL-11': [PH_PTL11],
+  'WEB-M5-10': [PH_M510], 'WEB-M7-02': [PH_M702, AGG, PROP_API], 'PTL-09': [PH_PTL09], 'PTL-11': [PH_PTL11],
   'M2-044': [RATE], 'M2-045': [RATE], 'M2-046': [RATE], 'M2-047': [RATE], 'M2-048': [RATE],
   'APP-CN-02': [KYC], 'APP-CN-01': [KYC], 'APP-CN-17': [KYC], 'WEB-M1-34': [KYC], 'WEB-M3-04': [AADHAAR], 'WEB-M1-20': [RET], 'ADD-04': [RET], 'ADD-01': [], 'ADD-02': [],
-  ...Object.fromEntries(['M2-065', 'M2-066', 'M2-067', 'M2-068', 'M2-069', 'M2-076', 'M2-077', 'M2-078', 'M2-079', 'M2-080', 'M2-081', 'M2-082', 'M2-083', 'M2-084', 'M2-085'].map(id => [id, [PID]])),
+  'M2-100': [AGG, PROP_API, TRND], 'WEB-EN-05': [PROP_API, SIM_NP, PF, PHASE, ENPH, AWAIT], 'WEB-EN-04': [PF, ENPH], 'ADD-05': [F34, FKB, DSDATA, AWAIT, PROP_API], 'ADD-06': [HLT, AGG],
+  'WEB-M1-17': [OWN, K_EXP], 'WEB-M1-08': [K_PD], 'WEB-M1-09': [K_PD], 'WEB-M1-10': [K_PD], 'WEB-M1-07': [LABELS, PURNIA, K_SUB],
+  ...Object.fromEntries(['M2-065', 'M2-066', 'M2-067', 'M2-068', 'M2-069', 'M2-076', 'M2-077', 'M2-078', 'M2-079', 'M2-080', 'M2-081', 'M2-082', 'M2-083', 'M2-084', 'M2-085'].map(id => [id, [PID, K_PA]])),
   ...Object.fromEntries(['M2-070', 'M2-071', 'M2-072', 'M2-073', 'M2-074', 'M2-075'].map(id => [id, [DWG]])),
 }
 /** Every distinct note, for the end-of-build list. */

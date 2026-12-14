@@ -1,4 +1,6 @@
 // WEB-M7-01 Asset registry · WEB-M7-02 Asset detail (condition, maintenance and spares are Expansion tabs).
+import { EquipmentPanel } from '../inst/Equipment'
+import { SiteGraphs } from '../inst/Pages'
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Button, Drawer, toast } from '@medusajs/ui'
@@ -47,7 +49,7 @@ export function AssetDetail({ screen }: { screen: Screen }) {
   const nav = useNavigate(); const [sp] = useSearchParams(); const id = sp.get('id') || 'AST-PMP-0041'; const { data, error } = useApi<any>(`/admin/wms/assets/${id}`, [id]); const [tab, setTab] = useState('overview')
   if (!data) return <Page id={screen.id} title="Asset">{error ? <ErrorBanner e={error} /> : <Loading />}</Page>
   const a = data; const exp = ['condition', 'maintenance', 'spares']
-  const tabs: [string, string][] = [['overview', 'Overview'], ['tags', `Live tags (${a.tags.length})`], ['alarms', `Alarms (${a.alarms.length})`], ['documents', 'Documents'], ['condition', 'Condition'], ['maintenance', 'Maintenance'], ['spares', 'Spares']]
+  const tabs: [string, string][] = [['overview', 'Overview'], ['graphs', 'Graphs'], ['tags', `Live tags (${a.tags.length})`], ['alarms', `Alarms (${a.alarms.length})`], ['documents', 'Documents'], ['condition', 'Condition'], ['maintenance', 'Maintenance'], ['spares', 'Spares']]
   return <Page id={screen.id} title={`${a.name} · ${a.site}`} sub={`${a.id} · ${a.type} · in service since ${a.installed}`}
     actions={<><Button size="small" variant="secondary" onClick={() => nav('/m/operator/09')}>Report fault</Button><ExpButton label="Raise work order" to={`/work-orders?from=${a.id}`} /></>}>
     <div role="tablist" className="tabs" style={{ display: 'flex', gap: 4, borderBottom: '1px solid var(--border)', marginBottom: 12, flexWrap: 'wrap' }}>
@@ -59,6 +61,7 @@ export function AssetDetail({ screen }: { screen: Screen }) {
     </div>}
     {tab === 'tags' && <table className="t"><thead><tr><th>Tag</th><th>Value</th></tr></thead><tbody>{a.live.length ? a.live.map((t: any) => <tr key={t.tag}><td className="mono">{t.tag}</td><td>{t.value === null ? '—' : `${fmtNum(t.value, 1)} ${t.unit}`}</td></tr>) : <tr><td colSpan={2}>No tags.</td></tr>}</tbody></table>}
     {tab === 'alarms' && <table className="t"><thead><tr><th>Alarm</th><th>Rule</th><th>Priority</th><th>Raised</th><th>State</th></tr></thead><tbody>{a.alarms.length ? a.alarms.map((x: any) => <tr key={x.id} className="cl" tabIndex={0} onClick={() => nav(`/alarms/web-m6-02?id=${x.id}`)}><td className="mono">{x.id}</td><td>{x.rule}</td><td>{x.priority}</td><td>{fmtDate(x.raised_at)} {fmtTime(x.raised_at)}</td><td>{x.closed ? 'Closed' : 'Open'}</td></tr>) : <tr><td colSpan={5}>No alarms on this asset's tags.</td></tr>}</tbody></table>}
+    {tab === 'graphs' && (a.type === 'Pump' ? <><div className="subtle" style={{ marginBottom: 8 }}>Electrical equipment card (W-14, M7-02): Live, Simulated and Datasheet graphs. This pump has no electrical datasheet yet (Jhansi), so the Datasheet graph shows its placeholder.</div><EquipmentPanel id="JHS-P1" /></> : <SiteGraphs site="TW3" ulb="ulb_jhs" title={`Instrument graphs · ${a.site}`} />)}
     {tab === 'documents' && <div className="card" style={{ padding: 16 }}><div className="subtle">Datasheet and as-built drawing (Demo build: file names only).</div><ul><li>{a.id}-datasheet.pdf</li><li>{a.id}-asbuilt.pdf</li></ul></div>}
     {exp.includes(tab) && <div className="card" style={{ padding: 16 }}>{a.expansion ? <>
       {tab === 'condition' && <dl className="kv"><dt>Condition</dt><dd>{a.condition || 'Not assessed'}</dd><dt>Last assessed</dt><dd>05-12-2026 (WO-JHS-0024)</dd></dl>}

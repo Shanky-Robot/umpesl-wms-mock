@@ -12,7 +12,7 @@ import { startMocks } from '@mock/msw/start'
 
 // Router: history API in normal tabs; hash URLs when opened from file://; memory when history is blocked (sandboxed iframe).
 function isAppPath(p: string) {
-  return p === '/' || /^\/(login|auth|m|portal|print|__screens|__flows|__demo|__checks)(\/|$)/.test(p) || !!screenFor(p, '')
+  return p === '/' || /^\/(login|auth|m|portal|print|__screens|__flows|__demo|__checks|__coverage)(\/|$)/.test(p) || !!screenFor(p, '')
 }
 function pickRouter() {
   if (location.protocol === 'file:') return HashRouter

@@ -14,7 +14,7 @@ export type Col<T> = { key: string; label: string; render?: (r: T) => React.Reac
 export function DataTable<T extends Record<string, any>>({ columns, rows, onRow, search, pills, empty = 'No records in your scope.', pageSize = 25, exportName, toolbarExtra, rowKey }: {
   columns: Col<T>[]; rows: T[]; onRow?: (r: T) => void; search?: string; pills?: { label: string; active: boolean; onClick: () => void }[]
   empty?: string; pageSize?: number; exportName?: string; toolbarExtra?: React.ReactNode; rowKey?: (r: T) => string }) {
-  const [q, setQ] = useState(''); const [page, setPage] = useState(0)
+  const [q, setQ] = useState(''); const [page, setPage] = useState(0); const [allCols, setAllCols] = useState(false); const [more, setMore] = useState<string | null>(null)
   const ref = React.useRef<HTMLTableElement>(null)
   const filtered = useMemo(() => { const t = q.trim().toLowerCase(); if (!t) return rows; return rows.filter(r => columns.some(c => String(c.text ? c.text(r) : r[c.key] ?? '').toLowerCase().includes(t))) }, [q, rows, columns])
   useEffect(() => setPage(0), [q, rows.length])
@@ -24,11 +24,12 @@ export function DataTable<T extends Record<string, any>>({ columns, rows, onRow,
       {search !== undefined && <input className="inp" aria-label={search} placeholder={search} value={q} onChange={e => setQ(e.target.value)} style={{ width: 260 }} />}
       {pills?.map(p => <button key={p.label} className={'fpill ' + (p.active ? 'on' : '')} aria-pressed={p.active} onClick={p.onClick}>{p.label}</button>)}
       <span style={{ flex: 1 }} />{toolbarExtra}
+      {columns.length > 6 && <button className="fpill dt-cols" aria-pressed={allCols} onClick={() => setAllCols(!allCols)} title="Low-priority columns are hidden on narrow screens">{allCols ? 'Fewer columns' : `Columns (${columns.length})`}</button>}
       {exportName && <Button size="small" variant="secondary" onClick={() => { if (ref.current) download(exportName + '.csv', csvFromTable(ref.current)); toast.success('Export ready · CSV downloaded', { description: 'Personal data masked for your role · written to the audit trail.' }) }}>Export</Button>}
     </div>
-    <table className="t" ref={ref}><thead><tr>{columns.map(c => <th key={c.key} style={c.width ? { width: c.width } : undefined}>{c.label}</th>)}</tr></thead>
+    <div className="dt-scroll"><table className={'t dt-t' + (allCols ? ' all' : '')} ref={ref}><thead><tr>{columns.map(c => <th key={c.key} style={c.width ? { width: c.width } : undefined}>{c.label}</th>)}</tr></thead>
       <tbody>{view.length === 0 && <tr><td colSpan={columns.length} style={{ textAlign: 'center', color: 'var(--fg-muted)', padding: 24 }}>{empty}</td></tr>}
-        {view.map((r, i) => <tr key={rowKey ? rowKey(r) : (r.id ?? i)} className={onRow ? 'cl' : ''} tabIndex={onRow ? 0 : undefined} onClick={() => onRow?.(r)} onKeyDown={e => e.key === 'Enter' && onRow?.(r)}>{columns.map(c => <td key={c.key}>{c.render ? c.render(r) : String(r[c.key] ?? '—')}</td>)}</tr>)}</tbody></table>
+        {view.map((r, i) => { const k = rowKey ? rowKey(r) : String(r.id ?? i); return <tr key={k} className={(onRow ? 'cl' : '') + (more === k ? ' more' : '')} tabIndex={onRow ? 0 : undefined} onClick={() => onRow?.(r)} onKeyDown={e => e.key === 'Enter' && onRow?.(r)}>{columns.map(c => <td key={c.key} data-label={c.label}>{c.render ? c.render(r) : String(r[c.key] ?? '—')}</td>)}{columns.length > 4 && <td className="dt-more"><button className="lnk" onClick={e => { e.stopPropagation(); setMore(more === k ? null : k) }} aria-expanded={more === k}>{more === k ? 'Less' : 'More'}</button></td>}</tr> })}</tbody></table></div>
     <div className="dt-ft" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><span>{filtered.length ? `${page * pageSize + 1} – ${Math.min(filtered.length, (page + 1) * pageSize)} of ${filtered.length} results` : '0 results'}</span>
       <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>{page + 1} of {pages} pages<Button size="small" variant="secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>Prev</Button><Button size="small" variant="secondary" disabled={page >= pages - 1} onClick={() => setPage(page + 1)}>Next</Button></span></div>
   </div>)
