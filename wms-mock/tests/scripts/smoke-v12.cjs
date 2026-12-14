@@ -22,7 +22,7 @@ async function signIn(p) {
 }
 // Failed HTTP responses are recorded from the response itself (with method and path), not from the browser's
 // "Failed to load resource" console line, which has no URL.
-function errsOf(p) { const e = []; p.on('pageerror', x => e.push('PAGEERROR ' + x.message)); p.on('console', m => { if (m.type() === 'error' && !IGNORE.some(r => r.test(m.text())) && !/^Failed to load resource: the server responded/.test(m.text())) e.push(m.text()) })
+function errsOf(p) { const e = []; p.on('pageerror', x => { if (!/Failed to update a ServiceWorker/.test(x.message)) e.push('PAGEERROR ' + x.message) }) /* SW update race on dev-server reload, not app code (D-111) */; p.on('console', m => { if (m.type() === 'error' && !IGNORE.some(r => r.test(m.text())) && !/^Failed to load resource: the server responded/.test(m.text())) e.push(m.text()) })
   p.on('response', r => { if (r.status() >= 400 && !/favicon/.test(r.url())) e.push(`Failed to load resource: the server responded with a status of ${r.status()} · ${r.request().method()} ${r.url().replace(/^https?:\/\/[^/]+/, '')}`) }); return e }
 
 async function worker(b, list, out) {

@@ -7,8 +7,8 @@ import { REQUIREMENTS, WIREFRAMES, FORMULAS, formulaHref } from '../../requireme
 import { SCREENS } from '../spec/registry'
 import { download } from '../spec/interactions'
 
-const ORDER = ['Interactive', 'Linked (interactive)', 'Linked (static)', 'Static', 'Back-end only', 'Not in mock', 'Phase 2 placeholder', 'Phase 2 placeholder (none)']
-const TONE: Record<string, string> = { Interactive: 'b-green', 'Linked (interactive)': 'b-green', 'Linked (static)': 'b-blue', Static: 'b-blue', 'Back-end only': 'b-grey', 'Not in mock': 'b-red', 'Phase 2 placeholder': 'b-grey', 'Phase 2 placeholder (none)': 'b-grey' }
+const ORDER = ['Interactive', 'Linked (interactive)', 'Linked (static)', 'Static', 'Back-end only', 'Not in mock', 'Removed by client decision (D-60)', 'Phase 2 placeholder', 'Phase 2 placeholder (none)']
+const TONE: Record<string, string> = { Interactive: 'b-green', 'Linked (interactive)': 'b-green', 'Linked (static)': 'b-blue', Static: 'b-blue', 'Back-end only': 'b-grey', 'Not in mock': 'b-red', 'Phase 2 placeholder': 'b-grey', 'Phase 2 placeholder (none)': 'b-grey', 'Removed by client decision (D-60)': 'b-grey' }
 const fmt = (s?: string) => s ? new Date(s).toLocaleString('en-GB', { timeZone: 'Asia/Kolkata', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(/\//g, '-').replace(',', '') + ' IST' : '–'
 
 export function CoveragePage() {

@@ -38,6 +38,9 @@ export function fitCurve(p: Pick<PumpRow, 'shutoff_m' | 'duty_lpm' | 'head_m' | 
 }
 /** F-35 η(Q) = η_BEP × (2Q/Q_BEP − (Q/Q_BEP)²), BEP = duty point. */
 export const effAt = (p: PumpRow, q: number) => Math.max(0, p.pump_eff * (2 * q / p.duty_lpm - (q / p.duty_lpm) ** 2))
+/** F-35 operating point: pump curve H = H0 − bQ² meets the system curve H = Hs + kQ² at Q* = √((H0 − Hs) ÷ (b + k)).
+ *  Units follow b and k (PRD example in L/s: H0 108, b 0.18367, Hs 45, k 0.04 → 16.78 L/s at 56.27 m). */
+export function operatingPoint(H0: number, b: number, Hs: number, k: number) { const q = H0 > Hs && b + k > 0 ? Math.sqrt((H0 - Hs) / (b + k)) : 0; return { q, h: Hs + k * q * q } }
 /** F-37 hydraulic power kW = ρ g Q H / 1000 (Q in m³/s). */
 export const hydKw = (lpm: number, h: number) => 9.81 * (lpm / 60000) * h
 /** F-36 P = √3 × V × I × PF ÷ 1000 (kW); PF 0.85 "estimate" when the PF is not sent. */

@@ -16,6 +16,7 @@ import '@fontsource/plus-jakarta-sans/latin-600.css'
 import '@fontsource/plus-jakarta-sans/latin-700.css'
 import './wms/theme/tokens.css'
 import App from './App'
+import { installA11yNames } from './wms/ui/a11yNames'
 import { screenFor } from './wms/spec/registry'
 import { startMocks } from '@mock/msw/start'
 
@@ -39,5 +40,6 @@ window.addEventListener('unhandledrejection', e => { if (e.reason && typeof e.re
 startMocks().finally(() => {
   const Router = pickRouter() as any
   const props = Router === BrowserRouter && import.meta.env.VITE_BASENAME ? { basename: import.meta.env.VITE_BASENAME } : {}
+  installA11yNames()
   ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><Router {...props}><App /></Router></React.StrictMode>)
 })

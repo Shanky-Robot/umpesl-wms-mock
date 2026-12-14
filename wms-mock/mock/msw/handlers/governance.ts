@@ -82,7 +82,8 @@ export const governanceHandlers = [
     a.decided_at = new Date(now()).toISOString(); a.checker_id = u.id; a.comment = comment
     if (a.status === 'approved') ON_APPROVE[a.kind]?.(a)
     if (a.status === 'rejected') ON_REJECT[a.kind]?.(a)
-    audit(u, params.action as string, 'approval_request', `${a.id} ${a.title}${comment ? ' · ' + comment : ''}`); persist()
+    // v1.6 §12.4: the decision row carries the change's before and after values, the maker and the checker.
+    audit(u, params.action as string, 'approval_request', `${a.id} ${a.title}${comment ? ' · ' + comment : ''}`, { diff: (a.diff || []).map((d: any) => ({ field: d.field, before: d.before ?? null, after: d.after ?? null })), maker: a.maker_name, checker: u.name, record: a.entity_id, reason: comment || undefined }); persist()
     return HttpResponse.json({ approval_request: a })
   }),
   http.get('*/admin/audit', ({ request }) => {
