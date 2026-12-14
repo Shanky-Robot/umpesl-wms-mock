@@ -27,14 +27,14 @@ export function VendorAdapters({ screen }: { screen: Screen }) {
   return <Page id={screen.id} title="Meter vendor adapters" sub="Each vendor's frames are decoded by a verified adapter version. Test a sample payload before go-live; nothing is stored from an unverified adapter.">
     <DataTable rows={data.data} onRow={(r: any) => { setSel(r.id); setDec(null); setDerr('') }} rowClass={(r: any) => r.id === sel ? 'sel' : ''} columns={[{ key: 'name', label: 'Vendor' }, { key: 'status', label: 'Status', render: (r: any) => <Status v={r.status === 'live' ? 'live' : 'pending'} label={r.status === 'live' ? 'Live' : 'Awaiting vendor docs'} /> },
       { key: 'version', label: 'Active version' }, { key: 'ulbs', label: 'ULBs' }, { key: 'last_push', label: 'Last push', render: (r: any) => r.last_push ? fmtDateTime(r.last_push) : '—' }, { key: 'rejected', label: 'Rejected today', render: (r: any) => r.received ? `${r.rejected} of ${r.received.toLocaleString('en-IN')}` : '—' }]} />
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))', gap: 16, marginTop: 16 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(380px, 100%), 1fr))', gap: 16, marginTop: 16 }}>
       <section className="card" style={{ padding: 16 }}><h2 className="hub-h">Decoding · {v.name}</h2>
-        <dl className="kv" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 12px', margin: 0 }}>
+        <dl className="kv" style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', gap: '4px 12px', margin: 0, overflowWrap: 'anywhere' }}>
           <dt>Volume unit</dt><dd>{v.unit}</dd><dt>Scaling factor</dt><dd>{v.factor} (register × factor = m³)</dd><dt>Flow polarity</dt><dd>{v.polarity}</dd><dt>Alarm bits</dt><dd>{v.alarm_bits}</dd><dt>Battery range</dt><dd>{v.battery} V</dd>
           <dt>Not reporting after</dt><dd>{nr !== null ? <><input className="inp" type="number" style={{ width: 80 }} aria-label="Not reporting after hours" value={nr} onChange={e => setNr(e.target.value)} /> h <button className="lnk" onClick={() => save({ not_reporting_h: +nr })}>Save</button></> : <>{v.not_reporting_h} h {data.can_edit && <button className="lnk" onClick={() => setNr(String(v.not_reporting_h))}>Change</button>}</>}</dd>
           <dt>Gap-fill pull</dt><dd>{v.pull_url || '—'} · daily {v.pull_at} IST</dd>
           <dt>Pull credential</dt><dd>{v.secret_ref ? <>{v.secret_ref} · value never shown (SEC-05){v.rotate_due && <> · rotate by {fmtDate(v.rotate_due)} {due && <span className="bdg b-orange">Due soon</span>}</>} {data.can_edit && <button className="lnk" onClick={() => save({ rotate: true })}>Rotate now</button>}</> : '—'}</dd></dl>
-        {v.mapping.length > 0 && <table className="t" style={{ marginTop: 12 }}><thead><tr><th>Vendor field</th><th>WMS field</th></tr></thead><tbody>{v.mapping.map(([a, b]: [string, string]) => <tr key={a}><td>{a}</td><td>{b}</td></tr>)}</tbody></table>}
+        {v.mapping.length > 0 && <div style={{ overflowX: 'auto', marginTop: 12 }}><table className="t"><thead><tr><th>Vendor field</th><th>WMS field</th></tr></thead><tbody>{v.mapping.map(([a, b]: [string, string]) => <tr key={a}><td>{a}</td><td>{b}</td></tr>)}</tbody></table></div>}
       </section>
       <section className="card" style={{ padding: 16 }}><h2 className="hub-h">Test with a sample payload</h2>
         <textarea className="inp" aria-label="Sample payload (JSON)" rows={8} style={{ width: '100%', fontFamily: 'ui-monospace, monospace', height: 'auto' }} value={payload} onChange={e => setPayload(e.target.value)} />
@@ -42,7 +42,7 @@ export function VendorAdapters({ screen }: { screen: Screen }) {
         {derr && <div className="ban err" role="alert" style={{ marginTop: 8 }}>{derr}</div>}
         {dec && <div style={{ marginTop: 8 }} data-testid="decoded">
           <p style={{ margin: '4px 0' }}>{dec.known ? <>Meter found: {dec.meter.connection} · {dec.meter.status}</> : 'Unknown DevEUI'} · battery {dec.voltage ?? '—'} V {dec.battery_ok ? '(in range)' : '(out of range)'} · flags: {dec.flags.length ? dec.flags.join(', ') : 'none'}</p>
-          <table className="t"><thead><tr><th>Time (IST)</th><th>Register (m³)</th></tr></thead><tbody>{dec.reads.map((r: any) => <tr key={r.time}><td>{fmtDateTime(r.time)}</td><td>{r.m3.toFixed(3)}</td></tr>)}</tbody></table>
+          <div style={{ overflowX: 'auto' }}><table className="t"><thead><tr><th>Time (IST)</th><th>Register (m³)</th></tr></thead><tbody>{dec.reads.map((r: any) => <tr key={r.time}><td>{fmtDateTime(r.time)}</td><td>{r.m3.toFixed(3)}</td></tr>)}</tbody></table></div>
           {dec.warnings.map((w: string) => <div key={w} className="ban warn" style={{ marginTop: 6 }}>{w}</div>)}</div>}
       </section></div>
   </Page>
@@ -112,7 +112,7 @@ export function MeterReplace({ screen }: { screen: Screen }) {
     <DataTable rows={[{ c: mt.connection || '—', from: mt.installed ? ddmm(mt.installed) : '—', open: '0.000', last: mt.register_m3.toFixed(3) }]} rowKey={() => 'x'} columns={[{ key: 'c', label: 'Connection' }, { key: 'from', label: 'From' }, { key: 'open', label: 'Opening (m³)' }, { key: 'last', label: 'Last received (m³)' }]} />
     {can ? <section className="card" style={{ padding: 16, marginTop: 16, maxWidth: 860 }} aria-label="Replace or move meter">
       <div role="radiogroup" aria-label="Action" style={{ display: 'flex', gap: 16, marginBottom: 12 }}>{[['replace', 'Replace with another meter'], ['move', 'Move to another connection']].map(([k, l]) => <label key={k} style={{ display: 'flex', gap: 6 }}><input type="radio" name="act" checked={f.action === k} onChange={() => setF({ ...f, action: k })} /> {l}</label>)}</div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: 12 }}>
         {inp('close', 'Close old link on (DD-MM-YYYY)')}{inp('closing', `Closing register (m³), at least ${mt.register_m3.toFixed(3)}`)}
         {f.action === 'replace' ? <><label className="fld"><span>New meter (In store)</span><select className="inp" aria-invalid={err?.field === 'new_meter'} value={f.new_meter} onChange={e => setF({ ...f, new_meter: e.target.value })}><option value="">Choose…</option>{st.data.data.map((x: any) => <option key={x.dev_eui} value={x.dev_eui}>{x.dev_eui} · {x.serial}</option>)}</select></label>{inp('opening', 'Opening register of new meter (m³)')}</>
           : inp('to_conn', 'Move to connection', 'JHS/03/004520')}

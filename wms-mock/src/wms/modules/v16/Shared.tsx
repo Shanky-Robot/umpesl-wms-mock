@@ -51,7 +51,7 @@ export function ConsoleShell({ screen }: { screen: Screen }) {
   const list = user?.role === 'SA' ? projects() : projects().filter(p => p.id === project)
   const l = scopeLabel(nodes, scope)
   return <Page id={screen.id} title="Console shell" sub="Project switcher, scope bar, role-based menu and user menu (M1-01, M1-16, CA-04)">
-    <div className="grid2" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
+    <div className="grid2" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: 16 }}>
       <section className="card" style={{ padding: 16 }}><h2 className="hub-h">Project</h2>
         <p className="subtle" style={{ margin: '0 0 8px' }}>{user?.role === 'SA' ? 'Super Admin works in one project at a time. Switching reloads menus, scope and data.' : 'Your account belongs to one project; the switcher shows only it.'}</p>
         <DataTable rows={list} pageSize={10} columns={[{ key: 'name', label: 'Project' }, { key: 'status', label: 'State', render: (r: any) => <Status v={r.status} /> },
@@ -144,7 +144,7 @@ export function ExportDialogPage({ screen }: { screen: Screen }) {
   if (!data) return <Page id={screen.id} title="Export">{error ? <ErrorBanner e={error} onRetry={reload} /> : <Loading />}</Page>
   return <Page id={screen.id} title="Export" sub="Format, filters, masking notice and audit note. Export is for Super Admin, Project Admin and ULB Admin, or a user the Super Admin granted (AR-04).">
     {!allowed && <div className="ban warn" role="status" data-testid="export-blocked" style={{ marginBottom: 12 }}>{whyNot(user as any, 'exports', 'export') || 'Your role cannot export.'}</div>}
-    <fieldset disabled={!allowed} style={{ border: 0, padding: 0, margin: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12, maxWidth: 760 }}>
+    <fieldset disabled={!allowed} style={{ border: 0, padding: 0, margin: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: 12, maxWidth: 760 }}>
       <label className="fld"><span>What</span><select className="inp" value={f.source} onChange={e => setF({ ...f, source: e.target.value })}>{(data.sources as string[]).filter(s => !(s === 'Water balance' && perms?.nrw === false)).map(s => <option key={s}>{s}</option>)}</select></label>
       <label className="fld"><span>Format</span><select className="inp" value={f.format} onChange={e => setF({ ...f, format: e.target.value })}>{['CSV', 'Excel', 'PDF'].map(s => <option key={s}>{s}</option>)}</select></label>
       <label className="fld"><span>From (DD-MM-YYYY)</span><input className="inp" placeholder="01-12-2026" value={f.from} onChange={e => setF({ ...f, from: e.target.value })} /></label>

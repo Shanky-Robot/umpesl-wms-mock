@@ -24,7 +24,7 @@ export function CustomRoleEditor({ screen }: { screen: Screen }) {
   return <Page id={screen.id} title="Custom roles" sub="Start from a preset role and narrow or widen single features. Personal data is granted per user, never through a role. A new role needs a second approver."
     actions={data.can_edit && !f && <Button size="small" onClick={() => start()}>New custom role</Button>}>
     {f && <section className="card" style={{ padding: 16, marginBottom: 16 }} aria-label="Role editor">
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: 12 }}>
         <label className="fld"><span>Template (preset role)</span><select className="inp" value={f.template} disabled={!!f.id} onChange={e => setF({ ...f, template: e.target.value, features: { ...data.templates[e.target.value] } })}>{Object.keys(data.templates).map(k => <option key={k} value={k}>{ROLE[k]}</option>)}</select></label>
         <label className="fld"><span>Role name</span><input className="inp" aria-invalid={err?.field === 'name'} value={f.name} onChange={e => setF({ ...f, name: e.target.value })} placeholder="e.g. Night shift operator" /></label>
         <label className="fld"><span>Effective date (DD-MM-YYYY)</span><input className="inp" aria-invalid={err?.field === 'effective'} value={f.effective} onChange={e => setF({ ...f, effective: e.target.value })} placeholder="05-01-2027" /></label>
@@ -72,7 +72,7 @@ export function SessionPolicy({ screen }: { screen: Screen }) {
   const submit = async () => { setErr(null); try { sentForApproval(await api<any>('/admin/v16/session-policy', { method: 'PUT', body: { policy: cur } })); reload() } catch (e: any) { setErr({ m: e.message, field: e.details?.field }) } }
   return <Page id={screen.id} title="Login and session policy" sub="Password rules, lock-out, idle timeout, sign-in methods and IP allow-list. Changes need a second approver."
     actions={edit && <Button size="small" disabled={!p} onClick={submit}>Submit for approval</Button>} banner={pendingBanner(data.pending, nav)}>
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, maxWidth: 900 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: 12, maxWidth: 900 }}>
       {num('min_len', 'Minimum password length')}{num('expiry_days', 'Password expiry', 'days')}{num('lock_after', 'Lock after failed attempts')}{num('lock_min', 'Lock duration', 'minutes')}{num('reset_min', 'Reset-link validity', 'minutes')}{num('idle_min', 'Idle timeout', 'minutes')}
       <label className="fld"><span>Complexity</span><b>{cur.complexity}</b></label><label className="fld"><span>OTP</span><b>{cur.otp}</b></label><label className="fld"><span>Sessions</span><b>{cur.sessions}</b></label>
       <label className="fld"><span>Sign-in methods</span><b>{cur.methods}</b>{!data.sms && <small className="subtle">Phone + OTP is off: SMS provider not configured.</small>}</label><label className="fld"><span>Two-factor required for</span><b>{cur.twofa}</b></label>
@@ -95,7 +95,7 @@ export function TempAccess({ screen }: { screen: Screen }) {
   const revoke = async (id: string) => { try { await api(`/admin/v16/temp-access/${id}/revoke`, { method: 'POST' }); toast.success('Access revoked'); reload() } catch (e: any) { toast.error(e.message) } }
   return <Page id={screen.id} title="Temporary ULB access" sub="Let a user cover another ULB for a few days. Rights follow the user's role and can be narrowed, never widened. Access ends by itself on the end date (M1-06)."
     actions={data.can_edit && !f && <Button size="small" onClick={() => { setErr(null); setF({ user_id: data.users[0]?.id || '', ulb: '', rights: ['View'], from: '', to: '', reason: '' }) }}>Grant access</Button>}>
-    {f && <section className="card" style={{ padding: 16, marginBottom: 16 }} aria-label="Grant temporary access"><div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+    {f && <section className="card" style={{ padding: 16, marginBottom: 16 }} aria-label="Grant temporary access"><div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: 12 }}>
       <label className="fld"><span>User</span><select className="inp" value={f.user_id} onChange={e => setF({ ...f, user_id: e.target.value, ulb: '', rights: ['View'] })}>{data.users.map((u: any) => <option key={u.id} value={u.id}>{u.name} · {ROLE[u.role] || u.role}</option>)}</select></label>
       <label className="fld"><span>ULB (outside the user's scope)</span><select className="inp" aria-invalid={err?.field === 'ulb'} value={f.ulb} onChange={e => setF({ ...f, ulb: e.target.value })}><option value="">Choose…</option>{data.ulbs.filter((u: any) => !who?.scope.includes(u.id)).map((u: any) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>
       <label className="fld"><span>Start (DD-MM-YYYY)</span><input className="inp" value={f.from} onChange={e => setF({ ...f, from: e.target.value })} placeholder="15-12-2026" /></label>

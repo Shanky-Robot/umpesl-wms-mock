@@ -6,7 +6,7 @@ import { toast } from '@medusajs/ui'
 import { useV12, setV12, READY_DAYS, type RunId, type Viewport } from '@mock/v12'
 import { RUNS, BURST, ULB_DEMAND } from '../modules/dtw/twin'
 
-const VIEWPORTS: [Viewport | 'wide', string, number, number][] = [['wide', 'Desktop 1440', 1440, 900], ['desktop', 'Laptop 1280', 1280, 800], ['laptop', 'Small laptop 1024', 1024, 768], ['tablet', 'Tablet 768', 768, 1024], ['phone', 'Phone 390', 390, 844]]
+const VIEWPORTS: [Viewport | 'wide', string, number, number][] = [['wide', 'Desktop 1440', 1440, 900], ['desktop', 'Laptop 1366 (SRS 6.1)', 1366, 768], ['laptop', 'Small laptop 1024', 1024, 768], ['tablet', '10-inch tablet 800', 800, 1280], ['tablet', 'Tablet 768', 768, 1024], ['phone', 'Phone 390', 390, 844]]
 /** URL of an app route that works for the dev server, the static build, file:// (hash) and a memory router alike. */
 export function appUrl(route: string) {
   if (location.protocol === 'file:') return location.href.split('#')[0] + '#' + route
@@ -44,7 +44,7 @@ export function V12Controls() {
     <span className="txt s" style={{ width: '100%' }}>Viewport preview (prompt §11): opens the screen in a frame of that width so the responsive layout applies.</span>
     <span data-feature="viewport-switcher" style={{ display: 'contents' }}>
       <input className="inp" aria-label="Route to preview" value={route} onChange={e => setRoute(e.target.value)} style={{ width: 220 }} />
-      {VIEWPORTS.map(([k, l, w, h]) => <button key={k} className="btn btn-secondary" onClick={() => { setVp([l, w, h]); if (k !== 'wide') setV12({ viewport: k as Viewport }) }}>{l}</button>)}
+      {VIEWPORTS.map(([k, l, w, h]) => <button key={l} className="btn btn-secondary" onClick={() => { setVp([l, w, h]); if (k !== 'wide') setV12({ viewport: k as Viewport }) }}>{l}</button>)}
     </span>
     <span className="txt s" style={{ width: '100%' }}>Maps (prompt v1.4 §3.2): the street map is offline OpenStreetMap data bundled with the mock. Online tiles follow the OSM tile usage policy (attribution, no bulk download).</span>
     <Sw on={v.osm_online} feature="osm-online" onClick={() => { setV12({ osm_online: !v.osm_online, ...(v.osm_online && v.basemap === 'online' ? { basemap: 'osm' as const } : {}) }); ok(v.osm_online ? 'Online tiles off' : 'Online OpenStreetMap tiles offered in the basemap picker (uses the internet)') }} label="Online OpenStreetMap tiles (Proposed – uses the internet)" />

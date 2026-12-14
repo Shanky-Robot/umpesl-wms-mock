@@ -232,3 +232,18 @@ body { font-family: var(--font-sans); }
 .v12 .th-wrap { overflow-x: auto; max-width: 100%; }
 .v12 table.t.th-table th, .v12 table.t.th-table td { white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
 .v12 table.t.th-table td:first-child { min-width: 220px; }
+
+/* ---- BA prompt v1.6 §9: no text under 12 px; touch targets at least 44 px under 1024 ---- */
+.v12 :is(.proposed-badge, .exptag, .chip, .vk, .tc-leg, .tc-leg small, .tc-foot, .mod-chip, .run-chip, .run-chip *, .dc-f, .dc-f *, .bdg) { font-size: 12px; }
+.v12 small, .v12 .subtle small, .v12 small.subtle { font-size: max(12px, .83em); }
+@media (max-width: 1023px) {
+  .v12 :is(button.lnk, .chip button, .fpill, [role=tab]) { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  .v12 :is(input[type=checkbox], input[type=radio]) { width: 24px; height: 24px; }
+  .v12 .chip { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .v12 *, .v12 *::before, .v12 *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+.v12 .g-src, .v12 .g-src a { font-size: 12px; }
+@media (max-width: 1023px) { .v12 .g-src a { display: inline-flex; min-height: 44px; align-items: center; } }
+.v12 .tagchart .tc-h { flex-wrap: wrap; row-gap: 4px; }
+.v12 .g3-cell { overflow-wrap: anywhere; }
+@media (max-width: 1023px) { .v12 .req-chip { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; } }
