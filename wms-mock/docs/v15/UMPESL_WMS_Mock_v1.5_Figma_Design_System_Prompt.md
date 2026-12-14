@@ -17,7 +17,7 @@ Screens that Figma draws are rebuilt to match it. Every other screen gets the sa
 
 ### 0.1 Figma file (internal – do not put this link in client-facing material)
 
-- File "WMS": https://www.figma.com/design/nIuEoEIGg3sQfepQp5RPSR/WMS?node-id=110-2 (page root node `110-2`).
+- File "WMS" (Figma; link and file key kept out of the repository, ask the design owner) (page root node `110-2`).
 - **How to read it, in this order:**
   1. **Figma MCP server** (official, read-only). If it is not set up in Claude Code, ask the user to run `claude mcp add --transport http figma https://mcp.figma.com/mcp` and sign in, then use:
      - `get_metadata`: list the frames;

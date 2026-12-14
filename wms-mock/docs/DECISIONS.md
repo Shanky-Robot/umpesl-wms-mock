@@ -146,6 +146,22 @@ Each item also has a line in the Notes panel of the screens it affects (`src/wms
 | D-89 | Theme default | Light. | System (BA prompt v1.5 §7), applied before the first paint; the switch is in the user menu and on the sign-in page. |
 | D-90 | Error codes in the invite rules | Role and scope errors shared one code. | As in the Figma template notes: E-US-05 = role you cannot give, E-RA-03 = place outside your scope. |
 
+## Data disagreements carried over from the cloud v1.1 build (14-12-2026)
+
+Found while building BA prompt v1.1 in the cloud session (branch `ba-v1.1-cloud`) from the electrical files in "WMS / 01. UMPESL Data". Ported here at the client's request; the v1.2+ mock code is unchanged by them.
+
+| ID | Topic | Finding | What was done |
+|---|---|---|---|
+| D-91 | Farrukhabad pump head | The pump summary sheet says 65 m; the Farrukhabad datasheet says 55 m requested and 63.92 m at the duty point. | Use the datasheet values. **Ask UMPESL** which head is right. |
+| D-92 | EN-05 PF band vs the F-36 example | EN-05 flags PF below 0.95, but the worked F-36 example uses a pump PF of 0.86 (and 0.85 as the estimate), so read literally every pump would alarm. | Apply the 0.95 band at the LT panel incomer after the APFC panel; show pump PF without the flag. **Ask the BA** to confirm. |
+| D-93 | Per-phase tags | The tag sheet has no per-phase voltage or current and no PF tag, so EN-05 current unbalance (F-41) cannot be computed from delivered tags. | The Etawah per-phase values in D-22 are demo values; elsewhere F-36 uses the 0.85 estimate. **Ask UMPESL** to add V1–V3, I1–I3 and PF tags (multifunction meter). |
+| D-94 | Etawah power absorbed | The scanned Etawah datasheet reads 12.7 kW; the BA prompt quotes 12.5 kW. | Show the datasheet value with its source page. **Ask UMPESL** to confirm. |
+| D-95 | Datasheet files | The Banda folder holds the Lalitpur datasheet; Jalaun is filed as Orai; the transformer type sheet in the Banda folder is the only transformer sheet and was applied to Etawah as a type rating. | Mapped as described, each value with its source file. **Ask UMPESL** for the Banda sheet and site transformer sheets. |
+| D-96 | Scanned datasheets | 18 of 29 datasheets are scans, and instrument accuracies are only in scanned sheets. | Values were keyed by hand where readable; instrument accuracies still need keying in. |
+| D-97 | Instrument and equipment API | SRS v1.3 names only `/tags/trend`. | Any instrument-series, equipment and datasheet paths in the mock are **Proposed** until the SRS lists them. |
+| D-98 | EN rows phase | SRS v1.3 marks the EN rows Pilot; PRD v2.4.1 Section 8 has them as EXP. | The mock follows the PRD (EXP badge). **Ask the BA** to align the SRS. |
+| D-99 | Graphs for Field Engineer and Viewer | The M2 hand-off v1.1 removed trends for FE and VW, but BA prompt §8 opens graphs from any live value. | Trends menu stays hidden for FE and VW; graphs opened from a live value (tag drawer) are allowed. **Ask the BA** to confirm. |
+
 ## Open questions for UMPESL
 
 1. Field location of the 08-12-2026 burst (D-12) and the sensor-to-node map for M4-35 (D-15).
@@ -163,6 +179,8 @@ Each item also has a line in the Notes panel of the screens it affects (`src/wms
 13. Removing the operator app, consumer app and citizen portal (D-60) drops Phase 1 PRD items (Module 6, M1-03, M8-08/09/14, TP-05/26/44, AR-11; portal TP-29…31). Confirm, and say how field engineers will enter manual readings and fault reports without the operator app.
 
 14. BA prompt v1.4: V14-Q1…Q6 (OPEN_POINTS.md) – coordinate system, pressure and velocity limits, live tank levels, downloads, online tiles, EPANET version – and the Etawah file mix-up (D-70).
+15. Farrukhabad pump head 65 m vs 55 / 63.92 m (D-91), Etawah 12.7 vs 12.5 kW (D-94), and the missing Banda and site transformer datasheets (D-95).
+16. Per-phase V/I and PF tags for EN-05 unbalance (D-93), and the EN-05 PF band vs the F-36 example (D-92).
 
 ## Phase badge mismatches carried from v1.2
 

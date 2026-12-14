@@ -4,7 +4,7 @@ BA prompt v1.5, 14-12-2026. Status: **Batch A done** (token layer, font, shared 
 
 ## 1. Figma file read so far (14-12-2026)
 
-File "WMS" (`nIuEoEIGg3sQfepQp5RPSR`), read with the official Figma MCP server. Pages: `110:2` ✅ WIP · `0:1` Context · `23:2` Mood board · `38:2` Brand guidelines · `2:14` Components · `13:3699` POA · `277:2505` Sandbox (plus two `----` dividers).
+File "WMS" (file key kept out of the repository), read with the official Figma MCP server. Pages: `110:2` ✅ WIP · `0:1` Context · `23:2` Mood board · `38:2` Brand guidelines · `2:14` Components · `13:3699` POA · `277:2505` Sandbox (plus two `----` dividers).
 
 The prompt's list in §0.1 matches the WIP page, with one difference: the components sit in a section called **"Onboarding components"** (not to the right of Dashboard), and it also has **Wizard / Step**, **Code input / Digit** and **Scope tag**. The WIP page also contains a second " Projects- WIP" frame (`277:8844`) beside the onboarding sequence.
 
