@@ -40,6 +40,7 @@ import { AcceptInvite, TwoFactorSetup } from '../auth/SignUp'
 import { CustomRoleEditor, ApprovalRules, SessionPolicy, TempAccess, ConsumerFields, ConsumerUpload, ExpansionStatus } from './v16/Uam'
 import { VendorAdapters, MeterImport, BillNotices, GapFill, MeterReplace, ConsumerUsage, BackdatedTariff } from './v16/Ami'
 import { AttributeTable, ElevationView, GisVisualReport, EmergencyView, WaterAudit } from './v16/GisOps'
+import { CalcReference } from './v16/CalcRef'
 import { StatesSheet, A11ySheet } from './v16/Sheets'
 import { ConsoleShell, ScopePickerPage, IdleTimeoutPage, SearchResults, NotificationCentre, ExportDialogPage, ShareLinkPage, PendingChangePage, ErrorStatesPage, HelpLinksPage } from './v16/Shared'
 // MapLibre + network data load on first visit to a GIS screen (keeps the first load small).
@@ -95,5 +96,5 @@ export const REACT_SCREENS: Record<string, ComponentType<{ screen: Screen }>> = 
   // BA prompt v1.6 batch 5d: GIS, emergency and water audit
   'WEB-M4-03': AttributeTable, 'WEB-M4-20': ElevationView, 'WEB-M4-18': GisVisualReport, 'WEB-M5-09': EmergencyView, 'WEB-M5-11': WaterAudit,
   // BA prompt v1.6 batch 7: state patterns and accessibility sheets (print channel)
-  'SHR-13': StatesSheet, 'SHR-15': A11ySheet,
+  'SHR-13': StatesSheet, 'SHR-15': A11ySheet, 'ADD-12': CalcReference,
 }

@@ -1,5 +1,5 @@
 {
- "run_at": "2026-12-14T19:39:10.930Z",
+ "run_at": "2026-12-14T20:38:29.912Z",
  "base": "http://localhost:5199",
  "results": [
   {
@@ -438,7 +438,7 @@
     {
      "what": "IDs listed",
      "ok": true,
-     "detail": "556"
+     "detail": "557"
     },
     {
      "what": "MVP/EXP not in mock",

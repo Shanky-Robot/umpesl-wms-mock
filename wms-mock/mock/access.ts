@@ -34,6 +34,8 @@ export const KEY_ALIAS: Record<string, string> = { inbox: 'dash', meterhealth: '
 export function permissionsFor(role: RoleCode | string, grant = false, exportGrant = false) {
   const base = ACCESS[role] || all('-'); const a: Record<string, Lvl> = { ...base }
   for (const [k, p] of Object.entries(KEY_ALIAS)) if (!(k in base)) a[k] = base[p] ?? '-'
+  // v1.6 §10.4 (D-109): Calculation reference is read-only for every role with Settings access; Viewer excluded (worked examples carry NRW figures, AR-05).
+  if (!('calcref' in base)) a.calcref = role !== 'VW' && SETTINGS.some(k => base[k] && base[k] !== '-') ? 'V' : '-'
   return { role, menus: a, personal_data: ['SA', 'PA', 'UA'].includes(role) || grant, can_export: ['SA', 'PA', 'UA'].includes(role) || exportGrant, export_grant: exportGrant, nrw: role !== 'VW', can_ack_alarms: ['SA', 'PA', 'UA', 'CR'].includes(role), can_approve: ['SA', 'PA', 'UA'].includes(role), read_only: ['MG', 'VW', 'SUP'].includes(role) }
 }
 export const NRW_KEYS = new Set(['nrw', 'mnf', 'loss', 'iwa'])

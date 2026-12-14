@@ -79,6 +79,7 @@ export const V13_MAIN_ITEMS: Record<string, Item> = {
   readings: ['readings', 'Readings and exceptions', 'MagnifierAlert'], alarmrules: ['alarmrules', 'Alarm rules', 'Adjustments'],
   consumption: ['consumption', 'Consumption monitoring', 'ChartActivity'], tariffs: ['tariffs', 'Tariffs', 'ReceiptPercent'],
   pm: ['pm', 'Maintenance plan', 'Calendar', 1], iwa: ['iwa', 'IWA water balance', 'Beaker'], sitepid: ['sitepid', 'Site P&IDs', 'DocumentText'],
+  calcref: ['calcref', 'Calculation reference', 'DocumentText'],
 }
 Object.assign(NAV_ROUTE, { inbox: '/inbox', meterhealth: '/meters/web-m3-07', install: '/meters/web-m3-04', readings: '/meters/web-m3-08', alarmrules: '/alarms/web-m6-03',
   consumption: '/consumers/web-m3-11', tariffs: '/billing/web-m3-12', pm: '/work-orders/web-m7-13', iwa: '/water-balance/iwa', sitepid: '/scada/site-pids' })
@@ -103,7 +104,7 @@ export const V13_GROUP_CODE: Record<string, string> = { '1 · Consumers and mete
     ['Governance', [I('approvals'), I('audit')]],
   ]
   const set: [string, Item[]][] = [
-    ['General', ['cfg', 'uitext', 'lookups', 'rules', 'thresholds', 'cfgexp'].map(k => I(k))],
+    ['General', ['cfg', 'uitext', 'lookups', 'rules', 'thresholds', 'calcref', 'cfgexp'].map(k => I(k))],
     ['Project', ['projects', 'hier', 'pacc', 'ulbs', 'logos'].map(k => I(k))],
     ['Access', [...['users', 'roles', 'toggles', 'review', 'apprules', 'session', 'support'].map(k => I(k)), I('Field definitions'), I('Access scope')]],
     ['Notifications', ['ntpl', 'esc', 'nlog'].map(k => I(k))],

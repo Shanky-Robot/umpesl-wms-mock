@@ -4,7 +4,7 @@ const path = require('node:path'), fs = require('node:fs')
 const { chromium } = require('@playwright/test')
 const ROOT = path.resolve(__dirname, '../..')
 const BASE = process.env.BASE || 'http://localhost:5199'
-const USERS = { SA: 'sa@demo.umpesl.in', MG: 'mg@demo.umpesl.in', CR: 'cr.jhansi@demo.umpesl.in', FE: 'fe.jhansi@demo.umpesl.in', VW: 'vw@demo.umpesl.in', UA: 'ua.jhansi@demo.umpesl.in' }
+const USERS = { SA: 'sa@demo.umpesl.in', MG: 'mg@demo.umpesl.in', CR: 'cr.jhansi@demo.umpesl.in', FE: 'fe.jhansi@demo.umpesl.in', VW: 'vw@demo.umpesl.in', UA: 'ua.jhansi@demo.umpesl.in', DE: 'de@demo.umpesl.in', PA: 'pa@demo.umpesl.in' }
 const results = []
 const rec = (id, title, steps) => { const pass = steps.every(s => s[1]); results.push({ id, title, pass, steps: steps.map(([w, ok, d]) => ({ what: w, ok: !!ok, detail: d || '' })) }); console.log((pass ? 'PASS ' : 'FAIL ') + id + ' ' + title); steps.filter(s => !s[1]).forEach(s => console.log('     ✗ ' + s[0] + ' ' + (s[2] || ''))) }
 
@@ -126,6 +126,31 @@ const rec = (id, title, steps) => { const pass = steps.every(s => s[1]); results
   rec('V16-11', 'Graphs: tank bands and days-to-empty, dose per m³, HLT 0–20 m, graph export only with the export right', [
     ['Tank LL/L/H/HH bands', rlt], ['Days-to-empty line', /days|not falling/.test(dte), dte.slice(0, 90)], ['Dose per m³ (Proposed)', /mL\/m³/.test(dose), dose.slice(0, 80)], ['HLT range 0–20 m', hlt],
     ['Super Admin sees CSV/Excel on graphs', saExp > 0, String(saExp)], ['Control Room (no export right) sees none', crExp === 0, String(crExp)]])
+
+  // ---- V16-12 Batch 7: state patterns and the accessibility checker (SHR-13, SHR-15)
+  await signIn('SA'); await go('/print/shr-13', 2500)
+  await p.click('[data-testid=state-error]'); await p.waitForTimeout(1200)
+  const errTxt = await p.evaluate(() => document.body.innerText); const retry = await p.locator('button', { hasText: 'Retry' }).count()
+await p.evaluate(() => fetch('/__mock/flags', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ inject_error: false }) }))
+  await go('/print/shr-15', 2500); await p.click('[data-testid=a11y-run]'); await p.waitForSelector('[data-testid=a11y-result]', { timeout: 30000 }).catch(() => {})
+  const a11y = await p.$eval('[data-testid=a11y-result]', e => e.innerText).catch(() => '')
+  rec('V16-12', 'State patterns show a failing call with Retry and request ID; the page checker runs on a console page', [
+    ['Error state with Retry', retry > 0], ['Request ID shown', /req|Request/i.test(errTxt)], ['Checker produced a result', a11y.length > 0, a11y.slice(0, 120)]])
+
+  // ---- V16-13 Batch 8: requirement registry, chips, Coverage and Calculation reference (§10)
+  const unit = require('child_process').spawnSync(process.execPath, [path.join(ROOT, 'tests/scripts/reqs-unit.cjs')], { encoding: 'utf8' })
+  await go('/settings/calculation-reference?f=F-29', 2500)
+  const calc = await p.evaluate(() => ({ cards: document.querySelectorAll('[data-formula]').length, open: !!document.querySelector('#F-29 .calc-body'), ex: document.querySelector('#F-29 [data-testid=calc-example]')?.textContent || '', fx: document.querySelector('#F-29 .calc-formula')?.textContent || '', scr: document.querySelectorAll('#F-29 .calc-dl dd a').length }))
+  await go('/settings/calculation-reference?tab=defaults', 2000); const defs = await p.locator('[data-testid=defaults-table] tbody tr').count()
+  await go('/settings/thresholds', 2500); const chipT = await p.$eval('.req-chip', a => a.title).catch(() => '')
+  await go('/__coverage?q=M5-01', 2500); const cov = await p.evaluate(() => ({ w: [...document.querySelectorAll('td[data-label=Wireframe]')].map(t => t.textContent).join(' '), reasons: document.querySelectorAll('[data-testid=cov-reasons] tbody tr').length }))
+  await signIn('DE'); await go('/settings/calculation-reference', 2500); const deSees = await p.evaluate(() => /Calculation reference/.test(document.querySelector('h1')?.textContent || ''))
+  await signIn('VW'); await go('/settings/calculation-reference', 2500); const vwSees = await p.evaluate(() => !!document.querySelector('[data-formula]'))
+  rec('V16-13', 'Requirement registry: unit test, chips from the registry, W column and reasons on Coverage, Calculation reference F-01..F-50 and PRD 15.2 defaults', [
+    ['reqs-unit.cjs passes', unit.status === 0, (unit.stdout || '').trim().split('\n').pop()], ['50 formulas listed', calc.cards === 50, String(calc.cards)], ['Deep link opens F-29', calc.open],
+    ['F-29 worked example', /1,251\.23/.test(calc.ex), calc.ex.slice(0, 60)], ['F-29 formula shown', /t_empty/.test(calc.fx), calc.fx.slice(0, 60)], ['F-29 lists the screens that use it', calc.scr > 0, String(calc.scr)],
+    ['22 PRD 15.2 defaults', defs === 22, String(defs)], ['Chip title read from the registry', /: .+ · /.test(chipT), chipT], ['Coverage shows wireframes (M5-01 → W-24)', /W-24/.test(cov.w), cov.w.slice(0, 60)],
+    ['Coverage lists reasons', cov.reasons >= 38, String(cov.reasons)], ['Design Engineer can open it (view)', deSees], ['Viewer cannot (worked examples carry NRW, AR-05)', !vwSees]])
 
   rec('V16-00', 'No page errors during the checks', [['Page errors', errs.length === 0, errs.slice(0, 3).join(' | ')]])
   fs.mkdirSync(path.join(ROOT, 'tests/out'), { recursive: true })

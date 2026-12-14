@@ -1,6 +1,6 @@
 # Acceptance checks (BA prompt v1.2 §14)
 
-Run 2026-12-14T19:39:10.930Z against http://localhost:5199. Scripts: `tests/scripts/ba.cjs` (v1.1 checks) and `tests/scripts/checks-v12.cjs` (new checks). The same results are on the /__checks page.
+Run 2026-12-14T20:38:29.912Z against http://localhost:5199. Scripts: `tests/scripts/ba.cjs` (v1.1 checks) and `tests/scripts/checks-v12.cjs` (new checks). The same results are on the /__checks page.
 
 **v1.2 checks: 20 of 20 pass.** v1.1 checks (tenancy, branding, dashboards): 8 of 8 pass (run 2026-12-13T06:32:52.744Z).
 
@@ -103,7 +103,7 @@ Inbox
   - ✓ Phone: tables as cards
   - ✓ Phone: three graphs as tabs
 - **PASS** W3 Coverage lists every PRD and SRS ID; no MVP or EXP ID is "Not in mock"
-  - ✓ IDs listed (556)
+  - ✓ IDs listed (557)
   - ✓ MVP/EXP not in mock
 
 ## Tenancy, branding and dashboards (v1.1, ba.cjs)

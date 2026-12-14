@@ -1,0 +1,38 @@
+// BA prompt v1.6 §10.2 unit test (no browser): every requirement ID a screen declares must exist in the registry
+// (src/requirements/registry.json), and the registry must hold W-01..W-55, F-01..F-50 and the PRD 15.2 defaults.
+// Usage: node tests/scripts/reqs-unit.cjs   (exit code 1 on any failure)
+const fs = require('fs'); const path = require('path')
+const ROOT = path.resolve(__dirname, '../..')
+const j = p => JSON.parse(fs.readFileSync(path.join(ROOT, p), 'utf8'))
+const reg = j('src/requirements/registry.json')
+const screens = [...j('mock/screens.json').screens, ...j('mock/screens-added.json')]
+const over = j('mock/screens-overrides.json')
+const ID_RE = /\b(?:M[1-8]-\d{2}|CA-\d{2}|EN-\d{2}|TP-\d{2}|SEC-\d{2}|NFR-\d{2}|AR-\d{2}|AV-\d{2}|F-\d{2}|W-\d{2})\b/g
+const known = new Set([...reg.requirements.map(r => r.id), ...reg.wireframes.map(w => w.id), ...reg.formulas.map(f => f.id)])
+const results = []; const ok = (name, pass, detail = '') => results.push({ name, pass, detail })
+const unknown = []
+for (const s of screens) { const reqs = (over[s.id] && over[s.id].reqs) || s.reqs || ''; for (const id of reqs.match(ID_RE) || []) if (!known.has(id)) unknown.push(`${s.id}:${id}`) }
+ok('U1 Every requirement ID on a screen is in the registry', unknown.length === 0, unknown.slice(0, 20).join(', '))
+const reactIds = [...fs.readFileSync(path.join(ROOT, 'src/wms/modules/registry.ts'), 'utf8').matchAll(/'([A-Z0-9-]+)':\s*[A-Z]/g)].map(m => m[1])
+const sid = new Set(screens.map(s => s.id)); const strayR = reactIds.filter(id => !sid.has(id))
+ok('U2 Every React page maps to a screen in the registry', strayR.length === 0, strayR.join(', '))
+const pad = n => String(n).padStart(2, '0')
+const wMiss = Array.from({ length: 55 }, (_, i) => 'W-' + pad(i + 1)).filter(id => !reg.wireframes.some(w => w.id === id))
+ok('U3 W-01..W-55 present (SRS v1.3 Table 37)', wMiss.length === 0, wMiss.join(', '))
+const fMiss = Array.from({ length: 50 }, (_, i) => 'F-' + pad(i + 1)).filter(id => !reg.formulas.some(f => f.id === id && f.formula.length && f.example && f.reqs.length))
+ok('U4 F-01..F-50 present with formula, worked example and requirements', fMiss.length === 0, fMiss.join(', '))
+const wReq = reg.wireframes.flatMap(w => w.reqs.filter(r => !known.has(r)).map(r => w.id + ':' + r))
+ok('U5 Every requirement named by a wireframe is in the registry', wReq.length === 0, wReq.join(', '))
+const fReq = reg.formulas.flatMap(f => f.reqs.filter(r => !known.has(r)).map(r => f.id + ':' + r))
+ok('U6 Every requirement named by a formula is in the registry', fReq.length === 0, fReq.join(', '))
+ok('U7 PRD 15.2 defaults present (Appendix B)', reg.defaults.length >= 20, String(reg.defaults.length))
+const missing = reg.requirements.filter(r => /MVP|EXP|Expansion/.test(r.phase) && r.status === 'Not in mock')
+ok('U8 No MVP or EXP ID is "Not in mock"', missing.length === 0, missing.map(r => r.id).join(', '))
+const noReason = reg.requirements.filter(r => /Back-end only|D-60/.test(r.status) && !r.notes)
+ok('U9 Every Back-end only or removed row has a reason', noReason.length === 0, noReason.map(r => r.id).join(', '))
+const f1 = reg.formulas.find(f => f.id === 'F-01')
+ok('U10 F-01 worked example: 264.80 m³ (25.32%)', !!f1 && /264\.80/.test(f1.example) && /25\.32%/.test(f1.example))
+for (const r of results) console.log((r.pass ? 'PASS ' : 'FAIL ') + r.name + (r.pass || !r.detail ? '' : ' · ' + r.detail))
+const n = results.filter(r => r.pass).length; console.log(`reqs-unit: ${n}/${results.length} pass`)
+fs.mkdirSync(path.join(ROOT, 'tests/out'), { recursive: true }); fs.writeFileSync(path.join(ROOT, 'tests/out/reqs-unit.json'), JSON.stringify(results, null, 1))
+process.exit(n === results.length ? 0 : 1)

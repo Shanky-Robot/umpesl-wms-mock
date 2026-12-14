@@ -458,5 +458,25 @@
   "chapterTitle": "Water sources and SCADA (M2)",
   "route": "/scada/site-pids",
   "source": "Added (BA prompt v1.3, client request 14-12-2026)"
+ },
+ {
+  "id": "ADD-12",
+  "no": "297",
+  "title": "Calculation reference",
+  "module": "CFG",
+  "channel": "console",
+  "kind": "web",
+  "phase": "MVP",
+  "roles": "All console roles view; values change on Thresholds (SA, PA; UA own ULB)",
+  "reqs": "CA-14 CA-08 W-10 F-01 F-29 F-39",
+  "purpose": "F-01..F-50 from PRD v2.4.1 16.4: purpose, formula, symbols and units, settings used with defaults, inputs, edge cases, worked example, requirements and the screens that use each formula; PRD 15.2 defaults tab.",
+  "next": "WEB-CA-07 Thresholds",
+  "where": "Settings › General › Calculation reference",
+  "nav": "calcref",
+  "side": "settings",
+  "chapter": 4,
+  "chapterTitle": "Configuration and settings",
+  "route": "/settings/calculation-reference",
+  "source": "Added (BA prompt v1.6)"
  }
 ]
