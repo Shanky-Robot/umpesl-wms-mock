@@ -62,10 +62,18 @@ export const dapHandlers = [
       complaints: { open: oc.length, over: oc.filter(c => slaOf(c, now()).over).length, by_category: ['No water', 'Low pressure', 'Leakage', 'Dirty water', 'Billing'].map(k => ({ label: k, value: byCat[k] || 0 })) },
       dmas: { total: wk.dmas, reporting: wk.complete, stale: wk.dmas - wk.complete }, alarms_seeded: hd?.alarms ?? 0,
       inflow: { hours: ['00', '03', '06', '09', '12', '15', '18'], series: ws.map(w => ({ name: w.code, values: inflow(w.siv, w.code) })) },
-      tanks: TANKS.filter(t => t.ulb_id === ulb && inD(t)).slice(0, 5).map(t => { const n = tankNow(t); return { id: t.id, name: t.name, level: n.level, below_L: n.below_L } }),
+      // Feedback 15-12-2026 (D-113): every tank carries its status against its own bands so the card can colour it; worst first.
+      tanks: TANKS.filter(t => t.ulb_id === ulb && inD(t)).map(t => { const n = tankNow(t); const status = n.level < t.LL ? 'critical' : n.level < t.L ? 'low' : n.level > 90 ? 'high' : 'ok'
+        return { id: t.id, name: t.name, level: n.level, below_L: n.below_L, L: t.L, LL: t.LL, status, state: n.state, hours_to_empty: n.hours_to_empty } })
+        .sort((a, b) => ['critical', 'low', 'high', 'ok'].indexOf(a.status) - ['critical', 'low', 'high', 'ok'].indexOf(b.status) || a.level - b.level).slice(0, 6),
       wq: { cl: 0.62, ntu: 1.4, ph: 7.3 }, expansion: expOn(ulb),
       // Extra fields for the dashboard card catalogue (BA prompt §5, Proposed)
       alarms_by_pri: { p1: al.filter(a => a.priority === 'P1').length, p2: al.filter(a => a.priority === 'P2').length, p3: al.filter(a => a.priority === 'P3').length },
+      // Unacknowledged only (what someone still has to act on), plus the acknowledged count, as on the Alarms page (R-04).
+      alarms_unack: { p1: al.filter(a => !a.ack_at && a.priority === 'P1').length, p2: al.filter(a => !a.ack_at && a.priority === 'P2').length, p3: al.filter(a => !a.ack_at && a.priority === 'P3').length, acked: al.filter(a => !!a.ack_at).length },
+      approvals_waiting: ['SA', 'PA', 'UA'].includes(u!.role) ? getDB().approvals.filter(a => a.status === 'pending' && a.maker_id !== u!.id && (u!.role !== 'UA' || !a.scope_id || a.scope_id === ulb || seesNode(u!, a.scope_id, ulb))).length : null,
+      mine: (() => { const wo = acw().work.filter(w => w.assignee === u!.name && !['done', 'verified'].includes(w.status)); const cm = acw().complaints.filter(c => c.assignee_id === u!.id && !['resolved', 'closed'].includes(c.status))
+        return { wo: wo.length, wo_overdue: wo.filter(w => Date.parse(w.due) < now()).length, wo_next: wo.sort((a, b) => Date.parse(a.due) - Date.parse(b.due)).slice(0, 4).map(w => ({ id: w.id, title: w.title, due: w.due, status: w.status })), cmp: cm.length, cmp_over: cm.filter(c => slaOf(c, now()).over).length } })(),
       uptime: hd?.data_pct ?? null, kwh_m3: hd?.kwh_m3 ?? null, meter: { reporting: Math.round((hd?.mld || 5) * 240), total: Math.round((hd?.mld || 5) * 244), data_to: meterBatchTo() },
       consumption_kl: hd ? Math.round(hd.mld * 1000 * 0.68) : null,
       hours7: [0, 1, 2, 3, 4, 5, 6].map(i => +((hd?.hours || 8) + Math.sin(i + ulb.length) * 0.9).toFixed(1)),
@@ -74,7 +82,7 @@ export const dapHandlers = [
       sub_balance: vw ? null : (() => { const q = new URL(request.url).searchParams; const d = (dmaNode?.id) || (ulb === 'ulb_jhs' ? 'dma_jhs_03' : getDB().org.find(n => n.kind === 'dma' && n.parent_id === ulb && getDB().org.some(x => x.parent_id === n.id))?.id); if (!d) return null
         return { dma_id: d, dma_code: getDB().org.find(n => n.id === d)?.code, sub: q.get('sub'), rows: subDmaBalance(d).map((r: any) => ({ id: r.id, code: r.code, name: r.name, measurable: r.measurable, nrw_pct: r.nrw_pct ?? null, reason: r.reason || null })) } })(),
       nrw_by_dma: vw ? null : (() => { const all = Object.values(dmaWeeks()).filter(w => w.ulb_id === ulb && w.nrw !== null && w.siv).map(w => ({ key: w.dma_id, label: w.code + (w.dma_id === dmaNode?.id ? ' (selected)' : ''), value: +((w.nrw! / w.siv!) * 100).toFixed(1) })).sort((a, b) => b.value - a.value); const top = all.slice(0, 6); const me = all.find(x => x.key === dmaNode?.id); return me && !top.includes(me) ? [...top.slice(0, 5), me] : top })(),
-      tanks_low: TANKS.filter(t => t.ulb_id === ulb && inD(t)).filter(t => tankNow(t).below_L).length })
+      tanks_total: TANKS.filter(t => t.ulb_id === ulb && inD(t)).length, tanks_low: TANKS.filter(t => t.ulb_id === ulb && inD(t)).filter(t => tankNow(t).below_L).length })
   }),
   // ================================================================ Executive dashboard (WEB-M8-09, EXP)
   http.get('*/admin/wms/dashboard/executive', ({ request }) => {

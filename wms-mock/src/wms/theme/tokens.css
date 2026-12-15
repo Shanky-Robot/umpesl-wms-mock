@@ -259,4 +259,57 @@ body { font-family: var(--font-sans); }
 .v12 .calc-dl { display: grid; grid-template-columns: minmax(0, 160px) minmax(0, 1fr); gap: 6px 16px; margin: 0; }
 .v12 .calc-dl dt { color: var(--fg-subtle); font-size: 13px; }
 .v12 .calc-dl dd { margin: 0; overflow-wrap: anywhere; }
-@container (max-width: 640px) { .v12 .calc-dl { grid-template-columns: minmax(0, 1fr); } .v12 .calc-dl dd { margin-bottom: 8px; } }
+@media (max-width: 640px) { .v12 .calc-dl { grid-template-columns: minmax(0, 1fr); } .v12 .calc-dl dd { margin-bottom: 8px; } }
+/* v1.7 feedback (D-112): one logo in the sidebar header; the demo marker sits under the project name */
+.v12 .sb-proj { padding-top: 8px; }
+.v12 .demo-tag { color: var(--tag-orange-text); font-weight: var(--font-weight-medium); }
+/* v1.7 (D-114): five categorical series colours from the client's theme Option 1, validated (light on #fff, dark on #212124:
+   lightness band, chroma, CVD and normal-vision separation of adjacent pairs, 3:1 contrast). Fixed order, never cycled by rank. */
+:root { --ch-1: #2080d8; --ch-2: #00a098; --ch-3: #b85818; --ch-4: #9858d0; --ch-5: #b03050; }
+.dark { --ch-1: #3b8ee8; --ch-2: #16a596; --ch-3: #d9772f; --ch-4: #b07ae6; --ch-5: #e0567a; }
+.ch-line.c3 { stroke: var(--ch-3); } .ch-line.c4 { stroke: var(--ch-4); } .ch-line.c5 { stroke: var(--ch-5); }
+.ch-dot.c3 { fill: var(--ch-3); } .ch-dot.c4 { fill: var(--ch-4); } .ch-dot.c5 { fill: var(--ch-5); }
+.chsw.c3 { background: var(--ch-3); } .chsw.c4 { background: var(--ch-4); } .chsw.c5 { background: var(--ch-5); }
+.chsw { height: 3px; border-radius: 2px; }
+/* v1.7 (D-115): status chips as in theme Option 1 (dot + label), card data time on hover, card links, tank level bars */
+.v12 .st-chip { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 6px; font-size: 12px; line-height: 18px; font-weight: var(--font-weight-medium); white-space: nowrap; }
+.v12 .st-chip::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.v12 .st-bad { background: var(--tag-red-bg); color: var(--tag-red-text); } .v12 .st-warn { background: var(--tag-orange-bg); color: var(--tag-orange-text); }
+.v12 .st-ok { background: var(--tag-green-bg); color: var(--tag-green-text); } .v12 .st-info { background: var(--tag-blue-bg); color: var(--tag-blue-text); }
+.v12 .dcard .dc-at { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.v12 .dcard:is(:hover, :focus-within) .dc-at { position: static; width: auto; height: auto; overflow: visible; clip: auto; color: var(--fg-muted); margin-left: auto; }
+.v12 .dcard .dc-go { font-size: 12px; font-weight: var(--font-weight-medium); }
+.v12 .dcard .dc-v { font-size: 28px; line-height: 34px; font-weight: var(--font-weight-semibold); letter-spacing: -0.3px; }
+.v12 .tank-t td { vertical-align: middle; } .v12 .tank-t tr.row-bad td:first-child { box-shadow: inset 3px 0 0 var(--tag-red-icon); }
+.v12 .lvl { position: relative; display: inline-block; width: calc(100% - 52px); min-width: 60px; height: 8px; border-radius: 4px; background: var(--bg-component); vertical-align: middle; overflow: hidden; }
+.v12 .lvl-f { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; } .v12 .lvl-f.st-ok { background: var(--tag-green-icon); } .v12 .lvl-f.st-warn { background: var(--tag-orange-icon); } .v12 .lvl-f.st-bad { background: var(--tag-red-icon); }
+.v12 .lvl-l { position: absolute; top: -1px; bottom: -1px; width: 2px; background: var(--fg-base); opacity: .55; }
+.v12 .tnum { font-variant-numeric: tabular-nums; font-weight: var(--font-weight-medium); }
+.v12 .fresh { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.v12 .fresh .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tag-green-icon); } .v12 .fresh .dot.old { background: var(--tag-orange-icon); }
+/* v1.7 (R-05): the dashboard grid reflows on narrow screens instead of clipping 4 small cards in a row */
+@media (max-width: 1180px) { .v12 .dgrid > .dcard[data-size="S"] { grid-column: span 6 !important; } .v12 .dgrid > .dcard[data-size="M"], .v12 .dgrid > .dcard[data-size="L"] { grid-column: span 12 !important; } }
+@media (max-width: 640px) { .v12 .dgrid > .dcard[data-size] { grid-column: 1 / -1 !important; } }
+/* D-115 freshness line */
+.v12 .fresh .fresh-t { display: inline-flex; gap: 6px; align-items: center; outline-offset: 2px; }
+.v12 .fresh .txt-mute { color: var(--fg-muted); }
+.v12 .fresh button svg { width: 15px; height: 15px; }
+/* D-117 settings hub accordion: categories first, one open */
+.v12 .hub-acc { border: 1px solid var(--border-base); border-radius: 12px; background: var(--bg-base); overflow: hidden; }
+.v12 .hub-acc .hub-grp { margin: 0; border-top: 1px solid var(--border-base); }
+.v12 .hub-acc .hub-grp:first-child { border-top: 0; }
+.v12 .hub-acc .hub-h { margin: 0; font: inherit; }
+.v12 .hub-hb { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: 16px minmax(160px, auto) auto 1fr; gap: 4px 12px; align-items: center; padding: 11px 16px; cursor: pointer; min-height: 44px; }
+.v12 .hub-hb:hover { background: var(--bg-base-hover); } .v12 .hub-hb:focus-visible { outline: 2px solid var(--fg-interactive); outline-offset: -2px; }
+.v12 .hub-chev { transition: transform .15s; color: var(--fg-muted); font-size: 16px; line-height: 1; }
+.v12 .hub-grp.is-open .hub-chev { transform: rotate(90deg); }
+.v12 .hub-name { font-weight: 600; font-size: 14px; color: var(--fg-base); }
+.v12 .hub-meta { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; color: var(--fg-subtle); white-space: nowrap; }
+.v12 .hub-peek { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+.v12 .hub-acc .cfg-grid { padding: 4px 16px 16px; }
+.v12 .hub-grp.is-open .hub-hb { background: var(--bg-subtle); }
+@media (max-width: 720px) { .v12 .hub-hb { grid-template-columns: 16px 1fr auto; } .v12 .hub-peek { display: none; } }
+.v12 .wo-chk { display: inline-flex; gap: 8px; align-items: center; min-height: 32px; cursor: pointer; }
+/* R-15: requirement chips are for reviewers on a desktop; hide them on a phone-width frame (phase badge stays). */
+@media (max-width: 640px) { .v12 .req-chips > a, .v12 .cfg-card .req-chips { display: none; } }
+@media (max-width: 640px) { .v12 .ph { flex-wrap: wrap; } .v12 .ph > div:first-child { flex: 1 1 100%; min-width: 0; } }

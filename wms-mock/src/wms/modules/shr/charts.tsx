@@ -1,9 +1,12 @@
 // Small SVG charts (no chart library needed for these): one y-axis, 2px lines, recessive grid, hover crosshair +
 // tooltip, legend for ≥ 2 series, reference lines labelled in text, and a "Table" toggle so values are never chart-only.
-// Series colours are validated for light and dark (dataviz validator, CVD ΔE ≥ 15): --ch-1 blue, --ch-2 teal.
+// Series colours (theme Option 1, D-114) are validated for light and dark with the dataviz validator: --ch-1 blue, --ch-2 teal, --ch-3 orange, --ch-4 purple, --ch-5 crimson.
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 
-export interface Series { name: string; values: (number | null)[]; color?: 1 | 2; dashed?: boolean }
+/** Feedback 15-12-2026 (D-114): with more than one series each one gets its own colour in fixed order (theme Option 1,
+ *  --ch-1…--ch-5, validated light and dark); a set colour wins. Colour follows the series' position, never its rank. */
+const cOf = (all: Series[], s: Series) => (all.length > 1 ? (all.indexOf(s) % 5) + 1 : 1) as 1 | 2 | 3 | 4 | 5
+export interface Series { name: string; values: (number | null)[]; color?: 1 | 2 | 3 | 4 | 5; dashed?: boolean }
 export interface RefLine { y: number; label: string; tone?: 'target' | 'limit' }
 /** Width of the chart box in CSS px, so text stays at its real size (no viewBox scaling). */
 function useWidth(): [React.RefObject<HTMLDivElement>, number] {
@@ -29,7 +32,7 @@ export function LineChart({ title, labels, series, refs = [], unit = '', height 
   const move = (e: React.MouseEvent) => { const r = ref.current!.getBoundingClientRect(); const px = (e.clientX - r.left) / r.width * W; const i = Math.round((px - pad.l) / (W - pad.l - pad.r) * (labels.length - 1)); setHover(Math.max(0, Math.min(labels.length - 1, i))) }
   return (<figure className="wch" aria-label={title}>
     <figcaption className="ch-h"><span>{title}</span>
-      {series.length > 1 && <span className="ch-lg">{series.map(s => <span key={s.name}><i className={'chsw c' + (s.color || 1) + (s.dashed ? ' d' : '')} />{s.name}</span>)}</span>}
+      {series.length > 1 && <span className="ch-lg">{series.map(s => <span key={s.name}><i className={'chsw c' + (s.color || cOf(series, s)) + (s.dashed ? ' d' : '')} />{s.name}</span>)}</span>}
       <button className="lnk" onClick={() => setTable(!table)} aria-pressed={table}>{table ? 'Chart' : 'Table'}</button></figcaption>
     {table ? <div style={{ maxHeight: height, overflow: 'auto' }}><table className="t"><thead><tr><th>Time</th>{series.map(s => <th key={s.name}>{s.name}{unit ? ` (${unit})` : ''}</th>)}</tr></thead><tbody>{labels.map((l, i) => <tr key={i}><td>{l}</td>{series.map(s => <td key={s.name}>{s.values[i] === null ? '—' : fmt(s.values[i]!, dec)}</td>)}</tr>)}</tbody></table></div> :
     <div ref={box} style={{ position: 'relative' }}>
@@ -38,10 +41,10 @@ export function LineChart({ title, labels, series, refs = [], unit = '', height 
         {labels.map((l, i) => i % every === 0 && <text key={i} x={x(i)} y={H - 6} textAnchor="middle" className="ch-ax">{l}</text>)}
         {refs.map(r => <g key={r.label}><line x1={pad.l} x2={W - pad.r} y1={y(r.y)} y2={y(r.y)} className={'ch-ref ' + (r.tone || 'target')} /><text x={W - pad.r} y={y(r.y) - 4} textAnchor="end" className="ch-rl">{r.label}</text></g>)}
         {area && series[0] && <path d={paths[0] + `L${x(series[0].values.length - 1)} ${y(y0)}L${x(0)} ${y(y0)}Z`} className="ch-area" />}
-        {series.map((s, k) => <path key={s.name} d={paths[k]} className={'ch-line c' + (s.color || 1) + (s.dashed ? ' d' : '')} />)}
-        {hover !== null && <g><line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={H - pad.b} className="ch-x" />{series.map(s => s.values[hover] !== null && <circle key={s.name} cx={x(hover)} cy={y(s.values[hover]!)} r={4} className={'ch-dot c' + (s.color || 1)} />)}</g>}
+        {series.map((s, k) => <path key={s.name} d={paths[k]} className={'ch-line c' + (s.color || cOf(series, s)) + (s.dashed ? ' d' : '')} />)}
+        {hover !== null && <g><line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={H - pad.b} className="ch-x" />{series.map(s => s.values[hover] !== null && <circle key={s.name} cx={x(hover)} cy={y(s.values[hover]!)} r={4} className={'ch-dot c' + (s.color || cOf(series, s))} />)}</g>}
       </svg>
-      {hover !== null && <div className="ch-tip" style={{ left: `${Math.min(80, x(hover) / W * 100)}%` }}><b>{labels[hover]}</b>{series.map(s => <div key={s.name}><i className={'chsw c' + (s.color || 1)} />{s.name}: {s.values[hover] === null ? '—' : fmt(s.values[hover]!, dec)} {unit}</div>)}</div>}
+      {hover !== null && <div className="ch-tip" style={{ left: `${Math.min(80, x(hover) / W * 100)}%` }}><b>{labels[hover]}</b>{series.map(s => <div key={s.name}><i className={'chsw c' + (s.color || cOf(series, s))} />{s.name}: {s.values[hover] === null ? '—' : fmt(s.values[hover]!, dec)} {unit}</div>)}</div>}
     </div>}
   </figure>)
 }

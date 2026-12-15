@@ -75,7 +75,8 @@ const LOGIN = { pw: 'Demo@1234', otp: '123456' } // mock seed values (mock/seed/
     rec('T8', 'Digital Twin and forecasting', 'Every Scenarios card is greyed "Not in Phase 1" with no inputs', [['Cards greyed', n > 0], ['Each has the badge', badges === n], ['No inputs', inputs === 0]]) }
   { const links = [['/alarms/web-m6-02?id=ALM-JHS-2208', 'Show on twin', '/twin/network'], ['/water-balance/loss-events/web-m5-06?id=LE-JHS-0412', 'Open in Digital Twin', '/twin/network'], ['/assets/web-m7-02', 'View in twin', '/twin/'], ['/hydraulic-model/runs', 'View in twin', '/twin/network']]; const bad = []
     for (const [from, label, to] of links) { await go(from, 1500); const l = p.getByText(label, { exact: true }).first(); if (!(await l.count())) { bad.push(from + ' (no "' + label + '")'); continue } await l.click(); await wait(1200); if (!p.url().includes(to)) bad.push(from + ' → ' + p.url()) }
-    await go('/dashboard', 1800); const fc = await has('[data-feature="card-forecast"]')
+    // v1.7 (D-116): role defaults show actionable cards only; the forecast tile is in the ULB Admin and Control Room defaults.
+    await signIn('ua.jhansi@demo.umpesl.in'); await go('/dashboard', 1800); const fc = await has('[data-feature="card-forecast"]'); await signIn('sa@demo.umpesl.in')
     rec('T9', 'Digital Twin and forecasting', 'Twin and forecast links (§10.4) open the right page at the same time', [['Links open the twin', !bad.length, bad.join('; ')], ['Forecast tile on the ULB dashboard', fc]]) }
 
   // ── Whole mock (from the smoke test and the gap audit) ──

@@ -12,6 +12,7 @@ import { expFeaturesOn } from '@mock/projects'
 import { fmtDateTime, fmtNum } from '../../lib/format'
 import { useLevels } from '../../lib/levels'
 import { Sparkline } from './Spark'
+import { ACTIONABLE, isActionable } from './cards'
 
 export type Size = 'S' | 'M' | 'L' | 'F'
 export interface Card { id: string; type: string; size: Size; title?: string; cfg?: Record<string, any> }
@@ -71,7 +72,7 @@ export function DashEditor({ dash, defs, defaults, data, title, sub, actions, na
         <div className="dgrid" data-testid="dash-grid" style={narrow ? { gridTemplateColumns: '1fr' } : undefined}>
           {cards.map(c => { const d = defs.find(x => x.type === c.type); const isCustom = c.type === 'custom'
             const blocked = !isCustom && (!d || !allowed(d)); const expOff = d?.exp && !expFeaturesOn(project)
-            return <div key={c.id} className={'dcard' + (edit ? ' editing' : '') + (over === c.id ? ' drag-over' : '')} style={{ gridColumn: narrow ? 'auto' : `span ${SPAN[c.size]}` }} data-card={c.type}
+            return <div key={c.id} className={'dcard' + (edit ? ' editing' : '') + (over === c.id ? ' drag-over' : '')} style={{ gridColumn: narrow ? 'auto' : `span ${SPAN[c.size]}` }} data-card={c.type} data-size={c.size}
               draggable={edit} onDragStart={() => setDragId(c.id)} onDragOver={e => { if (edit) { e.preventDefault(); setOver(c.id) } }} onDragLeave={() => setOver(null)} onDrop={() => drop(c.id)}>
               <div className="dc-h">
                 {edit && <button className="handle" aria-label={`Move ${c.title || d?.title || 'card'} (use arrow keys)`} title="Drag to reorder" onKeyDown={e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); move(c.id, -1) } if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); move(c.id, 1) } }}>⠿</button>}
@@ -88,7 +89,7 @@ export function DashEditor({ dash, defs, defaults, data, title, sub, actions, na
     <Drawer open={cat} onOpenChange={setCat}><Drawer.Content><Drawer.Header><Drawer.Title>Add a card</Drawer.Title></Drawer.Header>
       <Drawer.Body className="overflow-y-auto">{groups.map(g => <div key={g} style={{ marginBottom: 14 }}><div className="np-sub" style={{ fontWeight: 500, marginBottom: 6 }}>{g}</div><div className="cat-grid">
         {defs.filter(d => d.group === g).map(d => { const no = !allowed(d); return <button key={d.type} className="cat-item" aria-disabled={no} onClick={() => no ? toast.info('Not available for your role', { description: d.nrw ? 'The Viewer never sees NRW or leak figures.' : `This project has no ${lv.L('dma')} level.` }) : add(d)} data-cat={d.type}>
-          <b style={{ fontWeight: 500 }}>{d.title}</b> {d.exp && <span className="exptag">EXP</span>}<div className="txt s">{no ? 'Not available for your role' : d.help || SIZE_LABEL[d.size]}</div></button> })}</div></div>)}</Drawer.Body>
+          <b style={{ fontWeight: 500 }}>{d.title}</b> {d.exp && <span className="exptag">EXP</span>}{!no && isActionable(d.type, role) && <span className="st-chip st-ok" title={ACTIONABLE[d.type].why} style={{ marginLeft: 6 }}>Actionable for you</span>}<div className="txt s">{no ? 'Not available for your role' : d.help || SIZE_LABEL[d.size]}</div></button> })}</div></div>)}</Drawer.Body>
       <Drawer.Footer><Button variant="secondary" onClick={() => setCat(false)}>Close</Button></Drawer.Footer></Drawer.Content></Drawer>
     <Drawer open={!!gear} onOpenChange={o => !o && setGear(null)}><Drawer.Content><Drawer.Header><Drawer.Title>Card settings</Drawer.Title></Drawer.Header>
       {gear && <Drawer.Body className="flex flex-col gap-3">
@@ -130,7 +131,7 @@ function CustomCard({ c }: { c: Card }) {
     {cfg.visual === 'line' || cfg.visual === 'bar' ? <Sparkline values={r.series} kind={cfg.visual} label={def} /> : cfg.visual === 'gauge' ? <Gauge v={v} max={cfg.max || Math.max(v * 1.5, 1)} cls={b} unit={cfg.unit || r.unit} />
       : cfg.visual === 'table' ? <table className="t sm"><tbody>{r.series.slice(-5).map((x: number, i: number) => <tr key={i}><td>{i === 4 ? 'Latest' : `−${4 - i}`}</td><td>{fmtNum(x, 1)} {r.unit}</td></tr>)}</tbody></table>
       : <div className={'dc-v ' + b}>{fmtNum(v, dec)} <small style={{ fontSize: 12 }}>{cfg.unit || r.unit}</small>{b && <span className="sr-only">{b === 'band-bad' ? 'above the alarm band' : b === 'band-warn' ? 'in the warning band' : 'within band'}</span>}{b === 'band-bad' ? ' ▲' : b === 'band-warn' ? ' △' : ''}</div>}
-    {cfg.showDate !== false && <div className="dc-f"><span>Data up to {fmtDateTime(r.data_to)}</span>{r.batch && <span className="bdg b-grey">Batch · not live (~12 h)</span>}{r.live && !r.stale && <span className="bdg b-green">Live</span>}{r.stale && <span className="bdg b-grey">Stale</span>}{r.estimated && <span className="bdg b-purple">Estimated</span>}{ulbNote}</div>}
+    {cfg.showDate !== false && <div className="dc-f">{r.batch && <span className="bdg b-grey" tabIndex={0} title="Smart-meter data arrives once a day as a batch file, so this figure is not live.">Batch</span>}{r.stale && <span className="bdg b-grey" tabIndex={0} title="No new value within 3 push intervals; the last value is shown greyed.">Stale</span>}{r.estimated && <span className="bdg b-purple" tabIndex={0} title="Some inputs are missing, so part of this figure is estimated.">Estimated</span>}{ulbNote}<span className="dc-at">Data up to {fmtDateTime(r.data_to)}</span></div>}
   </div>)
 }
 function Gauge({ v, max, cls, unit }: { v: number; max: number; cls: string; unit: string }) {

@@ -9,17 +9,20 @@ import { DashEditor } from './DashEditor'
 import { ULB_CARDS, ulbDefaults, EXEC_CARDS, execDefaults } from './cards'
 import { useLevels } from '../../lib/levels'
 import { useSession } from '../../auth/session'
+import { Freshness } from './Fresh'
 
 const share = () => { navigator.clipboard?.writeText(location.href).catch(() => {}); toast.success('Share link copied', { description: 'Read-only link · expires in 30 days (TP-52, mock assumption).' }) }
 const exportPdf = () => toast.success('Export ready · PDF downloaded', { description: 'Title, scope, period and IST times on every page (TP-50). Written to the audit trail.' })
+/** R-13: Export only for roles with the export right or the Super Admin grant (AR-04). */
+function ExportBtn() { const { perms } = useSession(); return perms?.can_export === false ? null : <Button size="small" variant="secondary" onClick={exportPdf}>Export</Button> }
 const Exp = () => <span className="exptag">EXP</span>
 const tile = (nav: (to: string) => void, to: string, node: React.ReactNode) => <button className="tile-btn" onClick={() => nav(to)}>{node}</button>
 
 export function UlbDashboard({ screen }: { screen: Screen }) {
-  const uq = useScopeQ(); const { data, error } = useApi<any>(`/admin/wms/dashboard/ulb?${uq}`, [uq]); const { L } = useLevels()
+  const uq = useScopeQ(); const { data, error, loading, reload } = useApi<any>(`/admin/wms/dashboard/ulb?${uq}`, [uq]); const { L } = useLevels()
   if (!data) return <Page id={screen.id} title={`${L('ulb')} dashboard`}>{error ? <ErrorBanner e={error} /> : <Loading />}</Page>
   return <div data-screen-id={screen.id} style={{ display: 'contents' }}><DashEditor dash="ulb" defs={ULB_CARDS} defaults={ulbDefaults} data={data} title={data.scope ? `${data.ulb_name} · ${data.scope.dma_name}${data.scope.sub_name ? ' · ' + data.scope.sub_name : ''} – dashboard` : `${data.ulb_name} – ${L('ulb')} dashboard`}
-    sub={<>{data.scope ? <>Cards follow the {L('dma')} chosen in the scope bar; cards marked “ULB-level figure” show the whole {L('ulb')}. </> : null}Data up to {fmtDateTime(data.data_to)} · smart-meter data up to {fmtDateTime(data.meter.data_to)} (batch, not live)</>} actions={<Button size="small" variant="secondary" onClick={exportPdf}>Export</Button>} /></div>
+    sub={<>{data.scope ? <>Cards follow the {L('dma')} chosen in the scope bar; cards marked “ULB-level figure” show the whole {L('ulb')}. </> : null}<Freshness at={data.data_to} meterAt={data.meter?.data_to} loading={loading} onRefresh={reload} /></>} actions={<ExportBtn />} /></div>
 }
 
 export function WaterQuality({ screen }: { screen: Screen }) {
@@ -35,11 +38,11 @@ export function WaterQuality({ screen }: { screen: Screen }) {
 }
 
 export function ExecutiveDashboard({ screen }: { screen: Screen }) {
-  const { data, error } = useApi<any>('/admin/wms/dashboard/executive'); const { projectName, L } = useLevels(); const { scope } = useSession()
+  const { data, error, loading, reload } = useApi<any>('/admin/wms/dashboard/executive'); const { projectName, L } = useLevels(); const { scope } = useSession()
   if (!data) return <Page id={screen.id} title={<>Executive dashboard <Exp /></>}>{error ? <ErrorBanner e={error} /> : <Loading />}</Page>
   if (!data.any_expansion) return <Page id={screen.id} title={<>Executive dashboard <Exp /></>}><div className="ban info">The executive dashboard is a Phase 1 Expansion (EXP) feature and is off for this project. Turn on “EXP features” in Demo controls.</div></Page>
   return <div data-screen-id={screen.id} style={{ display: 'contents' }}><DashEditor dash="exec" defs={EXEC_CARDS} defaults={execDefaults} data={data} title={<>Executive dashboard <Exp /></>}
-    sub={`Expansion · ${projectName} · ${data.rows.length} ${L('ulb', data.rows.length !== 1)}${scope.dma ? ` · stays at project and ${L('ulb')} level: the ${L('dma')} chosen in the scope bar does not filter this dashboard (open the ${L('ulb')} dashboard for ${L('dma')} figures)` : ''}`} actions={<Button size="small" variant="secondary" onClick={exportPdf}>Export</Button>} /></div>
+    sub={<>{`Expansion · ${projectName} · ${data.rows.length} ${L('ulb', data.rows.length !== 1)}${scope.dma ? ` · stays at project and ${L('ulb')} level: the ${L('dma')} chosen in the scope bar does not filter this dashboard (open the ${L('ulb')} dashboard for ${L('dma')} figures)` : ''}`}<br /><Freshness at={data.data_to} loading={loading} onRefresh={reload} /></>} actions={<ExportBtn />} /></div>
 }
 
 export function BillingDashboard({ screen }: { screen: Screen }) {
