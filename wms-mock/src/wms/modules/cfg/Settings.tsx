@@ -13,27 +13,34 @@ const ROLE_NAME: Record<string, string> = { SA: 'Super Admin', PA: 'Project Admi
 const short = (iso: string) => fmtDate(iso) + ' ' + fmtTime(iso)
 
 export function ConfigHome({ screen }: { screen: Screen }) {
-  // BA prompt v1.6 §6: one Settings hub. Cards in 8 groups with search, last change, pending approvals, who can change
+  // BA prompt v1.6 §6: one Settings hub. Cards grouped by category with search, last change, pending approvals, who can change
   // it and requirement chips. Cards the role cannot open stay visible but locked, with the reason.
   const nav = useNavigate(); const { data, error, reload } = useApi<any>('/admin/config/hub'); const [q, setQ] = useState('')
+  // Feedback 15-12 item 8 (D-117): categories first, one open at a time, so every category is reachable without scrolling.
+  const [open, setOpenS] = useState<string | null>(() => sessionStorage.getItem('wms-hub-open'))
+  const setOpen = (g: string | null) => { setOpenS(g); g ? sessionStorage.setItem('wms-hub-open', g) : sessionStorage.removeItem('wms-hub-open') }
   if (!data) return <Page id={screen.id} title="Settings">{error ? <ErrorBanner e={error} onRetry={reload} /> : <Loading />}</Page>
   const t = q.trim().toLowerCase(); const rows = (data.data as any[]).filter(r => !t || (r.title + ' ' + r.desc + ' ' + r.reqs + ' ' + r.group).toLowerCase().includes(t))
   const groups = [...new Set(rows.map(r => r.group))]
   return <Page id={screen.id} title="Settings" sub={`${data.data.length} settings areas · your role: ${ROLE_NAME[data.role] || data.role}`}>
     <div className="dt-tb" style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '0 0 12px' }}>
       <span className="dt-search"><input className="inp" aria-label="Search settings" placeholder="Search settings" value={q} onChange={e => setQ(e.target.value)} /></span>
-      <span style={{ flex: 1 }} /><span className="subtle" style={{ fontSize: 12 }}>{rows.length} shown · {rows.reduce((n, r) => n + r.pending, 0)} waiting for approval</span></div>
+      <span style={{ flex: 1 }} /><span className="subtle" style={{ fontSize: 12 }}>{groups.length} categories · {rows.length} areas · {rows.reduce((n, r) => n + r.pending, 0)} waiting for approval</span></div>
     {!rows.length && <div className="dempty">No settings match “{q}”. <button className="lnk" onClick={() => setQ('')}>Clear search</button></div>}
-    {groups.map(g => <section key={g} className="hub-grp" aria-labelledby={'hg-' + g}>
-      <h2 id={'hg-' + g} className="hub-h">{g}</h2>
-      <div className="cfg-grid">{rows.filter(r => r.group === g).map(r => <button key={r.key + r.title} data-testid={'hub-' + r.key} className={'card cfg-card' + (r.open ? '' : ' locked')} aria-disabled={!r.open}
+    <div className="hub-acc">{groups.map(g => { const rs = rows.filter(r => r.group === g); const isOpen = !!t || open === g; const pend = rs.reduce((n, r) => n + r.pending, 0); const locked = rs.filter(r => !r.open).length
+      return <section key={g} className={'hub-grp' + (isOpen ? ' is-open' : '')} aria-labelledby={'hg-' + g}>
+      <h2 className="hub-h"><button id={'hg-' + g} className="hub-hb" aria-expanded={isOpen} aria-controls={'hp-' + g} data-testid={'hub-cat-' + g} onClick={() => setOpen(isOpen && !t ? null : g)}>
+        <span className="hub-chev" aria-hidden>›</span><span className="hub-name">{g}</span>
+        <span className="hub-meta">{rs.length} {rs.length === 1 ? 'area' : 'areas'}{pend > 0 && <span className="bdg b-orange">{pend} pending</span>}{locked > 0 && <span className="bdg b-grey" title="Areas your role cannot open">{locked} locked</span>}</span>
+        <span className="hub-peek subtle">{rs.slice(0, 3).map(r => r.title).join(' · ')}{rs.length > 3 ? ' …' : ''}</span></button></h2>
+      <div id={'hp-' + g} role="region" aria-labelledby={'hg-' + g} hidden={!isOpen} className="cfg-grid">{[...rs].sort((x, y) => Number(y.open) - Number(x.open)).map(r => <button key={r.key + r.title} data-testid={'hub-' + r.key} className={'card cfg-card' + (r.open ? '' : ' locked')} aria-disabled={!r.open}
         title={r.open ? undefined : 'Your role cannot open this area. Ask a Project Admin.'} onClick={() => r.open && nav(r.route)}>
         <b>{r.title}{!r.open && <span className="bdg b-grey" style={{ marginLeft: 6 }}>Locked</span>}{r.pending > 0 && <span className="bdg b-orange" style={{ marginLeft: 6 }}>{r.pending} pending</span>}</b>
         <span className="subtle">{r.desc}</span>
         <small>Who can change: {r.who}{r.open && r.level === 'V' ? ' · view only for you' : ''}</small>
         <small className="subtle">{r.last ? `Last change ${short(r.last.at)} by ${r.last.actor}` : 'No changes yet'}</small>
         <span className="req-chips">{String(r.reqs).split(' ').filter(Boolean).map((id: string) => <span key={id} className="req-chip">{id}</span>)}</span>
-      </button>)}</div></section>)}
+      </button>)}</div></section> })}</div>
   </Page>
 }
 
