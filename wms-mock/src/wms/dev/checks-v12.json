@@ -1,5 +1,5 @@
 {
- "run_at": "2026-12-14T21:45:22.906Z",
+ "run_at": "2026-12-15T11:23:45.369Z",
  "base": "http://localhost:5199",
  "results": [
   {
@@ -323,7 +323,7 @@
     {
      "what": "Network state opens for the Viewer without leak / loss layers",
      "ok": true,
-     "detail": "Demo build\nJHS\nJhansi (placeholde…\nlogo placeholder\nUMPESL AMRUT 2.0\nLive · UMPESL-run\nHome\nDashboard\n(view only)\nInbox\n"
+     "detail": "JHS\nJhansi (placeholde…\nlogo placeholder\nUMPESL AMRUT 2.0\nLive · UMPESL-run · Demo\nHome\nDashboard\n(view only)\nInbox\n(vie"
     },
     {
      "what": "Anomalies page refused for the Viewer",

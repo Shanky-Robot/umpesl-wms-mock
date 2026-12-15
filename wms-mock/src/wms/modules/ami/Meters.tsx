@@ -13,14 +13,14 @@ const short = (iso: string | null) => iso ? fmtDateTime(iso).slice(0, 5) + ' ' +
 const dmaLbl = (d: string | null) => d ? 'DMA-' + d.split('_')[2] : '—'
 const subLbl = (d: string | null) => d ? d.split('_')[2] + d.split('_')[3]?.toUpperCase() : '—'
 export function Meters({ screen }: { screen: Screen }) {
-  const nav = useNavigate(); const { scope } = useSession(); const [st, setSt] = useState(''); const [q, setQ] = useState('')
+  const nav = useNavigate(); const { scope, perms } = useSession(); const [st, setSt] = useState(''); const [q, setQ] = useState('')
   const dma = scope.sub || scope.dma || ''
   const { data, error, loading } = useApi<any>(`/admin/wms/meters?limit=200${st ? '&status=' + st : ''}${dma ? '&dma=' + dma : ''}${q ? '&q=' + encodeURIComponent(q) : ''}`, [st, dma, q])
   const [sp] = useSearchParams(); const [sel, setSel] = useState<string | null>(sp.get('eui') || (screen.id === 'WEB-M3-02' ? '70B3D5E75E01A410' : null))
   const [man, setMan] = useState<string | null>(screen.id === 'WEB-M3-09' ? '70B3D5E75E01A410' : null)
   const s = data?.summary; const tot = data?.total_all || 1
   return (<Page id={screen.id === 'WEB-M3-09' ? 'WEB-M3-01' : screen.id} title="Meters" sub={data ? `${fmtNum(data.total_all)} meters in your scope · data up to 08-12-2026 06:00 IST · smart meters report twice a day` : '…'}
-    actions={<><Button size="small" variant="secondary" onClick={() => nav('/meters/web-m3-03')}>Bulk import</Button><Button size="small" variant="secondary" onClick={() => nav('/meters/web-m3-04')}>Installation mapping</Button><Button size="small" variant="secondary" onClick={() => nav('/meters/web-m3-07')}>Meter health</Button></>}>
+    actions={<>{perms?.menus.meters === 'E' && <Button size="small" variant="secondary" onClick={() => nav('/meters/web-m3-03')}>Bulk import</Button>}<Button size="small" variant="secondary" onClick={() => nav('/meters/web-m3-04')}>Installation mapping</Button><Button size="small" variant="secondary" onClick={() => nav('/meters/web-m3-07')}>Meter health</Button></>}>
     {error && <ErrorBanner e={error} />}
     {s && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 12, marginBottom: 8 }}>
       <Kpi label="Active" value={fmtNum(s.active)} sub={(s.active / tot * 100).toFixed(1) + ' %'} /><Kpi label="Not reporting > 24 h" value={fmtNum(s.not_reporting)} sub={(s.not_reporting / tot * 100).toFixed(1) + ' %'} />

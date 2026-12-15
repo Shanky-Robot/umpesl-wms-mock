@@ -1,7 +1,7 @@
 {
- "run_at": "2026-12-13T06:32:52.744Z",
+ "run_at": "2026-12-15T11:11:54.367Z",
  "base": "http://localhost:5199",
- "screens": 292,
+ "screens": 244,
  "results": [
   {
    "id": 1,
@@ -53,7 +53,7 @@
     {
      "what": "Search returns no Purnia objects",
      "ok": true,
-     "detail": "[{\"k\":\"DMA\",\"l\":\"DMA-07 Nandanpura\",\"to\":\"WEB-M8-01\"},{\"k\":\"DMA\",\"l\":\"DMA-13 Talpura\",\"to\":\"WEB-M8-01\"},{\"k\":\"DMA\",\"l\":\""
+     "detail": "[{\"k\":\"Circle\",\"l\":\"Kanpur\",\"to\":\"WEB-M8-01\"},{\"k\":\"ULB\",\"l\":\"Lakhimpur\",\"to\":\"WEB-M8-01\"},{\"k\":\"ULB\",\"l\":\"Lalitpur\",\"to"
     },
     {
      "what": "Direct API link to a Purnia alarm is refused",
@@ -137,21 +137,6 @@
      "detail": ""
     },
     {
-     "what": "Operator app",
-     "ok": true,
-     "detail": ""
-    },
-    {
-     "what": "Consumer app",
-     "ok": true,
-     "detail": ""
-    },
-    {
-     "what": "Portal",
-     "ok": true,
-     "detail": ""
-    },
-    {
      "what": "Jhansi report header uses the Jhansi logo",
      "ok": true,
      "detail": "from ulb_jhs"
@@ -176,32 +161,32 @@
     {
      "what": "Add card",
      "ok": true,
-     "detail": "13 → 14"
+     "detail": "9 → 10"
     },
     {
      "what": "Reorder with the keyboard",
      "ok": true,
-     "detail": "kpi_siv → kpi_hours"
+     "detail": "kpi_alarms → kpi_approvals"
     },
     {
      "what": "Remove card",
      "ok": true,
-     "detail": "14 → 13"
+     "detail": "10 → 9"
     },
     {
      "what": "Custom data card added",
      "ok": true,
-     "detail": "13 → 14"
+     "detail": "9 → 10"
     },
     {
      "what": "Saved layout persists after reload",
      "ok": true,
-     "detail": "14 → 14"
+     "detail": "10 → 10"
     },
     {
      "what": "Reset to role default",
      "ok": true,
-     "detail": "14 → 13 (default 13)"
+     "detail": "10 → 9 (default 9)"
     },
     {
      "what": "Viewer default has no NRW cards",
@@ -238,19 +223,19 @@
     {
      "what": "Meter health says batch, not live, with the batch time",
      "ok": true,
-     "detail": "Demo build JHS Jhansi (placeholde… logo placeholder UMPESL AMRUT 2.0 Live · UMPESL-run Inbox 7 Overview + Water Network + Digital Twin DTW + SCADA + Meters and billing — Meters Billing Operations + Wa"
+     "detail": "JHS Jhansi (placeholde… logo placeholder UMPESL AMRUT 2.0 Live · UMPESL-run · Demo Home Consumers and meters Consumers Meters Meter health Installation mapping Readings and exceptions Water sources an"
     }
    ]
   },
   {
    "id": 8,
-   "title": "Every screen ID opens without console errors (292 screens)",
+   "title": "Every screen ID opens without console errors (244 screens)",
    "pass": true,
    "steps": [
     {
      "what": "Screens that failed",
      "ok": true,
-     "detail": "0 of 292"
+     "detail": "0 of 244"
     }
    ]
   }

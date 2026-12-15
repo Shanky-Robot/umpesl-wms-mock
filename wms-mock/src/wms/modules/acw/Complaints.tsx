@@ -29,7 +29,7 @@ export function ComplaintList({ screen }: { screen: Screen }) {
   if (!data) return <Page id={screen.id} title="Complaints">{error ? <ErrorBanner e={error} /> : <Loading />}</Page>
   const k = data.kpi
   const rows = data.data.filter((r: any) => (st === 'all' || (st === 'open' ? !['resolved', 'closed'].includes(r.status) : st === 'over' ? r.sla.over && !['resolved', 'closed'].includes(r.status) : r.status === st)) && (!cat || r.category === cat) && (!dma || r.dma_id === dma) && (!sub || r.sub_dma_id === sub) && (!ch || r.channel === ch) && (!mine || r.can_edit))
-  return <Page id={screen.id} title="Complaints" sub={<>{data.ulb_name} · {k.open} open · SLA from <button className="lnk" onClick={() => nav('/settings/complaint-slas')}>settings (WEB-M7-08)</button></>}
+  return <Page id={screen.id} title="Complaints" sub={<>{data.ulb_name} · {k.open} open · SLA from <button className="lnk" onClick={() => nav('/settings/complaint-slas')}>Complaint SLA settings</button></>}
     actions={data.can_create && <Button size="small" onClick={() => nav('/complaints/web-m7-05')}>New complaint</Button>}>
     <div className="kpis">
       <Kpi label="Open" value={k.open} sub={`${k.open_today} today`} />

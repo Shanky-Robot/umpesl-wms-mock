@@ -35,12 +35,12 @@ export function NrwOverview({ screen }: { screen: Screen }) {
     </div>
     <div className="g2e" style={{ marginBottom: 16 }}>
       <div className="card" style={{ padding: 16 }}><BarList title={`NRW % by DMA vs target ${data.target} %`} target={data.target} onClick={go}
-        rows={rows.slice(0, 8).map((r: any) => ({ key: r.dma_id, label: `${r.code} ${r.name}`, value: r.nrw_pct, over: r.nrw_pct !== null && r.nrw_pct > data.target, note: r.inlet === null ? 'not measurable' : 'SIV unavailable' }))} />
-        <div className="subtle" style={{ fontSize: 12, marginTop: 6 }}>Top 8 of {rows.length}. ▲ and hatching mark DMAs above target. Click a bar for the DMA balance.</div></div>
+        rows={rows.slice(0, 8).map((r: any) => ({ key: r.dma_id, label: r.name && r.name !== r.code ? `${r.code} ${r.name}` : r.code, value: r.nrw_pct, over: r.nrw_pct !== null && r.nrw_pct > data.target, note: r.inlet === null ? 'not measurable' : 'SIV unavailable' }))} />
+        <div className="subtle" style={{ fontSize: 12, marginTop: 6 }}>{rows.length > 8 ? `Highest 8 of ${rows.length} DMAs. ` : ''}▲ and hatching mark DMAs above target. Click a bar for the DMA balance.</div></div>
       <div className="card" style={{ padding: 16 }}><LineChart title="ULB NRW trend (weekly, %)" labels={data.trend.map((t: any) => t.week)} series={[{ name: 'NRW %', values: data.trend.map((t: any) => t.pct) }]} refs={[{ y: data.target, label: `Target ${data.target} %` }]} unit="%" dec={1} /></div>
     </div>
     <DataTable exportName="nrw-by-dma" search="Search DMA" onRow={(r: any) => go(r.dma_id)} rows={rows} rowKey={(r: any) => r.dma_id}
-      columns={[{ key: 'code', label: 'DMA', text: (r: any) => `${r.code} ${r.name}`, render: (r: any) => <><b style={{ fontWeight: 500 }}>{r.code}</b> {r.name}</> },
+      columns={[{ key: 'code', label: 'DMA', text: (r: any) => r.name && r.name !== r.code ? `${r.code} ${r.name}` : r.code, render: (r: any) => <><b style={{ fontWeight: 500 }}>{r.code}</b>{r.name && r.name !== r.code ? ' ' + r.name : ''}</> },
         { key: 'siv', label: 'Input m³', render: (r: any) => r.siv === null ? 'Not measurable' : fmtNum(r.siv) }, { key: 'billed', label: 'Billed m³', render: (r: any) => fmtNum(r.billed) },
         { key: 'nrw_pct', label: 'NRW %', render: (r: any) => pct(r.nrw_pct) }, { key: 'vs_target', label: 'vs target', render: (r: any) => r.vs_target === null ? '—' : `${r.vs_target > 0 ? '+' : '−'}${Math.abs(r.vs_target).toFixed(1)} pt` },
         { key: 'data', label: 'Data', text: (r: any) => r.complete ? 'Complete' : 'Indicative', render: DATA_STATUS }, { key: 'trend', label: 'Trend', render: (r: any) => r.trend === 'up' ? <span aria-label="rising">▲ rising</span> : <span aria-label="falling">▼ falling</span> }]} />

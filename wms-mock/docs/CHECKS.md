@@ -1,8 +1,8 @@
 # Acceptance checks (BA prompt v1.2 §14)
 
-Run 2026-12-14T21:45:22.906Z against http://localhost:5199. Scripts: `tests/scripts/ba.cjs` (v1.1 checks) and `tests/scripts/checks-v12.cjs` (new checks). The same results are on the /__checks page.
+Run 2026-12-15T11:23:45.369Z against http://localhost:5199. Scripts: `tests/scripts/ba.cjs` (v1.1 checks) and `tests/scripts/checks-v12.cjs` (new checks). The same results are on the /__checks page.
 
-**v1.2 checks: 20 of 20 pass.** v1.1 checks (tenancy, branding, dashboards): 8 of 8 pass (run 2026-12-13T06:32:52.744Z).
+**v1.2 checks: 20 of 20 pass.** v1.1 checks (tenancy, branding, dashboards): 8 of 8 pass (run 2026-12-15T11:11:54.367Z).
 
 ## Safety and data honesty
 
@@ -70,17 +70,16 @@ Run 2026-12-14T21:45:22.906Z against http://localhost:5199. Scripts: `tests/scri
   - ✓ Model level
   - ✓ No level forecast
 - **PASS** T7 Viewer sees allowed twin pages but no NRW, leak-likelihood or loss-event layer
-  - ✓ Network state opens for the Viewer without leak / loss layers (Demo build
-JHS
+  - ✓ Network state opens for the Viewer without leak / loss layers (JHS
 Jhansi (placeholde…
 logo placeholder
 UMPESL AMRUT 2.0
-Live · UMPESL-run
+Live · UMPESL-run · Demo
 Home
 Dashboard
 (view only)
 Inbox
-)
+(vie)
   - ✓ Anomalies page refused for the Viewer
 - **PASS** T8 Every Scenarios card is greyed "Not in Phase 1" with no inputs
   - ✓ Cards greyed
@@ -115,4 +114,4 @@ Inbox
 - **PASS** 5. Logos: sign-in, header, apps, portal, report and bill; Jhansi report uses its own logo, Lakhimpur the project logo
 - **PASS** 6. Dashboard: add, remove, resize, reorder, custom card, save, reload, reset; Viewer cannot add NRW
 - **PASS** 7. No control commands; every live value shows a data time; smart-meter data never shown as live
-- **PASS** 8. Every screen ID opens without console errors (292 screens)
+- **PASS** 8. Every screen ID opens without console errors (244 screens)

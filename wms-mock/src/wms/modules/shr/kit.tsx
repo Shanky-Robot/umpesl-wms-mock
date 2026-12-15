@@ -79,8 +79,10 @@ import { getDB as db_ } from '@mock/db'
 export function useScopeQ() { const { scope } = useSess(); return [scope.ulb && `ulb=${scope.ulb}`, scope.dma && `dma=${scope.dma}`, scope.sub && `sub=${scope.sub}`].filter(Boolean).join('&') }
 export function useUlbQ() { const { scope } = useSess(); return scope.ulb ? `ulb=${scope.ulb}` : '' }
 /** Expansion action: clickable EXP badge; goes on only when Phase 1 Expansion is on for the ULB. */
-export function ExpButton({ label, to }: { label: string; to: string }) {
-  const nav = useNav(); const { scope } = useSess(); const on = expFeaturesOn(scope.ulb || 'prj_ump') && !!db_()
+export function ExpButton({ label, to, need }: { label: string; to: string; need?: string }) {
+  const nav = useNav(); const { scope, perms } = useSess(); const on = expFeaturesOn(scope.ulb || 'prj_ump') && !!db_()
+  // R-13: an action button is not shown to a role that cannot do it (work orders need edit rights on 'wo').
+  const key = need ?? (to.startsWith('/work-orders') ? 'wo' : null); if (key && perms && perms.menus[key] !== 'E') return null
   return <Button size="small" variant="secondary" onClick={() => on ? nav(to) : toast.info('EXP features are off for this project', { description: 'Phase 1 Expansion (milestone 6). Turn on “EXP features” in Demo controls.' })}>{label} <span className="exptag">EXP</span></Button>
 }
 /** "Jhansi · DMA-02 · SDMA-02A …": the scope bar selection as text (pages that follow the scope, UI-15). */

@@ -339,7 +339,7 @@ export const acwHandlers = [
     const w = acw().work.find(x => x.id === params.id); if (!w) return sendError('NOT_FOUND', 'Work order not found.')
     if (u!.role === 'FE' ? w.assignee !== u!.name : !seesNode(u!, null, w.ulb_id)) return sendError('FORBIDDEN', 'This work order is outside your scope.')
     if (!expOn(w.ulb_id)) return sendError('FORBIDDEN', 'Work orders are Phase 1 Expansion and are off for this ULB.')
-    return HttpResponse.json({ ...woOut(w), dma_code: w.dma_id ? dmaCode(w.dma_id) : null, can_verify: [...FULL, 'CR'].includes(u!.role) && w.status === 'done' })
+    return HttpResponse.json({ ...woOut(w), dma_code: w.dma_id ? dmaCode(w.dma_id) : null, can_verify: [...FULL, 'CR'].includes(u!.role) && w.status === 'done', can_work: w.assignee === u!.name && !['done', 'verified'].includes(w.status) })
   }),
   http.post('*/admin/wms/work-orders', async ({ request }) => {
     const { u, err } = guard(request); if (err) return err
