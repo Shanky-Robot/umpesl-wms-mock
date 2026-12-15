@@ -19,7 +19,7 @@ export const meHandlers = [
   }),
   http.get('*/admin/me/permissions', ({ request }) => {
     const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
-    return HttpResponse.json(permissionsFor(u.role, !!(u as any).personal_data_grant, !!(u as any).export_grant))
+    return HttpResponse.json(permissionsFor(u.role, !!(u as any).personal_data_grant, !!(u as any).export_grant, !!(u as any).settings_grant))
   }),
   /** SRS-CA-004 GET /admin/wms/scope-tree: the nodes this user may pick in the scope selector. */
   http.get('*/admin/wms/scope-tree', ({ request }) => {

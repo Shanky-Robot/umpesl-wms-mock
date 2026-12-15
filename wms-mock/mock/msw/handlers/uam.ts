@@ -91,6 +91,11 @@ export const uamHandlers = [
       if (['SA', 'PA', 'UA'].includes(t.role)) return sendError('CONFLICT', 'This role can always export.')
       ;(t as any).export_grant = on; audit(u, on ? 'grant_export' : 'revoke_export', 'user', `${t.name} (${t.role}) · export ${on ? 'granted' : 'removed'}`); persist()
       return HttpResponse.json({ user: t }) }
+    // D-120 (Shanky 15-12-2026): SA or PA gives another user the right to change thresholds, instrument ranges and alarm rules (audited).
+    if (a === 'settings') { const on = !!((await request.clone().json().catch(() => ({}))) as any).on; if (!['SA', 'PA'].includes(u.role)) return sendError('FORBIDDEN', 'Only the Super Admin or Project Admin gives settings access.')
+      if (['SA', 'PA', 'UA'].includes(t.role)) return sendError('CONFLICT', 'This role always changes these settings.')
+      ;(t as any).settings_grant = on; audit(u, on ? 'grant_settings' : 'revoke_settings', 'user', `${t.name} (${t.role}) · thresholds, ranges and alarm rules ${on ? 'granted' : 'removed'}`); persist()
+      return HttpResponse.json({ user: t }) }
     if (a === 'suspend') t.status = 'suspended'; else if (a === 'reactivate') t.status = 'active'; else if (a === 'unlock') { delete db.flags.failed_logins[t.email]; t.status = 'active' }
     else if (a === 'resend') t.status = 'invited'; else if (a === 'reset-2fa') { /* next sign-in enrols again */ } else if (a === 'role') {
       const { role } = (await request.json()) as { role: string }

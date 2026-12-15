@@ -15,6 +15,8 @@ const unauth = () => sendError('UNAUTHENTICATED', 'Sign in to continue.')
 const body = async (r: Request) => (await r.json().catch(() => ({}))) as any
 const ULB_NAME: Record<string, string> = { ulb_jhs: 'Jhansi', ulb_brl: 'Bareilly', ulb_lkp: 'Lakhimpur', ulb_fkb: 'Farrukhabad', ulb_etw: 'Etawah' }
 const code = (ulb: string) => ulb.slice(4).toUpperCase()
+/** D-120: a user with settings access may also change thresholds (own ULB). */
+const granted = (request: Request) => { const u = currentUser(request) as any; return u?.settings_grant ? [u.role] : [] }
 function guard(request: Request, roles: string[]) { const u = currentUser(request); if (!u) return { err: unauth() }; if (!roles.includes(u.role)) return { err: sendError('FORBIDDEN', 'Your role cannot open this setting.') }; return { u } }
 const fmtV = (v: any, unit: string) => v === null || v === undefined || v === '' ? '—' : `${v}${unit && !['—', 'method'].includes(unit) ? ' ' + unit : ''}`
 
@@ -107,13 +109,13 @@ export const cfgHandlers = [
   }),
   // ---------------------------------------------------------------- CA-07 thresholds (maker-checker)
   http.get('*/admin/config/thresholds', ({ request }) => {
-    const { u, err } = guard(request, ['SA', 'PA', 'UA', 'MG', 'DE']); if (err) return err
+    const { u, err } = guard(request, ['SA', 'PA', 'UA', 'MG', 'DE', ...granted(request)]); if (err) return err
     const ulb = ulbFor(u!, new URL(request.url).searchParams); const s = cfg()
     return HttpResponse.json({ ulb_id: ulb, ulb_name: ULB_NAME[ulb], rows: s.thresholds.map(t => ({ ...t, ulb_value: t.ulb[ulb] ?? null, effective: thVal(t.key, ulb) })), pending: s.th_pending || null,
-      can_project: ['SA', 'PA'].includes(u!.role), can_ulb: ['SA', 'PA', 'UA'].includes(u!.role) })
+      can_project: ['SA', 'PA'].includes(u!.role), can_ulb: ['SA', 'PA', 'UA'].includes(u!.role) || !!(u as any).settings_grant })
   }),
   http.put('*/admin/config/thresholds', async ({ request }) => {
-    const { u, err } = guard(request, ['SA', 'PA', 'UA']); if (err) return err
+    const { u, err } = guard(request, ['SA', 'PA', 'UA', ...granted(request)]); if (err) return err
     const b = await body(request); const s = cfg(); const ulb = ulbFor(u!, new URL(request.url).searchParams)
     if (s.th_pending) return sendError('CONFLICT', `A threshold change is already waiting for approval (${s.th_pending}).`)
     const scope = b.scope === 'project' ? 'project' : ulb

@@ -22,6 +22,8 @@ export function ulbFor(u: StaffUser, q: URLSearchParams) {
 }
 export const seesNode = (u: StaffUser, id: string | null, ulb: string) => { const ids = scopeIds(u); return ids.has(ulb) || (!!id && ids.has(id)) }
 const can = (u: StaffUser, roles: string[]) => roles.includes(u.role)
+/** D-120: alarm rules can also be changed by a user given settings access. */
+const canRules = (u: StaffUser) => can(u, ['SA', 'PA', 'DE', 'UA']) || !!(u as any).settings_grant
 const NRW_FIELDS = ['nrw', 'nrw_pct', 'real', 'apparent', 'loss_cost_day', 'vs_target']
 /** SRS-M5-007: NRW volumes, % and loss cost removed for the Viewer in API responses too. */
 const stripNrw = (u: StaffUser, o: any) => { if (u.role !== 'VW') return o; const c = { ...o }; NRW_FIELDS.forEach(f => delete c[f]); return c }
@@ -205,15 +207,15 @@ export const opsHandlers = [
   http.get('*/admin/wms/alarm-rules', ({ request }) => {
     const u = auth(request); if (!u) return unauth(); const q = new URL(request.url).searchParams; const ulb = ulbFor(u, q)
     const rows = ops().rules.filter(r => r.ulb_id === ulb && seesNode(u, r.dma_id, ulb)).map(r => ({ ...r, tag: remapText(r.tag || ''), target: remapText(r.target || ''), kind_label: KIND_LABEL[r.kind], limits: limitsText(r) }))
-    return HttpResponse.json({ data: rows, ulb_id: ulb, can_edit: can(u, ['SA', 'PA', 'DE', 'UA']) })
+    return HttpResponse.json({ data: rows, ulb_id: ulb, can_edit: canRules(u) })
   }),
   http.get('*/admin/wms/alarm-rules/:id', ({ request, params }) => {
     const u = auth(request); if (!u) return unauth(); const r = ops().rules.find(x => x.id === params.id); if (!r) return sendError('NOT_FOUND', 'Rule not found.')
     if (!seesNode(u, r.dma_id, r.ulb_id)) return sendError('FORBIDDEN', 'This rule is outside your scope.')
-    return HttpResponse.json({ ...r, kind_label: KIND_LABEL[r.kind], limits: limitsText(r), can_edit: can(u, ['SA', 'PA', 'DE', 'UA']) })
+    return HttpResponse.json({ ...r, kind_label: KIND_LABEL[r.kind], limits: limitsText(r), can_edit: canRules(u) })
   }),
   http.post('*/admin/wms/alarm-rules', async ({ request }) => {
-    const u = auth(request); if (!u) return unauth(); if (!can(u, ['SA', 'PA', 'DE', 'UA'])) return sendError('FORBIDDEN', 'Your role cannot create alarm rules.')
+    const u = auth(request); if (!u) return unauth(); if (!canRules(u)) return sendError('FORBIDDEN', 'Your role cannot create alarm rules.')
     const b = await request.json().catch(() => ({})) as any; if (!b.name?.trim() || !b.tag?.trim()) return sendError('VALIDATION', 'Name and tag are required.')
     const err = validateRule(b.kind, b.params || {}); if (err) return sendError('VALIDATION', err)
     const ulb = b.ulb_id || ulbFor(u, new URLSearchParams()); const id = `AR-${ulb.slice(4).toUpperCase()}-N${String(ops().rules.length + 1).padStart(3, '0')}`
@@ -223,7 +225,7 @@ export const opsHandlers = [
     const j = await res.clone().json(); r.pending_request = j.approval_request.id; persist(); return res
   }),
   http.put('*/admin/wms/alarm-rules/:id', async ({ request, params }) => {
-    const u = auth(request); if (!u) return unauth(); if (!can(u, ['SA', 'PA', 'DE', 'UA'])) return sendError('FORBIDDEN', 'Your role cannot change alarm rules.')
+    const u = auth(request); if (!u) return unauth(); if (!canRules(u)) return sendError('FORBIDDEN', 'Your role cannot change alarm rules.')
     const r = ops().rules.find(x => x.id === params.id); if (!r) return sendError('NOT_FOUND', 'Rule not found.'); if (!seesNode(u, r.dma_id, r.ulb_id)) return sendError('FORBIDDEN', 'This rule is outside your scope.')
     if (r.state === 'pending') return sendError('CONFLICT', `A change to this rule is already waiting for approval (${r.pending_request}).`)
     const b = await request.json().catch(() => ({})) as any; const err = validateRule(r.kind, { ...r.params, ...(b.params || {}) }); if (err) return sendError('VALIDATION', err)
@@ -262,7 +264,7 @@ export const opsHandlers = [
   http.get('*/admin/wms/calibrations', ({ request }) => {
     const u = auth(request); if (!u) return unauth(); const ulb = ulbFor(u, new URL(request.url).searchParams); const st = ops(); const today = now()
     const rows = st.sensors.filter(s => s.ulb_id === ulb).map(s => { const d = Math.ceil((Date.parse(s.due + 'T00:00:00+05:30') - today) / 86400e3); return { ...s, days: d, status: s.pending_request ? 'pending' : d < 0 ? 'overdue' : d === 0 ? 'due' : d <= st.notice_days ? 'due_soon' : 'ok' } })
-    return HttpResponse.json({ data: rows, notice_days: st.notice_days, due_count: rows.filter(r => r.days <= st.notice_days).length, can_edit: can(u, ['SA', 'PA', 'DE', 'UA']) })
+    return HttpResponse.json({ data: rows, notice_days: st.notice_days, due_count: rows.filter(r => r.days <= st.notice_days).length, can_edit: canRules(u) })
   }),
   http.post('*/admin/wms/calibrations', async ({ request }) => {
     const u = auth(request); if (!u) return unauth(); if (!can(u, ['SA', 'PA', 'DE', 'UA'])) return sendError('FORBIDDEN', 'Your role cannot record calibrations.')

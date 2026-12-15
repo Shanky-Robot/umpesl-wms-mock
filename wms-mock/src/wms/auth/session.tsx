@@ -57,5 +57,5 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }
   /** Super Admin only: reloads scope bar, menu, level labels, logos and data for the chosen project (BA §3.2). */
   const switchProject = async (id: string) => { setActiveProject(id); await refresh(); setEpoch(e => e + 1) }
-  return <C.Provider value={{ user, perms: user ? permissionsFor(user.role, !!(user as any).personal_data_grant, !!(user as any).export_grant) : null, loading, scope, setScope, refresh, signOut, switchRole, project: projectFor(user), switchProject, epoch }}>{children}</C.Provider>
+  return <C.Provider value={{ user, perms: user ? permissionsFor(user.role, !!(user as any).personal_data_grant, !!(user as any).export_grant, !!(user as any).settings_grant) : null, loading, scope, setScope, refresh, signOut, switchRole, project: projectFor(user), switchProject, epoch }}>{children}</C.Provider>
 }

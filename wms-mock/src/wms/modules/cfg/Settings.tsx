@@ -52,7 +52,7 @@ export function Thresholds({ screen }: { screen: Screen }) {
   useEffect(() => { if (data) { setScope(data.can_ulb && !data.can_project ? 'ulb' : scope); setVals({}) } }, [data])
   if (!data) return <Page id={screen.id} title="Thresholds, units and rates">{error ? <ErrorBanner e={error} onRetry={reload} /> : <Loading />}</Page>
   const editable = !data.pending && (scope === 'project' ? data.can_project : data.can_ulb)
-  const mayEdit = (r: any) => editable && (scope === 'project' || r.ulb_ok !== false) && (r.who || 'SA, PA, UA').replace(/\(own ULB\)/g, '').split(/[,\s]+/).includes(perms?.role)
+  const mayEdit = (r: any) => editable && (scope === 'project' || r.ulb_ok !== false) && (r.who || 'SA, PA, UA').replace(/\(own ULB\)/g, '').split(/[,\s]+/).includes(perms?.role) || (!!(perms as any)?.settings_grant && scope === 'ulb')
   const submit = async () => { setErr(''); try { const r = await api<any>(`/admin/config/thresholds?${uq}`, { method: 'PUT', body: { scope, values: vals } }); toast.success('Sent for approval', { description: `${r.approval_request.id} · applies from the next calculation once approved` }); reload() } catch (e: any) { setErr(e.message) } }
   const cur = (r: any) => scope === 'project' ? r.project : r.ulb_value
   const reset = (r: any) => setVals({ ...vals, [r.key]: scope === 'project' ? (r.def ?? '') : '' })

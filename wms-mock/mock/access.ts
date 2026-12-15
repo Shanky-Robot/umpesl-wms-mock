@@ -31,12 +31,14 @@ export const PHASE2_ITEMS = ['Field definitions', 'Access scope', 'Field access 
 /** BA prompt v1.3 §2 (D-49): new menu keys take the permission of the page they open from. */
 export const KEY_ALIAS: Record<string, string> = { inbox: 'dash', meterhealth: 'meters', install: 'meters', readings: 'meters', alarmrules: 'alarms', consumption: 'consumers',
   tariffs: 'billing', pm: 'wo', iwa: 'nrw', sitecards: 'live', sitepid: 'live' }
-export function permissionsFor(role: RoleCode | string, grant = false, exportGrant = false) {
+export function permissionsFor(role: RoleCode | string, grant = false, exportGrant = false, settingsGrant = false) {
   const base = ACCESS[role] || all('-'); const a: Record<string, Lvl> = { ...base }
+  // Shanky 15-12-2026 (D-120): besides SA, PA and UA, any user given settings access may change thresholds, instrument ranges and alarm rules.
+  if (settingsGrant) for (const k of ['cfg', 'thresholds', 'tags', 'alarmrules']) a[k] = 'E'
   for (const [k, p] of Object.entries(KEY_ALIAS)) if (!(k in base)) a[k] = base[p] ?? '-'
   // v1.6 §10.4 (D-109): Calculation reference is read-only for every role with Settings access; Viewer excluded (worked examples carry NRW figures, AR-05).
   if (!('calcref' in base)) a.calcref = role !== 'VW' && SETTINGS.some(k => base[k] && base[k] !== '-') ? 'V' : '-'
-  return { role, menus: a, personal_data: ['SA', 'PA', 'UA'].includes(role) || grant, can_export: ['SA', 'PA', 'UA'].includes(role) || exportGrant, export_grant: exportGrant, nrw: role !== 'VW', can_ack_alarms: ['SA', 'PA', 'UA', 'CR'].includes(role), can_approve: ['SA', 'PA', 'UA'].includes(role), read_only: ['MG', 'VW', 'SUP'].includes(role) }
+  return { role, menus: a, personal_data: ['SA', 'PA', 'UA'].includes(role) || grant, can_export: ['SA', 'PA', 'UA'].includes(role) || exportGrant, export_grant: exportGrant, settings_grant: settingsGrant, nrw: role !== 'VW', can_ack_alarms: ['SA', 'PA', 'UA', 'CR'].includes(role), can_approve: ['SA', 'PA', 'UA'].includes(role), read_only: ['MG', 'VW', 'SUP'].includes(role) }
 }
 export const NRW_KEYS = new Set(['nrw', 'mnf', 'loss', 'iwa'])
 /** Module-2 prototype page → menu key. */
