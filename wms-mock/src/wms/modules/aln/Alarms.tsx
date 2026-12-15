@@ -22,6 +22,8 @@ export function AlarmConsole({ screen }: { screen: Screen }) {
   const { user } = useSession()
   const nav = useNavigate(); const uq = useScopeQ(); const { data, error, reload } = useApi<any>(`/admin/wms/alarms?${uq}`, [uq])
   const [st, setSt] = useState('active'); const [pri, setPri] = useState(''); const [sel, setSel] = useState<Set<string>>(new Set())
+  // W-28 (D-121): on a wide screen a row opens the selected-alarm panel beside the list (trend, rule, comment, actions).
+  const [selId, setSelId] = useState<string | null>(null); const wide = useWide()
   useEffect(() => { const t = setInterval(reload, 15000); return () => clearInterval(t) }, [reload])
   if (!data) return <Page id={screen.id} title="Alarm console">{error ? <ErrorBanner e={error} /> : <Loading />}</Page>
   const rows = data.data.filter((a: any) => (st === 'all' || (st === 'active' ? ['open', 'acknowledged'].includes(a.state) : a.state === st)) && (!pri || a.priority === pri))
@@ -37,7 +39,8 @@ export function AlarmConsole({ screen }: { screen: Screen }) {
       <Kpi label="P1 open" value={data.kpi.p1_open} sub="critical, not acknowledged" /><Kpi label="P2 open" value={data.kpi.p2_open} />
       <Kpi label="Acknowledged" value={data.kpi.acknowledged} sub="condition still present" /><Kpi label="Mean time to acknowledge" value={data.kpi.mtta_min === null ? '—' : <>{data.kpi.mtta_min} <u>min</u></>} sub={`today · ${data.kpi.today} raised`} />
     </div>
-    <DataTable exportName="alarms" search="Search alarms" onRow={(a: any) => nav(`/alarms/web-m6-02?id=${a.id}`)} rows={rows} rowKey={(a: any) => a.id}
+    <div className={'al-split' + (selId ? ' has-sel' : '')}><div className="al-list">
+    <DataTable exportName="alarms" search="Search alarms" onRow={(a: any) => wide ? setSelId(a.id) : nav(`/alarms/web-m6-02?id=${a.id}`)} rows={rows} rowKey={(a: any) => a.id} rowClass={(a: any) => a.id === selId ? 'is-sel' : ''}
       pills={[['active', 'Open + Ack'], ['open', 'Open'], ['acknowledged', 'Acknowledged'], ['cleared', 'Cleared'], ['closed', 'Closed'], ['all', 'All']].map(([k, l]) => ({ label: 'State: ' + l, active: st === k, onClick: () => setSt(k) }))}
       toolbarExtra={<><select className="inp" aria-label="Priority" value={pri} onChange={e => setPri(e.target.value)}><option value="">Priority: all</option><option>P1</option><option>P2</option><option>P3</option></select>
         {data.can_act ? <Button size="small" variant="secondary" disabled={!sel.size} onClick={ackSel}>Acknowledge selected{sel.size ? ` (${sel.size})` : ''}</Button> : <span title={whyNot(user, 'alarms', 'ack')} data-testid="ack-disabled"><Button size="small" variant="secondary" disabled aria-label={'Acknowledge selected – ' + whyNot(user, 'alarms', 'ack')}>Acknowledge selected</Button></span>}<ExpButton label="Raise work order" to="/work-orders" /></>}
@@ -46,8 +49,40 @@ export function AlarmConsole({ screen }: { screen: Screen }) {
         { key: 'priority', label: 'Priority', text: (a: any) => a.priority, render: (a: any) => <Pri p={a.priority} /> },
         { key: 'state', label: 'State', text: (a: any) => a.state, render: (a: any) => <Status v={STV[a.state][0]} label={STV[a.state][1] + (a.state === 'open' && a.escalation_level > 1 ? ` · L${a.escalation_level}` : '')} /> },
         { key: 'raised_at', label: 'Raised', text: (a: any) => t24(a.raised_at), render: (a: any) => t24(a.raised_at) }]} />
+    </div>{selId && wide && <SelectedAlarm id={selId} onClose={() => setSelId(null)} onChanged={reload} />}</div>
     <ElectricalAlerts />
   </Page>
+}
+
+function useWide() { const q = '(min-width: 1180px)'; const [w, setW] = useState(() => typeof matchMedia !== 'undefined' && matchMedia(q).matches)
+  useEffect(() => { const m = matchMedia(q); const f = () => setW(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, []); return w }
+
+/** PRD W-28 "Selected alarm" panel: rule, who was notified, the tag around the alarm, comment and the three actions. */
+function SelectedAlarm({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
+  const nav = useNavigate(); const { user } = useSession(); const { data, error, reload } = useApi<any>(`/admin/wms/alarms/${id}`, [id]); const [note, setNote] = useState(''); const [err, setErr] = useState('')
+  const series = useMemo(() => { if (!data?.rule_detail || data.kind !== 'threshold') return null; const p = data.rule_detail.params; return history(data.tag, p.limit, p.cond, 25, 15, now()) }, [data])
+  useEffect(() => { setNote(''); setErr('') }, [id])
+  if (!data) return <aside className="card al-panel" aria-label="Selected alarm">{error ? <ErrorBanner e={error} /> : <Loading />}</aside>
+  const a = data; const can = a.can_act && a.state !== 'closed'
+  const act = async (action: string, msg: string) => { setErr(''); try { await api(`/admin/wms/alarms/${a.id}/${action}`, { body: { note } }); toast.success(msg); setNote(''); reload(); onChanged() } catch (e: any) { setErr(e.message) } }
+  const notified = (a.events || []).filter((x: any) => /notif|sent|escalat/i.test(x.what)).slice(0, 3)
+  return <aside className="card al-panel" aria-label="Selected alarm" data-testid="alarm-panel">
+    <div className="al-ph"><h3 className="h" style={{ margin: 0 }}>Selected alarm</h3><button className="lnk" onClick={onClose} aria-label="Close the selected alarm">Close</button></div>
+    <dl className="kv"><dt>Alarm</dt><dd><span className="mono">{a.id}</span> · {a.rule} · <Pri p={a.priority} /></dd><dt>Site</dt><dd>{a.site} · <span className="mono">{a.tag}</span></dd><dt>Value</dt><dd>{a.value}</dd>
+      <dt>State</dt><dd><Status v={STV[a.state][0]} label={STV[a.state][1]} /> · raised {t24(a.raised_at)}</dd>
+      {a.rule_detail && <><dt>Rule</dt><dd><button className="lnk" onClick={() => nav(`/alarms/web-m6-04?id=${a.rule_id}`)}>{a.rule_detail.name} · v{a.rule_detail.version}</button></dd></>}
+      {notified.length > 0 && <><dt>Notified</dt><dd>{notified.map((x: any) => `${x.what} ${t24(x.at)}`).join(' · ')}</dd></>}</dl>
+    {series ? <LineChart title={`${a.tag}, last 6 h (${a.rule_detail.params.unit})`} labels={series.map(x => fmtTime(x.t))} series={[{ name: a.tag, values: series.map(x => x.v) }]} refs={[{ y: a.rule_detail.params.limit, label: `Limit ${a.rule_detail.params.limit}`, tone: 'limit' }]} unit={a.rule_detail.params.unit} dec={1} height={140} xTicks={4} />
+      : <div className="subtle" style={{ padding: 12 }}>{a.kind === 'stale' ? 'No data received for 3 expected intervals: nothing to chart.' : `${a.rule}: ${a.value}`}</div>}
+    {can ? <>
+      <label className="fld" style={{ marginTop: 8 }}><span>{a.ack_at ? 'Closing note (required to close)' : 'Comment'}</span><input className="inp" value={note} onChange={e => setNote(e.target.value)} placeholder={a.ack_at ? 'What was done' : 'Optional when acknowledging'} /></label>
+      {err && <div className="ban err" role="alert" style={{ margin: '6px 0' }}>{err}</div>}
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{!a.ack_at && <Button size="small" onClick={() => act('acknowledge', 'Alarm acknowledged · escalation stopped')}>Acknowledge</Button>}
+        <ExpButton label="Create work order" to={`/work-orders?from=${a.id}`} />
+        {a.ack_at && <Button size="small" variant="secondary" disabled={a.condition_active} title={a.condition_active ? 'The condition is still present; the alarm closes once the value is back inside the limit plus deadband (SRS-M6-003)' : undefined} onClick={() => act('close', 'Alarm closed')}>Close alarm</Button>}</div></>
+      : <div className="txt s" style={{ marginTop: 8 }}>{a.state === 'closed' ? 'This alarm is closed.' : whyNot(user, 'alarms', 'ack')}</div>}
+    <div className="txt s" style={{ marginTop: 8 }}>Nothing here controls a pump or valve (SEC-01). <button className="lnk" onClick={() => nav(`/alarms/web-m6-02?id=${a.id}`)}>Open full details ›</button></div>
+  </aside>
 }
 
 /** Synthetic tag history for charts and rule preview (deterministic by tag). */

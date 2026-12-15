@@ -17,8 +17,19 @@ export const cmpLink = (id: string) => `/complaints/web-m7-04?id=${id}`
 const refLink = (l: string) => l.startsWith('LE-') ? `/water-balance/loss-events/web-m5-06?id=${l}` : l.startsWith('ALM') ? `/alarms/web-m6-02?id=${l}` : l.startsWith('WO-') ? `/work-orders/web-m7-11?id=${l}` : l.startsWith('CMP') ? cmpLink(l) : l.startsWith('FLT') ? `/complaints/web-m7-09?id=${l}` : '/complaints'
 /** SLA cell: text + sign, never colour alone. */
 function Sla({ r }: { r: any }) {
-  const s = r.sla; if (r.status === 'resolved' || r.status === 'closed') return <span>{s.met ? '✓ met' : '✕ missed'}</span>
-  return s.over ? <span className="pri p1">⚠ {Math.round(s.left_h)} h (over)</span> : <span>{s.left_h < 1 ? Math.round(s.left_h * 60) + ' min' : Math.round(s.left_h) + ' h'} left{s.escalated ? ' · escalated' : ''}</span>
+  // PRD W-30 (D-122): SLA used as a bar, so the complaints closest to breach stand out.
+  const s = r.sla; if (r.status === 'resolved' || r.status === 'closed') return <span className={'st-chip ' + (s.met ? 'st-ok' : 'st-bad')}>{s.met ? 'SLA met' : 'SLA missed'}</span>
+  const used = Math.max(0, Math.min(100, Math.round((s.sla_h - s.left_h) / s.sla_h * 100))); const tone = s.over ? 'bad' : used >= 75 ? 'warn' : 'ok'
+  return <span className="sla-u" title={`SLA ${s.sla_h} h · ${used} % used${s.escalated ? ' · escalated' : ''}`}><span className={'sla-b sla-' + tone} aria-hidden><i style={{ width: used + '%' }} /></span>
+    <span>{s.over ? `${Math.round(-s.left_h)} h over` : s.left_h < 1 ? Math.round(s.left_h * 60) + ' min left' : Math.round(s.left_h) + ' h left'}{s.escalated ? ' · escalated' : ''}</span></span>
+}
+/** PRD W-30 "By type": open and past-SLA counts per complaint type; a row filters the list. */
+function ByType({ rows, onPick, picked }: { rows: any[]; onPick: (c: string) => void; picked: string }) {
+  const open = rows.filter(r => !['resolved', 'closed'].includes(r.status)); const cats = ['No water', 'Low pressure', 'Leakage', 'Dirty water', 'Billing']
+  return <div className="card" style={{ padding: 16, marginBottom: 12 }}><h3 className="h" style={{ marginTop: 0 }}>By type</h3><table className="t sm"><thead><tr><th>Type</th><th className="tnum">Open</th><th className="tnum">Past SLA</th><th className="tnum">SLA</th></tr></thead>
+    <tbody>{cats.map(c => { const o = open.filter(r => r.category === c); const sla = rows.find(r => r.category === c)?.sla?.sla_h; return <tr key={c} className={'cl' + (picked === c ? ' is-sel' : '')} tabIndex={0} onClick={() => onPick(picked === c ? '' : c)} onKeyDown={e => e.key === 'Enter' && onPick(picked === c ? '' : c)}>
+      <td>{c}</td><td className="tnum">{o.length}</td><td className="tnum">{o.filter(r => r.sla.over).length ? <b className="band-bad">{o.filter(r => r.sla.over).length}</b> : 0}</td><td className="tnum">{sla ? sla + ' h' : '–'}</td></tr> })}</tbody></table>
+    <div className="txt s" style={{ marginTop: 6 }}>SLA hours per type come from the complaint SLA settings. Select a type to filter the list.</div></div>
 }
 function Linked({ ids }: { ids: string[] }) { const nav = useNavigate(); return ids.length ? <>{ids.map((l, i) => <span key={l}>{i ? ' · ' : ''}<button className="lnk" onClick={() => nav(refLink(l))}>{l}</button></span>)}</> : <>—</> }
 
@@ -38,6 +49,7 @@ export function ComplaintList({ screen }: { screen: Screen }) {
       <Kpi label="Avg resolution (30 d)" value={k.avg_resolution_h === null ? '—' : <>{fmtNum(k.avg_resolution_h, 1)} <u>h</u></>} sub="target 24 h" />
     </div>
     {data.masked && <div className="ban info" style={{ marginBottom: 8 }}>Consumer names and mobiles are masked for your role.</div>}
+    <ByType rows={data.data} onPick={setCat} picked={cat} />
     <DataTable exportName="complaints" search="Search complaint, connection" rows={rows} onRow={(r: any) => nav(cmpLink(r.id))}
       pills={[['open', 'Open'], ['over', 'Over SLA'], ['resolved', 'Resolved'], ['closed', 'Closed'], ['all', 'All']].map(([v, l]) => ({ label: 'Status: ' + l, active: st === v, onClick: () => setSt(v) }))}
       toolbarExtra={<>

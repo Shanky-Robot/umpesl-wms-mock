@@ -140,6 +140,7 @@ All Playwright scripts run against the dev server (`BASE=http://localhost:5199` 
 
 - Helpers `tests/scripts/v13-lib.cjs`: `open(w,h,role)` (signs in with the seed password and 2FA), `signIn`, `go`, `setScope`, `shot`, `apiGet`.
 - Scripts outside `tests/scripts/` must require Playwright by absolute path: `require('<repo>/wms-mock/node_modules/@playwright/test')`. Put scratch scripts and screenshots in the session scratchpad, not in the repo.
+- No element is a CSS container: `@container` rules never fire; use `@media` (v1.7).
 - Gotchas: Playwright strict mode fails when text appears twice (scope locators, e.g. `.dt-card`); Escape closes full-screen pages (not while a popover/dialog is open); the 2FA field on sign-in (WEB-M1-25) is the single input the helper fills – keep it.
 - Latest results (14-12-2026, v1.6): tsc pass · tests-v16 11/11 · reqs-unit 10/10 · checks-v16 14/14 · checks-v12 20/20 · v13 19/19 · v14 11/11 · v15 14/14 · step2 pass · responsive-v16 110 pages all zero · smoke 295 screens, 0 errors, 0 dead clicks, 0 broken, 0 sideways scroll, 3 designed refusals.
 - Regenerate coverage and registry after changing screens or requirement IDs: `node scripts/gap-audit.ts && node scripts/build-requirements.mjs [PRD text]` (formulas are kept when the PRD text is not given).
@@ -156,6 +157,7 @@ All Playwright scripts run against the dev server (`BASE=http://localhost:5199` 
 | client requests | 14-12-2026 | SCADA rework, DWG import (D-59), EPANET in browser (D-60), operator/consumer apps and citizen portal removed (D-60), admin shortcuts | DECISIONS | D-59…D-62 |
 | v1.4 | 14-12-2026 | Hydraulic model workspace: 5 ULB `.inp` models on an offline street map, EPANET 2.2 in a worker, runs, versions, compare | `docs/v14/` | D-63…D-74 |
 | v1.6 | 14-12-2026 | All static screens interactive, settings hub with PRD 15.2 defaults, permission matrix, graphs per v1.6 table, 1366/tablet/phone + WCAG AA, requirement registry with W-numbers, Coverage, Calculation reference F-01..F-50, tests-v16. Branch `wms-mock-v1.6`, one commit per batch | `docs/v16/`, `docs/report-v1.6.md`, `docs/screens-v1.6/` | D-100…D-111 |
+| v1.7 | 15-12-2026 | Shanky's feedback round: one logo, plain menu names, freshness line + Refresh now, Option 1 series colours, tank status, role-based actionable dashboards, settings hub accordion, role-play review fixes; PRD wireframe dashboards (16.3.1/W-33), W-28 alarm panel, W-30 SLA bars, W-17 meter health, settings access grant. Branch `wms-mock-v1.7` | `docs/v17/` (DASHBOARD_ROLES, role-review, WIREFRAME_REVIEW) | D-112…D-123 |
 | v1.5 | 14-12-2026 | Figma design: tokens, font, icons, shared components, rebuilt Users / Invite / Bulk invite / sign-up / Projects / wizard / settings sidebar, theme before paint, `/__ui`, contrast | `docs/v15/` (PLAN, CHANGES, FIGMA_DIFF, FIGMA_VS_PRD) | D-75…D-90 |
 
 Each BA prompt's own text is saved in its folder (e.g. `docs/v15/UMPESL_WMS_Mock_v1.5_Figma_Design_System_Prompt.md`).
@@ -173,7 +175,7 @@ Each BA prompt's own text is saved in its folder (e.g. `docs/v15/UMPESL_WMS_Mock
 
 1. Save the prompt in `docs/v1x/`, write `docs/v1x/PLAN.md` (inventory, batches, open questions with defaults), and keep a task list.
 2. Build in batches; after each: typecheck, smoke, all `checks-v1*` and the new `checks-v1x.cjs`.
-3. Record **every deviation** in `docs/DECISIONS.md` under a section "<topic> (BA prompt v1.x, DD-MM-YYYY)", numbering on from the last D-number (next: **D-112**). Open questions go to `docs/OPEN_POINTS.md` / DECISIONS.
+3. Record **every deviation** in `docs/DECISIONS.md` under a section "<topic> (BA prompt v1.x, DD-MM-YYYY)", numbering on from the last D-number (next: **D-124**). Open questions go to `docs/OPEN_POINTS.md` / DECISIONS.
 4. Hand-over: `docs/v1x/CHANGES.md` (what changed, tests changed, check results, not done), update `docs/AI_REVIEW_BRIEF.md` (status line, decision range, latest results), `docs/LICENSES.md` for any new package, `docs/CHECKS.md`, and **this file** (§9 results, §10 history, §11 open items).
 5. Git: **stage only (`git add`), never commit**, unless Shanky asks for commits (v1.6: one commit per batch on a branch, D-104); propose messages with `feat:`, `cr:`, `fix:`, `hotfix:`, `misc:` or `BREAKING CHANGE:` (pick by user-visible effect; split mixed changes). Never stage `.claude/launch.json`, `inputs/`, `tests/out/` or secrets.
 6. Writing style for docs and UI text: plain, short sentences; dates as DD-MM-YYYY; times in IST.

@@ -28,7 +28,11 @@ export const amiHandlers = [
     if (force.gateway_down) ms.filter(m => m.gateway === 'GW-JHS-07').slice(0, 6).forEach(m => issues.unshift({ dev_eui: m.dev_eui, connection: m.connection, dma_id: m.dma_id, issue: 'Not reporting · gateway down', since: new Date(now() - 47 * 60e3).toISOString(), battery_v: m.battery_v, gateway: 'GW-JHS-07' }))
     const dataTo = new Date(now() - (late ? 30.5 : 12.5) * 3600e3).toISOString()
     return HttpResponse.json({ not_reporting: ms.filter(m => m.status === 'not_reporting').length + (force.gateway_down ? 6 : 0), low_battery: ms.filter(m => m.battery_v < 3.2).length, events_today: 23, gateways_down: gws.filter(g => g.state === 'down').length, gateways: 12, gateway_list: gws,
-      data_up_to: dataTo, late, expected_batch: '06:00 IST daily (vendor push)', issues })
+      data_up_to: dataTo, late, expected_batch: '06:00 IST daily (vendor push)', issues,
+      // PRD W-17 (D-123): meters in scope, reporting share and the daily reporting trend against the completeness threshold (F-04).
+      total: ms.length, reporting: ms.filter(m => m.status !== 'not_reporting').length, completeness_min: 90,
+      reporting_days: Array.from({ length: 14 }, (_, i) => { const t = now() - (13 - i) * 86400e3; const d = new Date(t + 19800e3); const dip = i === 6 ? 7 : late && i === 13 ? 9 : 0
+        return { day: String(d.getUTCDate()).padStart(2, '0') + '-' + String(d.getUTCMonth() + 1).padStart(2, '0'), pct: +(95.5 - dip + Math.sin(i * 1.7) * 1.6).toFixed(1) } }) })
   }),
   http.get('*/admin/wms/meters', ({ request }) => {
     const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
