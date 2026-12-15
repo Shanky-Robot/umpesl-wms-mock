@@ -9,6 +9,38 @@ import { loadTwin, health, agreementPct, tomorrow, ULB_DEMAND, SENSORS, liveAt, 
 import { useV12, v12, READY_DAYS } from '@mock/v12'
 import { now } from '@mock/db'
 import { pumpLabel } from '@mock/master'
+import { KpiTiles, DmaNrwMap, UlbNrwMap, RankTable, NrwTrend, TopAlarms, band, type Tile } from './Wire'
+
+// PRD 16.3.1 / W-33 headline tiles (D-119). ULB dashboard: one ULB, per DMA. Executive: all ULBs.
+function ulbTiles(ctx: Ctx): Tile[] {
+  const d = ctx.data; const a = d.alarms_unack || { p1: 0, p2: 0, p3: 0 }; const m = d.meter; const mp = m.total ? m.reporting / m.total * 100 : null
+  const t = d.nrw?.target ?? 20; const est = d.dmas?.stale > 0
+  return [
+    { key: 'siv', label: 'System input volume', value: nd(d.supply.mld) ? '–' : fmtNum(d.supply.mld, 1), unit: 'ML/d', sub: d.supply.planned ? `planned ${fmtNum(d.supply.planned, 1)} ML/d` : undefined, to: '/water-balance' },
+    { key: 'cons', label: 'Metered consumption', value: nd(d.consumption_kl) ? '–' : fmtNum(d.consumption_kl / 1000, 1), unit: 'ML/d', sub: 'smart meters, daily batch', to: '/consumption' },
+    { key: 'nrw', label: 'NRW (7 days)', hidden: !!d.nrw_hidden, value: nd(d.nrw?.pct) ? '–' : fmtNum(d.nrw.pct, 1), unit: '%', cls: nd(d.nrw?.pct) ? '' : d.nrw.pct > t ? 'band-warn' : 'band-ok', to: '/water-balance',
+      chips: <><span className="st-chip st-info">target {t} %</span>{est && <span className="st-chip st-warn" title="Some meters did not report a full day; missing reads are estimated (F-05)">includes estimates</span>}{mp != null && <span className="st-chip st-info" title="Share of meters that reported a full day">completeness {fmtNum(mp, 1)} %</span>}</> },
+    { key: 'meters', label: 'Meters reporting', value: mp == null ? '–' : fmtNum(mp, 1), unit: '%', cls: mp != null && mp < 95 ? 'band-warn' : '', sub: `${fmtNum(m.reporting)} of ${fmtNum(m.total)}`, to: '/meters/web-m3-07' },
+    { key: 'alarms', label: 'Active alarms', value: <>{a.p1} · {a.p2} · {a.p3}</>, cls: (a.p1 ? 'band-bad' : '') + ' kt-sm', sub: 'P1 · P2 · P3 not yet acknowledged', to: '/alarms' },
+    { key: 'cmp', label: 'Open complaints', value: d.complaints.open, sub: `${d.complaints.over} past SLA`, cls: d.complaints.over ? 'band-warn' : '', to: '/complaints' },
+    ...(d.expansion && d.kwh_m3 != null ? [{ key: 'energy', label: 'Energy · pumps', value: fmtNum(d.kwh_m3, 2), unit: 'kWh/m³', sub: 'specific energy, yesterday', to: '/energy', exp: true }] : []),
+  ]
+}
+function execTiles(ctx: Ctx): Tile[] {
+  const d = ctx.data; const k = d.kpi; const rows: any[] = d.rows; const live = rows.filter(r => r.meters_live)
+  const rep = live.length ? live.reduce((s, r) => s + (r.complete_pct || 0) * r.mld, 0) / live.reduce((s, r) => s + r.mld, 0) : null
+  const p = (f: string) => rows.reduce((s, r) => s + (r[f] || 0), 0)
+  return [
+    { key: 'siv', label: 'System input volume', value: fmtNum(k.mld, 1), unit: 'ML/d', sub: `${live.length} live ${ctx.L('ulb', live.length !== 1)}` },
+    { key: 'cons', label: 'Metered consumption', value: fmtNum(rows.reduce((s, r) => s + r.consumption, 0), 1), unit: 'ML/d', sub: 'smart meters, daily batch' },
+    { key: 'nrw', label: 'NRW (7 days)', hidden: !!d.nrw_hidden, value: nd(k.nrw) ? '–' : fmtNum(k.nrw, 1), unit: '%', cls: nd(k.nrw) ? '' : k.nrw > 20 ? 'band-warn' : 'band-ok',
+      chips: <><span className="st-chip st-info">target 20 %</span>{rows.some(r => r.indicative) && <span className="st-chip st-warn" title="At least one ULB is below the completeness threshold">includes estimates</span>}{rep != null && <span className="st-chip st-info">completeness {fmtNum(rep, 1)} %</span>}</> },
+    { key: 'meters', label: 'Meters reporting', value: rep == null ? '–' : fmtNum(rep, 1), unit: '%', sub: `${live.length} of ${rows.length} ${ctx.L('ulb', true)} live` },
+    { key: 'alarms', label: 'Active alarms', value: <>{p('p1')} · {p('p2')} · {p('p3')}</>, cls: (p('p1') ? 'band-bad' : '') + ' kt-sm', sub: 'P1 · P2 · P3 not yet acknowledged', to: '/alarms' },
+    { key: 'cmp', label: 'Open complaints', value: k.open, sub: `${k.over_sla} past SLA`, to: '/complaints' },
+    { key: 'energy', label: 'Energy · pumps', value: fmtNum(rows.reduce((s, r) => s + r.kwh_m3 * r.mld, 0) / (k.mld || 1), 2), unit: 'kWh/m³', sub: `${fmtNum(k.mwh, 1)} MWh yesterday`, to: '/energy', exp: true },
+  ]
+}
 
 const V = ({ v, u, cls }: { v: React.ReactNode; u?: string; cls?: string }) => <div className={'dc-v ' + (cls || '')}>{v}{u && <small style={{ fontSize: 12, marginLeft: 4 }}>{u}</small>}</div>
 // Feedback 15-12-2026 (D-115): the data time is not printed on every card. It shows when the card is hovered or focused
@@ -75,6 +107,11 @@ export const ACTIONABLE: Record<string, { roles: string[]; why: string }> = {
   kpi_meter: { roles: ['UA', 'DE'], why: 'Meters not reporting need the vendor or a field visit' },
   wq: { roles: ['UA', 'CR'], why: 'An out-of-limit value needs dosing checked' },
   recent: { roles: ['SA', 'PA'], why: 'Who changed what, for follow-up' },
+  kpi_row: { roles: ['SA', 'PA', 'UA', 'DE', 'MG'], why: 'Each headline figure opens the page where it is acted on (PRD 16.3.1)' },
+  nrw_map: { roles: ['UA', 'DE', 'MG'], why: 'Shows where losses are highest; a DMA opens its water balance' },
+  tbl_rank: { roles: ['UA', 'DE', 'MG'], why: 'Worst NRW first: where leak detection and meter checks go next' },
+  chart_nrw_trend: { roles: ['MG', 'UA'], why: 'Shows whether NRW is moving towards the target this month' },
+  top_alarms: { roles: ['UA', 'SA', 'PA', 'MG'], why: 'The most urgent open alarms, each opens the alarm' },
   kpi_hours: { roles: ['MG', 'UA'], why: 'Hours of supply below the service level need follow-up with the ULB' },
   twin_forecast: { roles: ['UA', 'CR'], why: 'Tomorrow\'s demand sets pumping hours and tanker plans' },
   chart_hours: { roles: ['MG'], why: 'Shows which ULBs or DMAs miss the hours-of-supply target' },
@@ -93,6 +130,11 @@ const COMMON: CardDef[] = [
 
 /** ULB dashboard (WEB-M8-01) and operator home cards — data from GET /admin/wms/dashboard/ulb. */
 export const ULB_CARDS: CardDef[] = [
+  { type: 'kpi_row', group: 'Wireframe layout', title: 'Headline figures', size: 'F', bare: true, help: 'PRD 16.3.1: input, consumption, NRW, meters, alarms, complaints', render: (c, ctx) => <KpiTiles tiles={ulbTiles(ctx)} ctx={ctx} /> },
+  { type: 'nrw_map', group: 'Wireframe layout', title: 'NRW by DMA (map)', size: 'L', tall: true, nrw: true, help: 'DMA boundaries from the GIS delivery, filled by NRW band', render: (c, ctx) => <DmaNrwMap ctx={ctx} /> },
+  { type: 'tbl_rank', group: 'Wireframe layout', title: 'DMA ranking (worst NRW first)', size: 'L', render: (c, ctx) => <><RankTable rows={ctx.data.dma_rank || []} ctx={ctx} level="dma" />{go(ctx, '/water-balance', 'View NRW overview')}</> },
+  { type: 'chart_nrw_trend', group: 'Wireframe layout', title: 'NRW % this month', size: 'S', nrw: true, render: (c, ctx) => <NrwTrend ctx={ctx} /> },
+  { type: 'top_alarms', group: 'Wireframe layout', title: 'Top alarms', size: 'S', render: (c, ctx) => <><TopAlarms ctx={ctx} />{go(ctx, '/alarms', 'View all alarms')}</> },
   { type: 'kpi_siv', group: 'KPI tiles', title: 'Supply (SIV) today', size: 'S', render: (c, ctx) => { const d = ctx.data; return nd(d.supply.mld) ? <NoData /> : <><V v={fmtNum(d.supply.mld, 1)} u="MLD" cls={warn(c, d.supply.mld)} /><div className="txt s">vs {fmtNum(d.supply.planned, 1)} planned</div><Foot ctx={ctx} at={d.data_to} /></> } },
   { type: 'kpi_consumption', group: 'KPI tiles', title: 'Consumption (billed)', size: 'S', render: (c, ctx) => { const d = ctx.data; return nd(d.consumption_kl) ? <NoData /> : <><V v={fmtNum(d.consumption_kl)} u="kL/day" /><Foot ctx={ctx} at={d.meter.data_to} tags={<Batch />} /></> } },
   { type: 'kpi_nrw', group: 'KPI tiles', title: 'NRW (7 days)', size: 'S', nrw: true, render: (c, ctx) => { const d = ctx.data; return !d.nrw || nd(d.nrw.pct) ? <NoData /> : <><V v={fmtNum(d.nrw.pct, 1)} u="%" cls={d.nrw.pct > d.nrw.target ? 'band-warn' : 'band-ok'} /><div className="txt s">target {d.nrw.target} %{d.nrw.pct > d.nrw.target ? ' · above target ▲' : ''}</div><Foot ctx={ctx} at={d.data_to} tags={d.dmas.stale ? <Est /> : undefined} /></> } },
@@ -137,14 +179,18 @@ export function ulbDefaults(role: string, has: (k: 'dma' | 'sub') => boolean): C
   // Feedback 15-12-2026 (D-116): each role starts with only the cards it can act on (docs/v17/DASHBOARD_ROLES.md).
   // Context cards (supply, inflow, forecast, complaint categories) stay in the catalogue and can be added in Edit dashboard.
   const sub = has('dma') && has('sub') ? [c('chart_sub_balance', 'L')] : []
+  // PRD 16.3.1 wireframe (D-119): management, ULB Admin, design and admin roles start from the wireframe layout
+  // (headline figures, NRW map and ranking, NRW trend, top alarms), then the cards they act on. Control Room and Field
+  // Engineer keep their operational layouts (W-28 alarm console and W-31 work orders are their main screens).
+  const wire = [c('kpi_row', 'F'), ...(has('dma') ? [c('nrw_map', 'L'), c('tbl_rank', 'L')] : []), c('chart_nrw_trend'), c('top_alarms')]
   switch (role) {
     case 'CR': return [c('kpi_alarms'), c('kpi_tanks_low'), c('kpi_uptime'), c('twin_forecast'), c('wq'), c('alarm_list', 'L'), c('tbl_tanks', 'L')]
     case 'FE': return [c('kpi_my_complaints'), c('kpi_alarms'), c('kpi_tanks_low'), c('my_work', 'L')]
-    case 'UA': return [c('kpi_alarms'), c('kpi_approvals'), c('kpi_complaints'), c('kpi_nrw'), c('alarm_list', 'L'), c('tbl_tanks', 'L'), ...sub, ...(has('dma') ? [c('kpi_dma', 'M')] : []), c('kpi_meter'), c('twin_forecast')]
-    case 'DE': return [c('kpi_nrw'), has('dma') ? c('kpi_dma') : c('kpi_meter'), c('kpi_uptime'), c('twin_model_live'), ...sub, ...(has('dma') ? [c('chart_rank_nrw', 'L')] : []), c('tbl_tanks', 'L')]
-    case 'MG': return [c('kpi_nrw'), c('kpi_complaints'), c('kpi_hours'), c('kpi_uptime'), ...(has('dma') ? [c('chart_rank_nrw', 'L')] : []), c('chart_hours', 'L')]
-    case 'SA': case 'PA': return [c('kpi_approvals'), c('kpi_alarms'), c('kpi_uptime'), c('kpi_nrw'), c('recent', 'L'), c('kpi_dma', 'M')].filter(x => x.type !== 'kpi_dma' || has('dma'))
-    case 'VW': return [c('kpi_siv'), c('kpi_hours'), c('kpi_complaints'), c('kpi_uptime'), c('wq', 'L')]
+    case 'UA': return [...wire, c('kpi_approvals'), c('kpi_tanks_low'), c('kpi_dma'), c('twin_forecast'), c('tbl_tanks', 'L'), ...sub]
+    case 'DE': return [...wire, c('twin_model_live'), c('kpi_uptime'), c('kpi_dma'), c('kpi_tanks_low'), ...sub]
+    case 'MG': return [...wire, c('kpi_hours'), c('kpi_uptime'), c('chart_hours', 'L')]
+    case 'SA': case 'PA': return [...wire, c('kpi_approvals'), c('kpi_uptime'), c('recent', 'L')]
+    case 'VW': return [c('kpi_row', 'F'), ...(has('dma') ? [c('tbl_rank', 'L')] : []), c('top_alarms'), c('kpi_hours'), c('wq', 'L')]
     default: return [c('kpi_alarms'), c('kpi_complaints'), c('tbl_tanks', 'L')]
   }
 }
@@ -153,6 +199,11 @@ export function opDefaults(role: string): Card[] { const c = (type: string): Car
 
 /** Executive dashboard (WEB-M8-09, EXP) — data from GET /admin/wms/dashboard/executive. */
 export const EXEC_CARDS: CardDef[] = [
+  { type: 'x_row', group: 'Wireframe layout', title: 'Headline figures', size: 'F', bare: true, render: (c, ctx) => <KpiTiles tiles={execTiles(ctx)} ctx={ctx} /> },
+  { type: 'x_map', group: 'Wireframe layout', title: 'NRW by ULB (schematic map)', size: 'L', tall: true, nrw: true, render: (c, ctx) => <UlbNrwMap ctx={ctx} /> },
+  { type: 'x_rank', group: 'Wireframe layout', title: 'ULB ranking (worst NRW first)', size: 'L', render: (c, ctx) => <RankTable rows={[...ctx.data.rows].sort((a: any, b: any) => (b.nrw ?? -1) - (a.nrw ?? -1))} ctx={ctx} level="ulb" /> },
+  { type: 'x_trend', group: 'Wireframe layout', title: 'NRW % this month (project)', size: 'S', nrw: true, render: (c, ctx) => <NrwTrend ctx={ctx} /> },
+  { type: 'x_top_alarms', group: 'Wireframe layout', title: 'Top alarms', size: 'S', render: (c, ctx) => <><TopAlarms ctx={ctx} />{go(ctx, '/alarms', 'View all alarms')}</> },
   { type: 'x_supply', group: 'KPI tiles', title: 'Water supplied (today)', size: 'S', render: (c, ctx) => <><V v={fmtNum(ctx.data.kpi.mld, 1)} u="MLD" /><div className="txt s">{ctx.data.rows.length} {ctx.L('ulb', true)}</div><Foot ctx={ctx} at={ctx.data.data_to} /></> },
   { type: 'x_hours', group: 'KPI tiles', title: 'Avg supply hours', size: 'S', render: (c, ctx) => <><V v={ctx.data.kpi.hours} u="h" /><Foot ctx={ctx} at={ctx.data.data_to} /></> },
   { type: 'x_nrw', group: 'KPI tiles', title: 'NRW (7 d)', size: 'S', nrw: true, render: (c, ctx) => nd(ctx.data.kpi.nrw) ? <NoData /> : <><V v={ctx.data.kpi.nrw} u="%" /><div className="txt s">supply-weighted</div><Foot ctx={ctx} at={ctx.data.data_to} tags={<Est />} /></> },
@@ -165,4 +216,4 @@ export const EXEC_CARDS: CardDef[] = [
     <tbody>{ctx.data.rows.map((r: any) => <tr key={r.ulb_id}><td>{r.name}</td><td>{r.mld}</td><td>{r.hours}</td>{ctx.role !== 'VW' && <td>{r.nrw ?? '—'}</td>}<td>{r.alarms}</td><td>{r.complaints}</td><td>{r.kwh_m3}</td><td>{r.data_pct} %</td></tr>)}</tbody></table><Foot ctx={ctx} at={ctx.data.data_to} /></> },
   ...COMMON,
 ]
-export function execDefaults(role: string): Card[] { const c = (type: string, size: Card['size'] = 'S'): Card => ({ id: type, type, size }); return [c('x_supply'), c('x_hours'), c('x_nrw'), c('x_sla'), c('x_energy'), c('x_uptime'), c('x_rank_nrw', 'L'), c('x_hours7', 'L'), c('x_table', 'F')].filter(x => role !== 'VW' || !['x_nrw', 'x_rank_nrw'].includes(x.type)) }
+export function execDefaults(role: string): Card[] { const c = (type: string, size: Card['size'] = 'S'): Card => ({ id: type, type, size }); return [c('x_row', 'F'), c('x_map', 'L'), c('x_rank', 'L'), c('x_trend'), c('x_top_alarms'), c('x_hours7', 'L'), c('x_uptime')].filter(x => role !== 'VW' || !['x_map', 'x_trend'].includes(x.type)) }

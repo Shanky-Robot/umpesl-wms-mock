@@ -16,7 +16,7 @@ import { ACTIONABLE, isActionable } from './cards'
 
 export type Size = 'S' | 'M' | 'L' | 'F'
 export interface Card { id: string; type: string; size: Size; title?: string; cfg?: Record<string, any> }
-export interface CardDef { type: string; group: string; title: string; size: Size; exp?: boolean; nrw?: boolean; level?: 'dma' | 'sub'; render: (c: Card, ctx: Ctx) => React.ReactNode; help?: string }
+export interface CardDef { type: string; group: string; title: string; size: Size; exp?: boolean; nrw?: boolean; level?: 'dma' | 'sub'; bare?: boolean; tall?: boolean; render: (c: Card, ctx: Ctx) => React.ReactNode; help?: string }
 export interface Ctx { data: any; nav: (to: string) => void; role: string; L: (k: any, pl?: boolean) => string; showDate: boolean }
 const SPAN: Record<Size, number> = { S: 3, M: 4, L: 6, F: 12 }
 const SIZE_LABEL: Record<Size, string> = { S: 'Small', M: 'Medium', L: 'Large', F: 'Full width' }
@@ -72,16 +72,16 @@ export function DashEditor({ dash, defs, defaults, data, title, sub, actions, na
         <div className="dgrid" data-testid="dash-grid" style={narrow ? { gridTemplateColumns: '1fr' } : undefined}>
           {cards.map(c => { const d = defs.find(x => x.type === c.type); const isCustom = c.type === 'custom'
             const blocked = !isCustom && (!d || !allowed(d)); const expOff = d?.exp && !expFeaturesOn(project)
-            return <div key={c.id} className={'dcard' + (edit ? ' editing' : '') + (over === c.id ? ' drag-over' : '')} style={{ gridColumn: narrow ? 'auto' : `span ${SPAN[c.size]}` }} data-card={c.type} data-size={c.size}
+            return <div key={c.id} className={'dcard' + (edit ? ' editing' : '') + (d?.bare && !edit ? ' is-bare' : '') + (over === c.id ? ' drag-over' : '')} style={{ gridColumn: narrow ? 'auto' : `span ${SPAN[c.size]}`, gridRow: d?.tall && !narrow && c.size !== 'F' ? 'span 2' : undefined }} data-card={c.type} data-size={c.size}
               draggable={edit} onDragStart={() => setDragId(c.id)} onDragOver={e => { if (edit) { e.preventDefault(); setOver(c.id) } }} onDragLeave={() => setOver(null)} onDrop={() => drop(c.id)}>
-              <div className="dc-h">
+              {!(d?.bare && !edit) && <div className="dc-h">
                 {edit && <button className="handle" aria-label={`Move ${c.title || d?.title || 'card'} (use arrow keys)`} title="Drag to reorder" onKeyDown={e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); move(c.id, -1) } if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); move(c.id, 1) } }}>⠿</button>}
                 <b>{c.title || (isCustom ? c.cfg?.title || 'Custom data card' : d?.title)}</b>{d?.exp && <span className="exptag">EXP</span>}{isCustom && <span className="proposed-badge">Custom</span>}{!isCustom && data?.scope?.dma_id && data.ulb_level?.includes(c.type) && <span className="bdg b-grey" data-ulb-level title={`This card does not split by ${lv.L('dma')}; it shows the whole ${lv.L('ulb')}.`}>ULB-level figure</span>}
                 {edit && <span className="dc-tools">
                   {!narrow && <select aria-label="Card size" value={c.size} onChange={e => upd(cards.map(x => x.id === c.id ? { ...x, size: e.target.value as Size } : x))}>{(Object.keys(SPAN) as Size[]).map(s => <option key={s} value={s}>{s === 'F' ? 'Full' : s}</option>)}</select>}
                   <button aria-label="Card settings" title="Settings" onClick={() => isCustom ? setCustom(c) : setGear(c)}>⚙</button>
                   <button aria-label="Remove card" title="Remove" onClick={() => upd(cards.filter(x => x.id !== c.id))}>×</button></span>}
-              </div>
+              </div>}
               {blocked ? <div className="txt s" role="note">Not available for your role.</div> : expOff ? <div className="txt s" role="note">EXP feature: off for this project.</div> : isCustom ? <CustomCard c={c} /> : d!.render(c, { ...ctx, showDate: c.cfg?.showDate !== false })}
             </div> })}
         </div>}

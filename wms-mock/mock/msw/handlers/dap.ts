@@ -18,6 +18,18 @@ import { energyTariff } from '../../seed/cfg'
 
 const unauth = () => sendError('UNAUTHENTICATED', 'Sign in to continue.')
 const iso = () => new Date(now()).toISOString()
+// PRD 16.3.1 / W-33 wireframe layout (D-119): NRW trend for the month, ranking worst NRW first, top alarms.
+const wave = (seed: string, i: number) => { let x = 0; for (const ch of seed) x = (x * 31 + ch.charCodeAt(0)) % 997; return Math.sin(i * 0.9 + x) * 0.6 + Math.sin(i * 0.37 + x / 7) * 0.9 }
+function nrwTrend(seed: string, end: number, target: number) {
+  const t = now(); const d0 = new Date(t + 19800e3); const days = Math.max(7, d0.getUTCDate())
+  const labels = Array.from({ length: days }, (_, i) => String(i + 1).padStart(2, '0'))
+  return { labels, values: labels.map((_, i) => +(end + (days - 1 - i) * 0.08 + wave(seed, i)).toFixed(1)), target }
+}
+function topAlarms(list: any[]) {
+  const P = ['P1', 'P2', 'P3']
+  return list.filter(a => !a.closed_at).sort((a, b) => P.indexOf(a.priority) - P.indexOf(b.priority) || Number(!!a.ack_at) - Number(!!b.ack_at) || Date.parse(b.raised_at) - Date.parse(a.raised_at)).slice(0, 4)
+    .map(a => ({ id: a.id, ulb_id: a.ulb_id, site: a.site, rule: a.rule, priority: a.priority, acked: !!a.ack_at, age_min: Math.max(1, Math.round((now() - Date.parse(a.raised_at)) / 60000)) }))
+}
 const expOn = (ulb: string) => expFeaturesOn(ulb)
 const wide = (u: StaffUser) => u.scope.includes('prj_ump')
 const body = async (r: Request) => (await r.json().catch(() => ({}))) as any
@@ -82,6 +94,13 @@ export const dapHandlers = [
       sub_balance: vw ? null : (() => { const q = new URL(request.url).searchParams; const d = (dmaNode?.id) || (ulb === 'ulb_jhs' ? 'dma_jhs_03' : getDB().org.find(n => n.kind === 'dma' && n.parent_id === ulb && getDB().org.some(x => x.parent_id === n.id))?.id); if (!d) return null
         return { dma_id: d, dma_code: getDB().org.find(n => n.id === d)?.code, sub: q.get('sub'), rows: subDmaBalance(d).map((r: any) => ({ id: r.id, code: r.code, name: r.name, measurable: r.measurable, nrw_pct: r.nrw_pct ?? null, reason: r.reason || null })) } })(),
       nrw_by_dma: vw ? null : (() => { const all = Object.values(dmaWeeks()).filter(w => w.ulb_id === ulb && w.nrw !== null && w.siv).map(w => ({ key: w.dma_id, label: w.code + (w.dma_id === dmaNode?.id ? ' (selected)' : ''), value: +((w.nrw! / w.siv!) * 100).toFixed(1) })).sort((a, b) => b.value - a.value); const top = all.slice(0, 6); const me = all.find(x => x.key === dmaNode?.id); return me && !top.includes(me) ? [...top.slice(0, 5), me] : top })(),
+      dma_rank: (() => { const dmaOf = (x: any) => (x.dma_id || '').split('_').slice(0, 3).join('_')
+        return Object.values(dmaWeeks()).filter(w => w.ulb_id === ulb && seesNode(u!, w.dma_id, ulb)).map(w => ({ dma_id: w.dma_id, code: w.code, name: w.name, siv_mld: w.siv == null ? null : +(w.siv / 7 / 1000).toFixed(2), nrw_pct: vw || w.nrw_pct == null ? null : +w.nrw_pct.toFixed(1),
+          complete_pct: w.reporting_pct, complete: w.complete, p1: openAlarms(ulb).filter(a => a.priority === 'P1' && !a.ack_at && dmaOf(a) === w.dma_id).length, cmp: openCmp(ulb).filter(c => dmaOf(c) === w.dma_id).length, selected: w.dma_id === dmaNode?.id }))
+          .sort((a, b) => (b.nrw_pct ?? -1) - (a.nrw_pct ?? -1)) })(),
+      nrw_trend: vw ? null : nrwTrend(ulb + (dmaNode?.id || ''), wk.pct ?? hd?.nrw ?? 25, ops().target[ulb] ?? 20),
+      top_alarms: topAlarms(al),
+      gis_key: ({ ulb_jhs: 'jhansi', ulb_brl: 'bareilly', ulb_etw: 'etawah', ulb_fkb: 'farrukhabad', ulb_lkp: 'lakhimpur' } as Record<string, string>)[ulb] || null,
       tanks_total: TANKS.filter(t => t.ulb_id === ulb && inD(t)).length, tanks_low: TANKS.filter(t => t.ulb_id === ulb && inD(t)).filter(t => tankNow(t).below_L).length })
   }),
   // ================================================================ Executive dashboard (WEB-M8-09, EXP)
@@ -90,12 +109,17 @@ export const dapHandlers = [
     const ulbs = Object.keys(ULB_HEAD).filter(id => projectOfNode(id) === userProject(u!) && (u!.scope.some(s => s.startsWith('prj_')) || u!.scope.some(s => s === id || org().find(n => n.id === s)?.parent_id === id)))
     const vw = u!.role === 'VW'
     const rows = ulbs.map(id => { const h = ULB_HEAD[id]; const live = id === 'ulb_jhs'; const wk = ulbWeek(id)
-      return { ulb_id: id, name: h.name, expansion: expOn(id), mld: h.mld, hours: h.hours, nrw: vw ? null : (live ? wk.pct : h.nrw), alarms: live ? openAlarms(id).length : h.alarms, complaints: live ? openCmp(id).length : h.complaints, kwh_m3: h.kwh_m3, data_pct: h.data_pct, live } })
+      const al = openAlarms(id); const meters_live = ulbDataLive(id) !== false
+      return { ulb_id: id, name: h.name, expansion: expOn(id), mld: h.mld, hours: h.hours, nrw: vw || !meters_live ? null : (live ? wk.pct : h.nrw), alarms: live ? al.length : h.alarms, complaints: live ? openCmp(id).length : h.complaints, kwh_m3: h.kwh_m3, data_pct: h.data_pct, live,
+        complete_pct: meters_live ? Math.min(99, Math.round(h.data_pct - 4 + (h.mld % 3))) : null, indicative: meters_live && h.data_pct - 4 + (h.mld % 3) < 90, meters_live, p1: live ? al.filter(a => a.priority === 'P1' && !a.ack_at).length : Math.round(h.alarms / 6),
+        p2: live ? al.filter(a => a.priority === 'P2' && !a.ack_at).length : Math.round(h.alarms / 3), p3: live ? al.filter(a => a.priority === 'P3' && !a.ack_at).length : Math.max(0, h.alarms - Math.round(h.alarms / 6) - Math.round(h.alarms / 3)), consumption: +(h.mld * 0.72).toFixed(1) } })
     const supply = rows.reduce((a, r) => a + r.mld, 0); const nrwRows = rows.filter(r => r.nrw !== null)
     return HttpResponse.json({ rows, data_to: iso(), nrw_hidden: vw, any_expansion: rows.some(r => r.expansion), kpi: { mld: +supply.toFixed(1), hours: +(rows.reduce((a, r) => a + r.hours, 0) / (rows.length || 1)).toFixed(1),
       nrw: vw || !nrwRows.length ? null : +(nrwRows.reduce((a, r) => a + r.nrw! * r.mld, 0) / nrwRows.reduce((a, r) => a + r.mld, 0)).toFixed(1), over_sla: openCmp('ulb_jhs').filter(c => slaOf(c, now()).over).length + 12, open: rows.reduce((a, r) => a + r.complaints, 0),
       mwh: +(rows.reduce((a, r) => a + r.mld * 1000 * r.kwh_m3, 0) / 1000).toFixed(1), data_pct: Math.round(rows.reduce((a, r) => a + r.data_pct, 0) / (rows.length || 1)) },
-      hours7: rows.slice(0, 3).map((r, i) => ({ name: r.name, values: [0, 1, 2, 3, 4, 5, 6].map(d => +(r.hours + Math.sin(d + i) * 1.1).toFixed(1)) })) })
+      hours7: rows.slice(0, 3).map((r, i) => ({ name: r.name, values: [0, 1, 2, 3, 4, 5, 6].map(d => +(r.hours + Math.sin(d + i) * 1.1).toFixed(1)) })),
+      nrw_trend: vw || !nrwRows.length ? null : nrwTrend(userProject(u!) || 'prj', +(nrwRows.reduce((a, r) => a + r.nrw! * r.mld, 0) / nrwRows.reduce((a, r) => a + r.mld, 0)).toFixed(1), 20),
+      top_alarms: topAlarms(ulbs.flatMap(id => openAlarms(id))).map(a => ({ ...a, site: `${ULB_HEAD[a.ulb_id]?.name || ''} · ${a.site}` })) })
   }),
   // ================================================================ Billing dashboard (WEB-M8-12, EXP)
   http.get('*/admin/wms/dashboard/billing', ({ request }) => {

@@ -1,6 +1,6 @@
-# Dashboard cards by role (v1.7, D-116)
+# Dashboard cards by role (v1.7, D-116 and D-119)
 
-Feedback 15-12 item 7: every card on the ULB dashboard was reviewed and marked actionable or not for each role. A card is actionable when the role can do something about what it shows. Default layouts are built from these cards. Source: `ACTIONABLE` in src/wms/modules/dap/cards.tsx.
+Feedback 15-12 item 7: every card on the ULB dashboard was reviewed and marked actionable or not for each role. A card is actionable when the role can do something about what it shows. Default layouts start from the PRD 16.3.1 wireframe for MG, UA, DE, PA and SA (D-119) and then add the cards each role acts on; CR and FE keep operational layouts. Source: `ACTIONABLE` in src/wms/modules/dap/cards.tsx.
 
 | Card | SA | PA | UA | CR | FE | DE | MG | VW | Why it is actionable |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
@@ -21,10 +21,15 @@ Feedback 15-12 item 7: every card on the ULB dashboard was reviewed and marked a
 | Meter completeness |  |  | Yes |  |  | Yes |  |  | Meters not reporting need the vendor or a field visit |
 | Water quality (WTP outlet) |  |  | Yes | Yes |  |  |  |  | An out-of-limit value needs dosing checked |
 | Recent activity | Yes | Yes |  |  |  |  |  |  | Who changed what, for follow-up |
-| Demand forecast (tomorrow) |  |  | Yes | Yes |  |  |  |  | Tomorrow's demand sets pumping hours and tanker plans |
+| Headline figures | Yes | Yes | Yes |  |  | Yes | Yes |  | Each headline figure opens the page where it is acted on (PRD 16.3.1) |
+| NRW by DMA (map) |  |  | Yes |  |  | Yes | Yes |  | Shows where losses are highest; a DMA opens its water balance |
+| DMA ranking (worst NRW first) |  |  | Yes |  |  | Yes | Yes |  | Worst NRW first: where leak detection and meter checks go next |
+| NRW % this month |  |  | Yes |  |  |  | Yes |  | Shows whether NRW is moving towards the target this month |
+| Top alarms | Yes | Yes | Yes |  |  |  | Yes |  | The most urgent open alarms, each opens the alarm |
 | Supply hours |  |  | Yes |  |  |  | Yes |  | Hours of supply below the service level need follow-up with the ULB |
+| Demand forecast (tomorrow) |  |  | Yes | Yes |  |  |  |  | Tomorrow's demand sets pumping hours and tanker plans |
 | Supply hours, last 7 days (trend) |  |  |  |  |  |  | Yes |  | Shows which ULBs or DMAs miss the hours-of-supply target |
 
-Other cards (supply, consumption, network state, notes and the remaining charts) are information only: no role acts on them directly. They stay in the card catalogue, where the actionable ones carry an "Actionable for you" chip.
+Other cards (supply, consumption, network state, notes and the remaining charts) are information only. They stay in the card catalogue, where the actionable ones carry an "Actionable for you" chip.
 
-The Viewer (VW) has no actionable card. Its default shows supply, hours of supply, complaints, data uptime and water quality for information.
+The Viewer (VW) has no actionable card. Its default shows the headline figures (NRW replaced by "Not available for your role"), the DMA ranking without NRW, top alarms, supply hours and water quality.
