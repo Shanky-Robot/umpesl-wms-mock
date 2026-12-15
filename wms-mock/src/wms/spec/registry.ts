@@ -84,23 +84,23 @@ export const V13_MAIN_ITEMS: Record<string, Item> = {
 Object.assign(NAV_ROUTE, { inbox: '/inbox', meterhealth: '/meters/web-m3-07', install: '/meters/web-m3-04', readings: '/meters/web-m3-08', alarmrules: '/alarms/web-m6-03',
   consumption: '/consumers/web-m3-11', tariffs: '/billing/web-m3-12', pm: '/work-orders/web-m7-13', iwa: '/water-balance/iwa', sitepid: '/scada/site-pids' })
 /** Menu group → module code shown on the group (prompt v1.2 §9 codes; v1.3 groups). */
-export const V13_GROUP_CODE: Record<string, string> = { '1 · Consumers and meters': 'AMI', '2 · Water sources and SCADA': 'STLM', '3 · Consumption and billing': 'AMI',
-  '4 · Network, GIS and assets': 'GIS', '5 · Water balance and NRW': 'WBN', 'Digital Twin': 'DTW', '7 · Citizen services': 'ACW', '8 · Reports and analytics': 'DAP',
-  '2 · SCADA set-up': 'STLM', '4 · GIS, model and assets': 'GIS', '5 · Water balance and twin': 'WBN' }
+export const V13_GROUP_CODE: Record<string, string> = { 'Consumers and meters': 'AMI', 'Water sources and SCADA': 'STLM', 'Consumption and billing': 'AMI',
+  'Network, GIS and assets': 'GIS', 'Water balance and NRW': 'WBN', 'Digital Twin': 'DTW', 'Citizen services': 'ACW', 'Reports and analytics': 'DAP',
+  'SCADA set-up': 'STLM', 'GIS, model and assets': 'GIS', 'Water balance and twin': 'WBN' }
 { const pool = new Map<string, Item>(); const p2 = new Map<string, Item>()
   for (const gs of [M2DATA.NAVMAIN, M2DATA.NAVSET] as [string, Item[]][][]) for (const g of gs) for (const it of g[1]) it[0] ? pool.set(it[0], it) : p2.set(it[1], it)
   for (const [k, it] of Object.entries(V13_MAIN_ITEMS)) pool.set(k, it)
   const I = (k: string, label?: string): Item => { const it = pool.get(k) || p2.get(k); if (!it) throw new Error('menu key ' + k); return label ? [it[0], label, it[2], it[3]] : it }
   const main: [string, Item[]][] = [
     ['Home', [I('dash', 'Dashboard'), I('exec'), I('inbox')]],
-    ['1 · Consumers and meters', [I('consumers'), I('meters'), I('meterhealth'), I('install'), I('readings')]],
-    ['2 · Water sources and SCADA', [I('live', 'SCADA viewer'), I('sitepid'), I('trends'), I('wq'), I('quality'), I('health'), I('alarms'), I('alarmrules')]],
-    ['3 · Consumption and billing', [I('consumption'), I('billing'), I('tariffs')]],
-    ['4 · Network, GIS and assets', [I('water-network'), I('map', 'GIS map'), I('hyd'), I('assets'), I('pm'), I('wo')]],
-    ['5 · Water balance and NRW', [I('iwa'), I('nrw', 'NRW overview'), I('mnf'), I('loss')]],
+    ['Consumers and meters', [I('consumers'), I('meters'), I('meterhealth'), I('install'), I('readings')]],
+    ['Water sources and SCADA', [I('live', 'SCADA viewer'), I('sitepid'), I('trends'), I('wq'), I('quality'), I('health'), I('alarms'), I('alarmrules')]],
+    ['Consumption and billing', [I('consumption'), I('billing'), I('tariffs')]],
+    ['Network, GIS and assets', [I('water-network'), I('map', 'GIS map'), I('hyd'), I('assets'), I('pm'), I('wo')]],
+    ['Water balance and NRW', [I('iwa'), I('nrw', 'NRW overview'), I('mnf'), I('loss')]],
     ['Digital Twin', ['dtw-overview', 'dtw-state', 'dtw-profile', 'playback', 'dtw-health', 'forecasts', 'dtw-supply', 'dtw-tanks', 'dtw-anom', 'dtw-maint', 'dtw-pumps', 'dtw-wq', 'dtw-scen'].map(k => I(k))],
-    ['7 · Citizen services', [I('complaints'), I('service')]],
-    ['8 · Reports and analytics', [I('reports'), I('exports'), I('energy', 'Energy analytics')]],
+    ['Citizen services', [I('complaints'), I('service')]],
+    ['Reports and analytics', [I('reports'), I('exports'), I('energy', 'Energy analytics')]],
     ['Governance', [I('approvals'), I('audit')]],
   ]
   const set: [string, Item[]][] = [
@@ -110,13 +110,13 @@ export const V13_GROUP_CODE: Record<string, string> = { '1 · Consumers and mete
     ['Notifications', ['ntpl', 'esc', 'nlog'].map(k => I(k))],
     ['Monitoring and logging', [I('log'), I('syshealth'), I('openapi'), I('Field access log')]],
     ['Data', [I('retention'), I('recycle')]],
-    ['1 · Consumers and meters', [I('cfields'), I('vendors')]],
-    ['2 · SCADA set-up', ['sources', 'ingestion', 'apidocs', 'types', 'sites', 'tags', 'diagrams'].map(k => I(k))],
-    ['3 · Billing', [I('notices')]],
-    ['4 · GIS, model and assets', [I('uploads', 'GIS and model uploads'), I('layers'), I('simdefaults', 'Model settings'), I('wotypes')]],
-    ['5 · Water balance and twin', [I('twinset')]],
-    ['7 · Citizen services', [I('slas')]],
-    ['8 · Reports and energy', [I('datasheets')]],
+    ['Consumers and meters', [I('cfields'), I('vendors')]],
+    ['SCADA set-up', ['sources', 'ingestion', 'apidocs', 'types', 'sites', 'tags', 'diagrams'].map(k => I(k))],
+    ['Billing', [I('notices')]],
+    ['GIS, model and assets', [I('uploads', 'GIS and model uploads'), I('layers'), I('simdefaults', 'Model settings'), I('wotypes')]],
+    ['Water balance and twin', [I('twinset')]],
+    ['Citizen services', [I('slas')]],
+    ['Reports and energy', [I('datasheets')]],
   ]
   ;(M2DATA.NAVMAIN as any[]).splice(0, M2DATA.NAVMAIN.length, ...main); (M2DATA.NAVSET as any[]).splice(0, M2DATA.NAVSET.length, ...set)
   NAV_ROUTE['uploads'] = '/settings/gis-uploads'; NAV_ROUTE['simdefaults'] = '/settings/hydraulic-model' }

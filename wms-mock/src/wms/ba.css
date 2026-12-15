@@ -21,7 +21,7 @@ html:not(.dark) .logo-chip { padding: 0; background: transparent; }
 .v12 .sb-brand { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px 6px 14px; }
 .v12 .sb-brand .bdg { font-size: 10.5px; }
 .v12 .sb-proj .sb-logo { flex: none; line-height: 0; }
-.v12 .sb-proj.fixed { cursor: default; }
+.v12 .sb-proj.is-fixed { cursor: default; }
 .v12 .sb-proj b { max-width: 120px; }
 .v12 .fld { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--fg-subtle); }
 .v12 .fld .inp { color: var(--fg-base); }

@@ -94,7 +94,7 @@ const rec = (id, title, steps) => { const pass = steps.every(s => s[1]); results
   // ---------------------------------------------------------------- 5. Logos
   await reset(); await go('/login', 800)
   const loginLogo = await p.evaluate(() => !!document.querySelector('img[alt*="UMPESL" i]'))
-  await login('sa@demo.umpesl.in'); const headerLogo = await p.evaluate(() => !!document.querySelector('.sb img[alt*="UMPESL" i], .sb-brand img'))
+  await login('sa@demo.umpesl.in'); const headerLogo = await p.evaluate(() => !!document.querySelector('.sb img[alt*="UMPESL" i], .sb-brand img, .sb-proj .scope-logo img, .sb-proj .scope-logo svg'))
   const findRoute = re => (SCR.find(s => re.test(s.id)) || {}).route
   const rep = SCR.find(s => s.channel === 'print' && /^WEB-M8-1[3-9]$/.test(s.id)) || SCR.find(s => s.channel === 'print')
   await setScope('usr_sa', 'prj_ump', 'ulb_jhs'); await go(rep.route, 1500)

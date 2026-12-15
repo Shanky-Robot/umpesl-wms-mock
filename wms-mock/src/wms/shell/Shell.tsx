@@ -14,7 +14,7 @@ import { getDB } from '@mock/db'
 import { IdleWarning } from './IdleWarning'
 import { projects, projectById, saReadOnly, expFeaturesOn } from '@mock/projects'
 import { onDB as getDBListen, now } from '@mock/db'
-import { ScopeLogo, PlatformLogo } from '../brand/Logo'
+import { ScopeLogo } from '../brand/Logo'
 import { NotesPanel } from './NotesPanel'
 import { TagDrawer } from '../modules/graphs/InstrumentGraphs'
 // Module codes shown in the menu (prompt v1.2 §9.2: GIS, HYD and DTW replace GHM; Proposed).
@@ -101,7 +101,6 @@ function Sidebar() {
   const anyActive = groups.some(([, items]) => items.some(x => x[0] === key))
   return (
     <aside className="sb" aria-label="Main menu">
-      <div className="sb-brand"><PlatformLogo h={40} /><span className="bdg b-orange" title="Demo build: mock data only">Demo build</span></div>
       <ProjectSwitcher />
       <div style={{ overflowY: 'auto', flex: 1 }}>
         {visibleGroups.map(([g, items, els], k) => { const has = items.some(x => x[0] === key); const isOpen = open[g] ?? (has || (!anyActive && k < 3)); return (
@@ -127,9 +126,10 @@ function ProjectSwitcher() {
   const ps = projects(); const cur = ps.find(p => p.id === project)
   const mode = (p: any) => p.ownership === 'umpesl' ? 'UMPESL-run' : 'Client-owned'
   const state = (p: any) => p.status === 'live' ? 'Live' : p.status === 'setup' ? 'Setup' : 'Draft'
-  const head = (<><span className="sb-logo"><ScopeLogo nodeId={scope.ulb || project} h={28} /></span><div><b>{cur?.name}</b><small>{cur && `${state(cur)} · ${mode(cur)}`}</small></div></>)
+  const head = (<><span className="sb-logo"><ScopeLogo nodeId={scope.ulb || project} h={28} /></span><div><b>{cur?.name}</b><small>{cur && `${state(cur)} · ${mode(cur)}`} · <span className="demo-tag" title="Demo build: mock data only; nothing is sent to a real system">Demo</span></small></div></>)
+  // Feedback 15-12-2026 (D-112): one logo only. CA-15: the header shows the logo of the current scope (ULB, else project, else platform).
   // Project Admin and everyone else: fixed project name, no switcher (BA §3.3).
-  if (user?.role !== 'SA') return <div className="sb-proj fixed" aria-label={`Project: ${cur?.name}`} data-testid="project-fixed">{head}</div>
+  if (user?.role !== 'SA') return <div className="sb-proj is-fixed" aria-label={`Project: ${cur?.name}`} data-testid="project-fixed">{head}</div>
   return (
     <DropdownMenu>
       <DropdownMenu.Trigger asChild><div className="sb-proj" role="button" tabIndex={0} aria-label={`Project switcher: ${cur?.name}`} data-testid="project-switcher">{head}<KitIcon name="ChevronUpDown" /></div></DropdownMenu.Trigger>

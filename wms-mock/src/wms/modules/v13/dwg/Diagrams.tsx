@@ -1,4 +1,4 @@
-// M2-065 Diagrams (Settings › SCADA set-up › Diagrams) and ADD-11 Site P&IDs (Main menu › 2 · Water sources and SCADA).
+// M2-065 Diagrams (Settings › SCADA set-up › Diagrams) and ADD-11 Site P&IDs (Main menu › Water sources and SCADA).
 // The library lists every diagram with its version, binding and source (drawn in the builder or imported from DWG);
 // the viewer shows a published diagram with live values, drawing underlay and an instrument card. Read-only (SEC-01).
 import { useEffect, useMemo, useState } from 'react'
