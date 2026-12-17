@@ -1,8 +1,8 @@
 # Acceptance checks (BA prompt v1.2 §14)
 
-Run 2026-12-17T12:08:02.117Z against http://localhost:5199. Scripts: `tests/scripts/ba.cjs` (v1.1 checks) and `tests/scripts/checks-v12.cjs` (new checks). The same results are on the /__checks page.
+Run 2026-12-17T13:47:41.976Z against http://localhost:5199. Scripts: `tests/scripts/ba.cjs` (v1.1 checks) and `tests/scripts/checks-v12.cjs` (new checks). The same results are on the /__checks page.
 
-**v1.2 checks: 20 of 20 pass.** v1.1 checks (tenancy, branding, dashboards): 8 of 8 pass (run 2026-12-15T13:26:41.984Z).
+**v1.2 checks: 20 of 20 pass.** v1.1 checks (tenancy, branding, dashboards): 8 of 8 pass (run 2026-12-17T12:35:15.137Z).
 
 ## Safety and data honesty
 
@@ -92,7 +92,7 @@ Inbox
 ## Whole mock
 
 - **PASS** W1 Every screen opens; no dead clicks; no console errors (normal tab and sandboxed iframe)
-  - ✓ Smoke test ran (2026-12-15T15:12:29.749Z)
+  - ✓ Smoke test ran (2026-12-17T12:35:16.231Z)
   - ✓ Screens opened (295)
   - ✓ Console errors
   - ✓ Dead clicks
