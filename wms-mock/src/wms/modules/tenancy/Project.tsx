@@ -11,6 +11,7 @@ import { getDB, now } from '@mock/db'
 import { logos, chainOf } from '@mock/logos'
 import { LogoView, ScopeLogo } from '../../brand/Logo'
 import { useLevels } from '../../lib/levels'
+import { Countdown } from '../../shell/HeaderStatus'
 import type { Screen } from '../../spec/registry'
 
 const usePid = () => { const [sp] = useSearchParams(); const { project } = useSession(); return sp.get('project') || project }
@@ -37,12 +38,12 @@ export function ProjectAccess({ screen }: { screen: Screen }) {
       </div></div>
       <div className="card"><div className="ch">Super Admin write access</div><div className="cb">
         {p.ownership === 'umpesl' && <p>Not needed: this project is UMPESL-run.</p>}
-        {p.ownership === 'client' && (g ? <div className="ban info" role="status" data-testid="grant-active"><b>Grant {g.id} active</b> until {fmtDateTime(g.until)} · given by {g.by} · reason: {g.reason}</div>
+        {p.ownership === 'client' && (g ? <div className="ban info" role="status" data-testid="grant-active"><b>Grant {g.id} active</b> until {fmtDateTime(g.until)} · <Countdown until={g.until} /> · given by {g.by} · reason: {g.reason}</div>
           : <div className="ban warn" role="status" data-testid="grant-none">No active grant: Super Admin is read-only on this project.{data.expired_grant ? ` Last grant ${data.expired_grant.id} ended ${fmtDateTime(data.expired_grant.until)}.` : ''}</div>)}
         {data.request && !g && <p style={{ marginTop: 8 }}><b>Request from {data.request.by}</b> ({fmtDateTime(data.request.at)}): {data.request.reason}</p>}
         {err && <div className="ban err" role="alert" style={{ marginTop: 8 }}>{err}</div>}
         {data.can_grant && p.ownership === 'client' && (g ? <Button size="small" variant="danger" style={{ marginTop: 8 }} onClick={revoke}>Revoke grant now</Button> : <div style={{ display: 'grid', gap: 8, marginTop: 8 }}>
-          <label className="fld">Grant write access for<select className="inp" value={dur} onChange={e => setDur(e.target.value)}><option value="2">2 hours</option><option value="24">24 hours</option><option value="until">Until a chosen end time</option><option value="revoked">Until I revoke it</option></select></label>
+          <label className="fld">Grant write access for<select className="inp" value={dur} onChange={e => setDur(e.target.value)}><option value="2">2 hours</option><option value="24">24 hours</option><option value="until">Custom end time</option><option value="revoked">Until I revoke it</option></select></label>
           {dur === 'until' && <label className="fld">End time<input className="inp" type="datetime-local" value={until} onChange={e => setUntil(e.target.value)} /></label>}
           <label className="fld">Reason (mandatory)<input className="inp" value={reason} onChange={e => setReason(e.target.value)} placeholder="For example: fix alarm limits for Zone 2" /></label>
           <div><Button size="small" onClick={grant} data-testid="grant-btn">Grant access</Button></div></div>)}

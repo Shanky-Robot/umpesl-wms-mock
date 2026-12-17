@@ -25,6 +25,9 @@ export const searchHandlers = [
     if (q) for (const p of pumps()) if (p.ulb_id && ids.has(p.ulb_id) && hit(`${p.id} ${p.name} ${p.aliases.join(' ')}`)) out.push({ k: 'Pump', l: `${p.id} · ${p.name}${p.aliases.length ? ' (also ' + p.aliases.join(', ') + ')' : ''}`, to: p.asset_id ? 'WEB-M7-02?id=' + p.asset_id : '/settings/equipment-datasheets' })
     for (const a of ops().alarms) if (ids.has(a.ulb_id) && hit(`${a.id} ${a.rule} ${a.site}`)) out.push({ k: 'Alarm', l: `${a.id} · ${a.rule} · ${a.site}`, to: 'WEB-M6-02?id=' + a.id })
     if (u.role !== 'VW') for (const c of acw().complaints) if (ids.has(c.ulb_id) && hit(`${c.id} ${c.category} ${c.location}`)) out.push({ k: 'Complaint', l: `${c.id} · ${c.category} · ${c.location}`, to: 'WEB-M7-04?id=' + c.id })
+    // v1.8 (TP-32, W-01): assets and work orders (tickets) too.
+    if (q) for (const a of acw().assets) if (ids.has(a.ulb_id) && hit(`${a.id} ${a.name} ${a.site} ${a.type}`)) out.push({ k: 'Asset', l: `${a.id} · ${a.name} · ${a.site}`, to: 'WEB-M7-02?id=' + a.id })
+    if (q && u.role !== 'VW') for (const w of acw().work) if (ids.has(w.ulb_id) && hit(`${w.id} ${w.title} ${w.asset}`)) out.push({ k: 'Work order', l: `${w.id} · ${w.title}`, to: 'WEB-M7-11?id=' + w.id })
     // v1.6 §8 (TP-32, AR-03): consumers by number (by name only for roles that see personal data), names masked otherwise; meters by serial or DevEUI.
     if (q.length >= 3 && u.role !== 'VW') { const clear = canSeePersonal(u); let n = 0
       for (const c of consumers()) { if (n >= 5) break; if (!ids.has(c.ulb_id)) continue

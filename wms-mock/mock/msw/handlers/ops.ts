@@ -67,6 +67,15 @@ function validateRule(kind: string, p: any): string | null {
 }
 
 export const opsHandlers = [
+  // v1.8 (W-01, M8-12): header data-age badges and the alarm bell. Unacknowledged open alarms in the user's whole scope by priority,
+  // SCADA data time (live feed) and the smart-meter batch time (daily, 06:00 IST).
+  http.get('*/admin/wms/shell-status', ({ request }) => {
+    const u = auth(request); if (!u) return unauth(); const ids = scopeIds(u)
+    const open = ops().alarms.filter(a => (ids.has(a.ulb_id) || (!!a.dma_id && ids.has(a.dma_id))) && stateOf(a) === 'open')
+    const t = now(); const ist = t + 19800e3; const d0 = ist - (ist % 86400e3); let mt = d0 + 6 * 3600e3 - 19800e3; if (mt > t) mt -= 86400e3
+    return HttpResponse.json({ scada_at: new Date(t - 40e3).toISOString(), meter_at: new Date(mt).toISOString(),
+      alarms: { p1: open.filter(a => a.priority === 'P1').length, p2: open.filter(a => a.priority === 'P2').length, p3: open.filter(a => a.priority === 'P3').length } })
+  }),
   // ------------------------------------------------------------------ water balance
   http.get('*/admin/wms/balances', ({ request }) => {
     const u = auth(request); if (!u) return unauth()

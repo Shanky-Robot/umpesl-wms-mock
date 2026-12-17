@@ -30,6 +30,8 @@ import arrowXback_ from '@material-symbols/svg-400/outlined/arrow_back.svg?raw'
 import search_ from '@material-symbols/svg-400/outlined/search.svg?raw'
 import tune_ from '@material-symbols/svg-400/outlined/tune.svg?raw'
 import folderXopen_ from '@material-symbols/svg-400/outlined/folder_open.svg?raw'
+import notificationsXactive_ from '@material-symbols/svg-400/outlined/notifications_active.svg?raw'
+import timer_ from '@material-symbols/svg-400/outlined/timer.svg?raw'
 import notifications_ from '@material-symbols/svg-400/outlined/notifications.svg?raw'
 import schema_ from '@material-symbols/svg-400/outlined/schema.svg?raw'
 import map_ from '@material-symbols/svg-400/outlined/map.svg?raw'
@@ -104,6 +106,8 @@ const SVG = {
   tune: tune_,
   folder_open: folderXopen_,
   notifications: notifications_,
+  notifications_active: notificationsXactive_,
+  timer: timer_,
   schema: schema_,
   map: map_,
   receipt_long: receiptXlong_,

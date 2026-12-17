@@ -1,6 +1,8 @@
 // Cascading scope picker: Project → Circle → ULB → DMA → Sub-DMA (SHR-03). Filters lists, maps and KPIs.
 import { useEffect, useState } from 'react'
-import { DropdownMenu } from '@medusajs/ui'
+import { DropdownMenu, toast } from '@medusajs/ui'
+import { useNavigate } from 'react-router-dom'
+import { projects } from '@mock/projects'
 import { useSession, Scope } from '../auth/session'
 import { api } from '../lib/api'
 import { KitIcon } from './icons'
@@ -20,7 +22,7 @@ export function scopeLabel(nodes: N[], s: Scope) {
   return { circle: name(s.circle) || 'All circles', ulb: name(s.ulb) || 'All ULBs', dma: s.dma ? (nodes.find(n => n.id === s.dma)?.code || '') + (s.sub ? ' · ' + nodes.find(n => n.id === s.sub)?.code : '') : 'All DMAs' }
 }
 export function ScopePicker() {
-  const nodes = useScopeTree(); const { scope, setScope } = useSession()
+  const nodes = useScopeTree(); const { scope, setScope, user, project, switchProject } = useSession(); const nav = useNavigate()
   const lab = scopeLabel(nodes, scope)
   const kids = (kind: string, parent: string | null) => nodes.filter(n => n.kind === kind && (!parent || n.parent_id === parent))
   const seg = (label: string, value: string, items: N[], onPick: (id: string | null) => void, allLabel: string, canAll: boolean) => (
@@ -42,6 +44,14 @@ export function ScopePicker() {
   const dmaLabel = scope.dma ? lab.dma : 'All ' + L('dma', true)
   return (
     <div className="scope" data-testid="scope">
+      {/* v1.8 (W-01, CA-04): the cascade starts at Project. Super Admin switches project here (children reset); everyone else sees their project. */}
+      {(() => { const ps = projects(); const cur = ps.find(p => p.id === project); const name = cur?.name || ''
+        if (user?.role !== 'SA') return <span className="scope-prj" aria-label={`Project: ${name}`} data-testid="scope-project"><em>Project</em>{name}</span>
+        return <DropdownMenu>
+          <DropdownMenu.Trigger asChild><span role="button" tabIndex={0} className="scope-prj" aria-label={`Project: ${name}`} data-testid="scope-project" style={{ cursor: 'pointer' }}><em>Project</em>{name} <KitIcon name="ChevronUpDown" /></span></DropdownMenu.Trigger>
+          <DropdownMenu.Content align="start">
+            {ps.map(p => <DropdownMenu.Item key={p.id} disabled={p.status !== 'live'} data-scope-project={p.id} onClick={async () => { if (p.id === project) return; await switchProject(p.id); nav('/dashboard'); toast.success(`Switched to ${p.name}`) }}>{p.id === project ? '✓ ' : ''}{p.name}{p.status !== 'live' ? ' · in set-up' : ''}</DropdownMenu.Item>)}
+          </DropdownMenu.Content></DropdownMenu> })()}
       {lv.on('circle') && seg(L('circle'), scope.circle ? lab.circle : 'All ' + L('circle', true), kids('circle', null), id => setScope({ circle: id, ulb: null, dma: null, sub: null }), 'All ' + L('circle', true), allCirclesOk)}
       {seg(L('ulb'), scope.ulb ? lab.ulb : 'All ' + L('ulb', true), ulbs, id => setScope({ ...scope, ulb: id, dma: null, sub: null, circle: lv.on('circle') ? (scope.circle || nodes.find(n => n.id === id)?.parent_id || null) : null }), 'All ' + L('ulb', true), ulbs.filter(x => x.selectable).length > 1 || allCirclesOk)}
       {lv.on('dma') && seg(L('dma'), scope.dma ? (nodes.find(n => n.id === scope.dma)?.name || lab.dma) : 'All ' + L('dma', true), dmas, id => setScope({ ...scope, dma: id, sub: null }), 'All ' + L('dma', true), dmas.filter(x => x.selectable).length > 1)}

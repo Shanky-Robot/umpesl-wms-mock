@@ -8,6 +8,7 @@ import { useUi, ui } from '../lib/ui-state'
 import { EXP_KEYS, NRW_KEYS, PHASE2_ITEMS, M2_NAV } from '@mock/access'
 import { ScopePicker } from './ScopePicker'
 import { SearchPalette } from './SearchPalette'
+import { HeaderStatus, PhaseBadge, Countdown } from './HeaderStatus'
 import { api } from '../lib/api'
 import { fmtDateTime } from '../lib/format'
 import { getDB } from '@mock/db'
@@ -151,7 +152,7 @@ function AccessBanner() {
   const p = projectById(project); if (!p || p.status !== 'live' || !user) return null
   if (user.role === 'SA') {
     if (saReadOnly(p, now())) return <div className="ban warn" role="status" data-testid="sa-banner" style={{ margin: '8px 24px 0' }}><b>Read-only:</b> {p.name} is client-owned and live. You can view, report and export; every change is refused until the Project Admin grants time-bound access (M1-16).{p.grant_request ? ` Request sent ${fmtDateTime(p.grant_request.at)}.` : ''} <button className="lnk" onClick={() => nav('/settings/project-access')}>{p.grant_request ? 'View request' : 'Ask for access'}</button></div>
-    if (p.ownership === 'client' && p.sa_grant) return <div className="ban info" role="status" data-testid="sa-banner" style={{ margin: '8px 24px 0' }}><b>Write access granted</b> by {p.sa_grant.by} until {fmtDateTime(p.sa_grant.until)} ({(p.sa_grant as any).id}) · reason: {p.sa_grant.reason}. Every change is notified to the Project Admin and audited with the grant number.</div>
+    if (p.ownership === 'client' && p.sa_grant) return <div className="ban info" role="status" data-testid="sa-banner" style={{ margin: '8px 24px 0' }}><b>Write access granted</b> by {p.sa_grant.by} until {fmtDateTime(p.sa_grant.until)} ({(p.sa_grant as any).id}) · <Countdown until={p.sa_grant.until} /> · reason: {p.sa_grant.reason}. Every change is notified to the Project Admin and audited with the grant number.</div>
     return <div className="ban info" role="status" data-testid="sa-banner" style={{ margin: '8px 24px 0' }}>{p.name} is UMPESL-run: you keep write access, and every change you make is notified to the Project Admin and audited (AR-12).</div>
   }
   if (user.role === 'PA' && p.ownership === 'client' && p.grant_request && !p.sa_grant) return <div className="ban warn" role="status" style={{ margin: '8px 24px 0' }}><b>Super Admin asks for write access:</b> {p.grant_request.reason} <button className="lnk" onClick={() => nav('/settings/project-access')}>Review</button></div>
@@ -270,6 +271,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
       {u.sidebar && <Sidebar />}{u.sidebar && <div className="sb-scrim" aria-hidden onClick={() => ui.set({ sidebar: false })} />}
       <div className="mn">
         <Topbar />
+        {/* v1.8 (W-01): status strip under the top bar, always visible: Phase 1 badge, data-age badges, alarm counts. */}
+        <div className="tb2" role="region" aria-label="Status"><PhaseBadge /><span className="sp" /><HeaderStatus /></div>
         {user?.role === 'SUP' && <div className="ban warn" role="status" style={{ margin: '8px 24px 0' }}>Support access · ticket {user.support_ticket} · read-only · expires {fmtDateTime(user.support_expires_at!)}</div>}
         <AccessBanner />
         <DataLiveBanner />

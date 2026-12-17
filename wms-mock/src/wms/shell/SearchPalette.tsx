@@ -44,7 +44,7 @@ export function SearchPalette() {
       <div className="prm" style={{ width: 560, top: 90, transform: 'translateX(-50%)', padding: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderBottom: '1px solid var(--border-base)' }}><KitIcon name="MagnifyingGlass" />
           <input ref={inp} value={q} onChange={e => { setQ(e.target.value); setI(0) }} onKeyDown={e => { if (e.key === 'ArrowDown') setI(x => Math.min(res.length - 1, x + 1)); if (e.key === 'ArrowUp') setI(x => Math.max(0, x - 1)); if (e.key === 'Enter' && res[i]) go(res[i].to) }}
-            placeholder="Sites, tags, alarms, complaints, local bodies, screen IDs… (your scope only)" aria-label="Search text" style={{ flex: 1, border: 0, outline: 0, background: 'transparent', color: 'var(--fg-base)', fontSize: 14 }} /><Kbd>esc</Kbd></div>
+            placeholder="Sites, tags, assets, consumers, alarms, tickets, screen IDs… (your scope only)" aria-label="Search text" style={{ flex: 1, border: 0, outline: 0, background: 'transparent', color: 'var(--fg-base)', fontSize: 14 }} /><Kbd>esc</Kbd></div>
         <div role="listbox" style={{ maxHeight: 380, overflowY: 'auto', padding: 6 }}>
           {res.length === 0 && <div style={{ padding: 16, color: 'var(--fg-muted)' }}>No results in your scope.</div>}
           {res.map((r, k) => <div key={r.k + r.l} role="option" aria-selected={k === i} onMouseEnter={() => setI(k)} onClick={() => go(r.to)} style={{ display: 'flex', gap: 10, padding: '8px 10px', borderRadius: 6, cursor: 'pointer', background: k === i ? 'var(--bg-component)' : 'transparent' }}><span className="bdg b-grey">{r.k}</span><span>{r.l}</span></div>)}

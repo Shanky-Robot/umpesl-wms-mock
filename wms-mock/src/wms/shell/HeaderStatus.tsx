@@ -1,0 +1,55 @@
+// v1.8 (W-01, SEC-01, M8-12): the always-visible header items next to search.
+// - Phase 1 badge: monitoring only, no field control (SEC-01). Always shown, shorter on narrow screens.
+// - Data-age badges: SCADA (live feed, green dot while under 5 min old) and smart meters (daily batch, calendar icon).
+// - Alarm bell: open, unacknowledged alarms in the user's scope by priority; opens the alarm list.
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Tooltip } from '@medusajs/ui'
+import { api } from '../lib/api'
+import { useSession } from '../auth/session'
+import { NAV_ROUTE } from '../spec/registry'
+import { fmtDateTime } from '../lib/format'
+import { now as mockNow, onDB } from '@mock/db'
+import { ago } from '../modules/dap/Fresh'
+import { Icon } from '../ui/Icon'
+
+type St = { scada_at: string; meter_at: string; alarms: { p1: number; p2: number; p3: number } }
+
+export function PhaseBadge() {
+  return <Tooltip content="Phase 1 is read-only: no write path to any PLC, SCADA or meter, and no command API (SEC-01).">
+    <span className="ph1" tabIndex={0} role="note" aria-label="Phase 1 · Monitoring only · No field control" data-testid="phase1-badge"><Icon name="visibility" size={14} /><span className="ph1-l">Phase 1 · Monitoring only · No field control</span><span className="ph1-s">Monitoring only</span></span>
+  </Tooltip>
+}
+
+export function HeaderStatus() {
+  const { perms, epoch, scope } = useSession(); const nav = useNavigate()
+  const [s, setS] = useState<St | null>(null); const [, tick] = useState(0)
+  useEffect(() => { let on = true; const load = () => api<St>('/admin/wms/shell-status').then(r => on && setS(r)).catch(() => {})
+    load(); const t = setInterval(load, 60000); const off = onDB(() => load()); return () => { on = false; clearInterval(t); off() } }, [epoch, scope.ulb])
+  useEffect(() => { const t = setInterval(() => tick(x => x + 1), 30000); return () => clearInterval(t) }, [])
+  if (!s) return null
+  const live = mockNow() - Date.parse(s.scada_at) < 5 * 60000
+  const canAlarms = (perms?.menus.alarms || '-') !== '-'
+  const total = s.alarms.p1 + s.alarms.p2 + s.alarms.p3
+  return <>
+    <span className="dage" data-testid="data-age">
+      <Tooltip content={`SCADA data up to ${fmtDateTime(s.scada_at)} (live feed)`}><span className={'dage-i scada' + (live ? '' : ' old')} tabIndex={0}><span className="dot" aria-hidden />SCADA {live ? 'live' : ago(s.scada_at)}</span></Tooltip>
+      <Tooltip content={`Smart-meter data up to ${fmtDateTime(s.meter_at)} (daily batch)`}><span className="dage-i meter" tabIndex={0}><Icon name="calendar_today" size={13} />Meters up to {fmtDateTime(s.meter_at).replace(/^(\d\d-\d\d)-\d{4} (\d\d:\d\d).*$/, '$1 $2')}</span></Tooltip>
+    </span>
+    {canAlarms && <button className="abell" onClick={() => nav(NAV_ROUTE.alarms || '/alarms')} aria-label={`Open alarms: ${s.alarms.p1} P1, ${s.alarms.p2} P2, ${s.alarms.p3} P3 not acknowledged`} title="Open alarms not yet acknowledged, in your scope" data-testid="alarm-bell">
+      <Icon name={total ? 'notifications_active' : 'notifications'} size={16} />
+      <span className="ab p1">P1 {s.alarms.p1}</span><span className="ab p2">P2 {s.alarms.p2}</span><span className="ab p3">P3 {s.alarms.p3}</span>
+    </button>}
+  </>
+}
+
+/** v1.8 (W-51, M1-16): time left on a Super Admin write-access grant, ticking every second on the demo clock. */
+export function Countdown({ until }: { until: string }) {
+  const [, tick] = useState(0)
+  useEffect(() => { const t = setInterval(() => tick(x => x + 1), 1000); return () => clearInterval(t) }, [])
+  const ms = Date.parse(until) - mockNow()
+  if (ms <= 0) return <span className="cdown" data-testid="grant-countdown">ended</span>
+  const d = Math.floor(ms / 86400e3), h = Math.floor(ms / 3600e3) % 24, m = Math.floor(ms / 60e3) % 60, s = Math.floor(ms / 1000) % 60
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return <span className="cdown" data-testid="grant-countdown" aria-live="off"><Icon name="timer" size={14} /> {d > 30 ? 'until revoked' : `${d ? d + ' d ' : ''}${pad(h)}:${pad(m)}:${pad(s)} left`}</span>
+}
