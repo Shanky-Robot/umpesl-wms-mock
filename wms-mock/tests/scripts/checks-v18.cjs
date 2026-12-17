@@ -77,6 +77,15 @@ const rec = (id, title, steps) => { const pass = steps.every(s => s[1]); results
   rec('V18-06', 'Viewer NRW replaced with "Not available for your role (AR-05)" and no Export; Field Engineer cannot acknowledge or close', [
     ['Viewer NRW tile text', vw.na.some(t => /AR-05/.test(t)), vw.na.join(' | ')], ['No Export for Viewer', vw.exp === 0, String(vw.exp)], ['FE has no active Acknowledge/Close', feAck === 0, String(feAck)]])
 
+  // ---- V18-07 SCADA (M2-20, M2-01, M2-02): plant banner opens the element; test push source mismatch; tag sheet template and queue
+  await signIn('SA'); await go('/scada/plants/WTP?tab.area=Overview', 2500); const nLinks = await p.locator('[data-testid=plant-alarm-link]').count()
+  await p.locator('[data-testid=plant-alarm-link]').first().click(); await wait(2000); const hl = await p.locator('[data-testid=plant-highlight]').first().innerText().catch(() => '')
+  await go('/settings/scada/data-sources?ov=testpush', 2500); const mm = await p.locator('[data-testid=source-mismatch]').count()
+  await go('/settings/scada/tags?sheet=sample', 2500); const tc = await p.locator('[data-testid=tag-template-check]').innerText().catch(() => '')
+  rec('V18-07', 'SCADA: plant alarm banner opens and highlights the element; test push flags source mismatch; tag sheet template auto-fill and correction queue', [
+    ['Banner alarms are links', nLinks === 2, String(nLinks)], ['Filter bed C highlighted', /^Filter bed C/.test(hl), hl.slice(0, 30)], ['Source mismatch row', mm === 1],
+    ['Template auto-fill (PIT 341)', /PIT 341/.test(tc) && /template/.test(tc), tc.slice(0, 80)], ['Correction queue (LLG 342, NTU 334)', /LLG 342/.test(tc) && /NTU 334/.test(tc)]])
+
   rec('V18-00', 'No page errors during the checks', [['Page errors', errs.length === 0, errs.slice(0, 3).join(' | ')]])
   fs.mkdirSync(path.join(ROOT, 'tests/out'), { recursive: true })
   fs.writeFileSync(path.join(ROOT, 'tests/out/checks-v18.json'), JSON.stringify({ run_at: new Date().toISOString(), results }, null, 1))

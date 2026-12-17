@@ -203,6 +203,9 @@ Found while building BA prompt v1.1 in the cloud session (branch `ba-v1.1-cloud`
 | D-129 | Grant countdown (W-51, M1-16) | The grant showed only its end time. | A live countdown on the Super Admin banner and on Project access; "Until a chosen end time" is now labelled "Custom end time". Granting stays with the Project Admin in their own session (W-51: PA grants, SA views). |
 | D-130 | Wizard steps (W-48 to W-50, M1-17, M1-19, CA-15) | Step 2 had no preview, step 3 no data-live flag, step 4 had left/right logos (pre D-112), step 7 no test push. | Step 2 preview of header, breadcrumb, report title and Hindi; step 3 table with a data-live switch per local body when local bodies are the top level (zones-only); step 4 one logo per level with "same as project"; step 7 test push with accepted and rejected readings. |
 | D-131 | Global search (TP-32) | Assets and work orders were not found. | Added assets (all roles) and work orders (not Viewer). |
+| D-132 | Plant alarm banner (M2-20) | The banner listed alarms as text. | Each alarm is a link (added after the engine renders, `spec/m2extras.ts`); Filter bed C opens its area page with the card outlined. The Clariflocculator alarm has no element page in the prototype and opens the alarm list. |
+| D-133 | Source mismatch on test push (M2-01, M2-21) | The test push showed the source stamp but not a payload with a different source. | A second-push row shows "source mismatch" (accepted and flagged). |
+| D-134 | Tag sheet template and quarantine (M2-02, W-52) | Upload preview had duplicates but no template auto-fill. | Blank unit/range are filled from the type template; no range and no template, or duplicate ID, go to the correction queue. Sample v2 has one row of each. P&ID builder stays open to PA (OP-17), not "DE/SA only" as the prompt says. |
 
 ## Open questions for UMPESL
 
