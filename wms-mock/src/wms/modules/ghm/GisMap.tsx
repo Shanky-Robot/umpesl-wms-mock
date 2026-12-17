@@ -37,6 +37,12 @@ import { ThemePanel, FilterPanel, QaPanel, TraceTool, DmaCard, PrintSheet, Legen
 // v1.4 §3.3: the same offline street map as the Model map; "Show in hydraulic model" keeps the place and zoom.
 import { BasemapPicker, useStreets } from './BasemapPicker'
 import { viewParam, readView } from '../hyd/view'
+
+// M4-18: flow unit for display. Model results are in L/s; m³/h is the default shown to users.
+export const FLOW_UNITS = [['m3h', 'm³/h', 3.6], ['ls', 'L/s', 1], ['lmin', 'L/min', 60], ['mld', 'ML/day', 0.0864]] as const
+export type FlowUnit = typeof FLOW_UNITS[number][0]
+export function fmtFlow(ls: number | undefined, u: FlowUnit) { if (ls === undefined || ls === null || isNaN(+ls)) return '—'; const d = FLOW_UNITS.find(x => x[0] === u) || FLOW_UNITS[0]; const v = +ls * d[2]; return `${v.toLocaleString('en-IN', { maximumFractionDigits: Math.abs(v) < 10 ? 2 : 1 })} ${d[1]}` }
+const GIS_VER = 'v7', MODEL_VER = 'v7'
 type Mode = 'map' | 'trace' | 'isolate' | 'sim' | 'heat'
 const MODE_OF: Record<string, Mode> = { 'WEB-M4-09': 'trace', 'WEB-M4-10': 'isolate', 'WEB-M4-12': 'sim', 'WEB-M4-16': 'heat' }
 const DIA_COL = ['interpolate', ['linear'], ['get', 'dia'], 100, '#60a5fa', 200, '#2563eb', 300, '#1e3a8a']
@@ -58,6 +64,11 @@ export function GisMap({ screen }: { screen: Screen }) {
   const [theme, setTheme] = useState<ThemeKey | ''>(''); const [method, setMethod] = useState<'count' | 'interval'>('count')
   const [flt, setFlt] = useState<Filter>(EMPTY_FILTER); const [dir, setDir] = useState<'down' | 'up'>('down'); const [note, setNote] = useState('')
   const [sheet, setSheet] = useState<{ img: string; groundW: number } | null>(null)
+  const [unit, setUnitS] = useState<FlowUnit>(() => (localStorage.getItem('wms-gis-flow-unit') as FlowUnit) || 'm3h')
+  const setUnit = (u: FlowUnit) => { setUnitS(u); localStorage.setItem('wms-gis-flow-unit', u) }
+  // M4-01/M4-25: one network at a time – the approved hydraulic model or the actual (as-built) GIS. Neither overwrites the other.
+  const [net, setNet] = useState<'approved' | 'actual'>(() => new URLSearchParams(location.search).get('net') === 'actual' ? 'actual' : 'approved')
+  const served = useMemo(() => { const m = new Map<string, number>(); if (g) for (const f of g.consumers.features as any[]) { const k = f.properties.pipe; if (k) m.set(k, (m.get(k) || 0) + 1) } return m }, [g])
   const box = useRef<HTMLDivElement>(null); const map = useRef<MLMap | null>(null); const [mapObj, setMapObj] = useState<MLMap | null>(null)
   const streets = useStreets(mapObj, !!mapObj, town, g?.pipes)
   const { data: live } = useLive('OHT7')
@@ -210,16 +221,18 @@ export function GisMap({ screen }: { screen: Screen }) {
     const r = svgMap(g, all ? [bw - px, bs - py, be + px, bn + py] : [bb.getWest(), bb.getSouth(), bb.getEast(), bb.getNorth()], { pipe: pipeCol, node: nodeCol, visible: vis, hl: hlRef.current })
     setSheet({ img: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(r.svg), groundW: r.groundW }) })
   const runIsolate = () => {
-    if (!graph || !sel || sel.layer !== 'pipes') return toast.info('Select a pipe first')
+    // M4-32: start from a picked valve (its pipe) or a picked pipe.
+    const start = sel?.layer === 'valves' && sel.props.pipe ? g.pipes.features.find((f: any) => f.properties.id === sel.props.pipe)?.properties : sel?.layer === 'pipes' ? sel.props : null
+    if (!graph || !start) return toast.info('Select a valve or a pipe first')
     const valveOn = new Map<string, any>(); g.valves.features.filter((v: any) => v.properties.kind === 'Isolation').forEach((v: any) => valveOn.set(v.properties.pipe, v))
-    const pipes = new Set<string>([sel.props.id]); const closes: any[] = []; const q: string[] = [sel.props.from, sel.props.to].filter(Boolean); const seen = new Set(q)
-    if (valveOn.has(sel.props.id)) closes.push(valveOn.get(sel.props.id))
+    const pipes = new Set<string>([start.id]); const closes: any[] = []; const q: string[] = [start.from, start.to].filter(Boolean); const seen = new Set(q)
+    if (valveOn.has(start.id)) closes.push(valveOn.get(start.id))
     while (q.length) { const n = q.shift()!; for (const [pid, o] of graph.get(n) || []) { if (pipes.has(pid)) continue
         if (valveOn.has(pid)) { if (!closes.includes(valveOn.get(pid))) closes.push(valveOn.get(pid)); continue }
         pipes.add(pid); if (!seen.has(o)) { seen.add(o); q.push(o) } } }
-    const cons = g.consumers.features.filter((c: any) => pipes.has(c.properties.pipe)).length
+    const consList = g.consumers.features.filter((c: any) => pipes.has(c.properties.pipe)).map((c: any) => c.properties); const cons = consList.length
     highlight([...pipes], closes.map(v => ({ ...v, properties: { c: '#dc2626' } })), '#dc2626')
-    setResult({ kind: 'isolate', pipes: pipes.size, consumers: cons, valves: closes.map(v => v.properties.id + (v.properties.operable ? '' : ' (not operable)')), len: Math.round(g.pipes.features.filter((f: any) => pipes.has(f.properties.id)).reduce((a: number, f: any) => a + f.properties.len, 0)) })
+    setResult({ kind: 'isolate', from: (sel!.layer === 'valves' ? 'valve ' + sel!.props.id : 'pipe ' + start.id), list: consList, pipes: pipes.size, consumers: cons, valves: closes.map(v => v.properties.id + (v.properties.operable ? '' : ' (not operable)')), len: Math.round(g.pipes.features.filter((f: any) => pipes.has(f.properties.id)).reduce((a: number, f: any) => a + f.properties.len, 0)) })
   }
   useEffect(() => { if (g && sel && graph && !result) { if (mode === 'trace' && screen.id === 'WEB-M4-09') runTrace(); if (mode === 'isolate' && screen.id === 'WEB-M4-10') runIsolate() } }, [sel, graph, model])
   useEffect(() => { if (map.current && (map.current as any)._ready) { map.current.setPaintProperty('bg', 'background-color', ui.theme === 'dark' ? '#18181b' : '#f4f4f5') } }, [ui.theme])
@@ -244,6 +257,11 @@ export function GisMap({ screen }: { screen: Screen }) {
         <select className="inp" aria-label="Zoom to DMA or Sub-DMA" data-testid="gis-area" value={area} onChange={e => setArea(e.target.value)} style={{ width: '100%', margin: '6px 0' }}>
           <option value="">Whole network</option>{(g.dmas.features as any[]).filter(f => /^(DMA-|Sub-)/.test(f.properties.label)).map(f => <option key={f.properties.label} value={f.properties.label}>{f.properties.label.replace('Sub-DMA', 'Sub-DMA ')}</option>)}</select>
         <hr style={{ margin: '8px 0', borderColor: 'var(--border-base)' }} />
+        <b style={{ fontWeight: 500 }}>Network shown</b>
+        <div className="seg" role="group" aria-label="Network shown" style={{ margin: '6px 0' }} data-testid="gis-net-toggle"><button className={net === 'approved' ? 'on' : ''} aria-pressed={net === 'approved'} onClick={() => setNet('approved')}>Approved model</button><button className={net === 'actual' ? 'on' : ''} aria-pressed={net === 'actual'} onClick={() => setNet('actual')}>Actual (as-built)</button></div>
+        <div className="subtle" style={{ fontSize: 11 }}>{net === 'approved' ? `Hydraulic model ${MODEL_VER} as approved; modelled values shown.` : `As-built GIS ${GIS_VER}: drawn lengths; modelled values hidden.`}</div>
+        <label className="fld" style={{ marginTop: 8 }}><span>Flow unit</span><select className="inp sm" data-testid="gis-flow-unit" value={unit} onChange={e => setUnit(e.target.value as FlowUnit)}>{FLOW_UNITS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+        <hr style={{ margin: '8px 0', borderColor: 'var(--border-base)' }} />
         <b style={{ fontWeight: 500 }}>View</b>
         <div className="seg" role="group" aria-label="2D or 3D" style={{ margin: '6px 0' }}><button className={!three ? 'on' : ''} aria-pressed={!three} onClick={() => setThree(false)}>2D</button><button className={three ? 'on' : ''} aria-pressed={three} data-testid="show-3d" onClick={() => setThree(true)}>Show 3D</button></div>
         {three && <div className="subtle" style={{ fontSize: 11 }}>DMA height = mean modelled pressure (base demand); tank height = maximum level. Drag with the right mouse button to tilt.</div>}
@@ -258,6 +276,7 @@ export function GisMap({ screen }: { screen: Screen }) {
       <div style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', border: '1px solid var(--border-base)' }}>
         <div ref={box} style={{ position: 'absolute', inset: 0 }} data-c="MapLibre GL" aria-label={`Map of ${info?.name}`} role="region" />
         <div style={{ position: 'absolute', left: 8, bottom: 56, zIndex: 3 }}><BasemapPicker streets={streets} compact /></div>
+        {mode !== 'sim' && mode !== 'heat' && <div className="gis-src" role="note" data-testid="gis-source-banner" title={`Showing the ${net === 'approved' ? 'approved hydraulic model' : 'actual (as-built) network'}. The approved model and the as-built GIS are kept as separate versions.`}>{net === 'actual' ? 'As-built shown · ' : ''}Source: GIS {GIS_VER} · Model Approved {MODEL_VER} · Neither overwrites the other</div>}
         {tbl && <AttrTable g={g} layer={tbl.layer} q={tbl.q} setQ={q => setTbl({ ...tbl, q })} onClose={() => setTbl(null)} onPick={f => {
           const lyr = tbl.layer.startsWith('valves') ? 'valves' : tbl.layer === 'wtp' ? 'plants' : tbl.layer; setSel({ layer: lyr, props: f.properties })
           const c = f.geometry.type === 'Point' ? f.geometry.coordinates : f.geometry.type === 'LineString' ? f.geometry.coordinates[Math.floor(f.geometry.coordinates.length / 2)] : null
@@ -267,7 +286,7 @@ export function GisMap({ screen }: { screen: Screen }) {
       </div>
       <aside className="card" style={{ padding: 12, overflow: 'auto' }} aria-label="Details">
         {mode === 'trace' && <TraceTool dir={dir} setDir={d => { setDir(d); setResult(null) }} onRun={runTrace} onSource={runSource} r={result} note={note} />}
-        {mode === 'isolate' && <Tool title="Valve isolation trace" hint="Select a pipe; the trace finds the isolation valves to close and who loses supply." onRun={runIsolate} r={result} />}
+        {mode === 'isolate' && <Tool title="Valve isolation trace" hint="Select a valve or a pipe; the trace finds the isolation valves that bound the section and the connections that lose supply." onRun={runIsolate} r={result} />}
         {mode === 'sim' && info?.variants?.length > 0 && <div style={{ marginBottom: 12, paddingBottom: 10, borderBottom: '1px solid var(--border-base)' }} data-feature="eps-run">
           <b style={{ fontWeight: 500 }}>Extended-period simulation</b><div className="subtle" style={{ fontSize: 12, margin: '4px 0 6px' }}>6–48 h in 6 h steps with EPANET 2.2, run in your browser (SRS-M4-024).</div>
           <Button size="small" variant="secondary" onClick={() => setEps(true)} data-testid="eps-open">{EPS_ROLES.includes(user?.role || '') ? 'Run simulation' : 'Open simulation'}</Button></div>}
@@ -279,15 +298,15 @@ export function GisMap({ screen }: { screen: Screen }) {
         {sel?.layer === 'dmas' ? <DmaCard g={g} label={p.label} pres={pres} /> : !p ? <div className="subtle" style={{ fontSize: 12 }}>Click a pipe, valve, tank, point or DMA on the map.</div> : <div data-screen-id="WEB-M4-04">
           <b style={{ fontWeight: 500 }}>{sel!.layer === 'pipes' ? 'Pipe' : sel!.layer === 'valves' ? `${p.kind} valve` : sel!.layer === 'tanks' ? 'Tank' : sel!.layer === 'plants' ? 'Treatment plant' : sel!.layer === 'consumers' ? 'Service point' : 'Junction'} {p.id}</b>
           <dl className="kv" style={{ marginTop: 8 }}>
-            {sel!.layer === 'pipes' && <><dt>Diameter</dt><dd>DN {p.dia}</dd><dt>Material class</dt><dd>{normMat(p.mat)}</dd><dt>Cover depth</dt><dd>{COVER_DEPTH_M.toFixed(1)} m <i>(assumed, V13-Q9)</i></dd><dt>Material</dt><dd>{p.mat ?? <i>not surveyed</i>}</dd><dt>Length (model)</dt><dd>{p.len} m</dd><dt>Length (drawn)</dt><dd>{p.len_geo} m</dd><dt>Road</dt><dd>{p.road ?? <i>not surveyed</i>}</dd><dt>DMA</dt><dd>{p.dma ?? '—'} {p.sub ? '/ ' + p.sub : ''}</dd><dt>From → to</dt><dd>{p.from} → {p.to}</dd>
-              {pres && <><dt>Modelled flow</dt><dd>{pres.flow[p.id]} L/s</dd><dt>Modelled velocity</dt><dd>{pres.velocity[p.id]} m/s</dd></>}</>}
-            {sel!.layer === 'nodes' && <><dt>Elevation</dt><dd>{p.elev} m</dd><dt>Base demand</dt><dd>{p.demand} L/s</dd><dt>DMA</dt><dd>{p.dma ?? '—'}</dd>{pres && <><dt>Modelled pressure</dt><dd>{mp(p.id)} m</dd></>}</>}
+            {sel!.layer === 'pipes' && <><dt>Diameter</dt><dd>DN {p.dia}</dd><dt>Material class</dt><dd>{normMat(p.mat)}</dd><dt>Cover depth</dt><dd>{COVER_DEPTH_M.toFixed(1)} m <i>(assumed, V13-Q9)</i></dd><dt>Material</dt><dd>{p.mat ?? <i>not surveyed</i>}</dd>{net === 'approved' ? <><dt>Length (model)</dt><dd>{p.len} m</dd><dt>Length (drawn)</dt><dd>{p.len_geo} m</dd></> : <><dt>Length (as-built)</dt><dd>{p.len_geo} m</dd><dt>Length (model)</dt><dd>{p.len} m</dd></>}<dt>Consumers served</dt><dd data-testid="pipe-served">{served.get(p.id) || 0} service points</dd><dt>Road</dt><dd>{p.road ?? <i>not surveyed</i>}</dd><dt>DMA</dt><dd>{p.dma ?? '—'} {p.sub ? '/ ' + p.sub : ''}</dd><dt>From → to</dt><dd>{p.from} → {p.to}</dd>
+              {pres && net === 'approved' && <><dt>Modelled flow</dt><dd data-testid="pipe-flow">{fmtFlow(pres.flow[p.id], unit)}</dd><dt>Modelled velocity</dt><dd>{pres.velocity[p.id]} m/s</dd></>}</>}
+            {sel!.layer === 'nodes' && <><dt>Elevation</dt><dd>{p.elev} m</dd><dt>Base demand</dt><dd>{p.demand} L/s</dd><dt>DMA</dt><dd>{p.dma ?? '—'}</dd>{pres && net === 'approved' && <><dt>Modelled pressure</dt><dd>{mp(p.id)} m</dd></>}</>}
             {sel!.layer === 'valves' && <><dt>Kind</dt><dd>{p.kind}</dd>{p.pipe && <><dt>On pipe</dt><dd>{p.pipe}</dd></>}{p.operable !== undefined && <><dt>Operable</dt><dd>{p.operable ? 'Yes' : 'No'}</dd></>}{p.setting && <><dt>Setting</dt><dd>{Number(p.setting).toFixed(1)}</dd></>}</>}
             {sel!.layer === 'tanks' && <><dt>Elevation</dt><dd>{p.elev} m</dd><dt>Max level</dt><dd>{p.max_level} m</dd><dt>Diameter</dt><dd>{p.dia} m</dd><dt>Live level</dt><dd>{live['LIT 701'] ? <LiveValue id="LIT 701" r={live['LIT 701']} /> : '—'}</dd></>}
             {sel!.layer === 'plants' && <><dt>Name</dt><dd>{p.name}</dd><dt>Capacity</dt><dd>{p.capacity}</dd><dt>Position</dt><dd>Indicative (no WTP geometry in the delivered GIS)</dd><dt>Plant view</dt><dd><Link to={m2Route('plant', 'WTP')} data-testid="gis-wtp-link">Open SCADA plant view</Link></dd></>}
-            {sel!.layer === 'pumps' && <><dt>From / to</dt><dd>{p.from} → {p.to}</dd><dt>Model</dt><dd>{p.params}</dd><dt>In the GIS</dt><dd>{p.gis ? 'Yes' : 'No – model only'}</dd>{pres?.flow[p.id] !== undefined && <><dt>Modelled flow</dt><dd>{pres.flow[p.id]} L/s</dd></>}<dt>Control</dt><dd>None – monitoring only (SEC-01)</dd></>}
-            {sel!.layer === 'scada' && <><dt>Kind</dt><dd>{p.kind}{p.signal ? ` · ${p.signal}` : ''}</dd><dt>GIS element</dt><dd>{p.ELMTYPE}</dd><dt>Model element</dt><dd>{p.element || '—'}{p.attached ? '' : ' (not attached)'}</dd><dt>DMA</dt><dd>{p.dma || '—'}{p.sub ? ` / ${p.sub}` : ''}</dd>{p.element && mp(p.element) !== undefined && <><dt>Modelled pressure</dt><dd>{mp(p.element)} m</dd></>}</>}
-            {sel!.layer === 'consumers' && <><dt>DMA</dt><dd>{p.dma} / {p.sub}</dd><dt>Linked to</dt><dd>{p.pipe || p.node} · {p.dist} m{p.guessed ? ' (guessed link)' : ''}</dd><dt>Base flow</dt><dd>{p.base} L/s</dd></>}
+            {sel!.layer === 'pumps' && <><dt>From / to</dt><dd>{p.from} → {p.to}</dd><dt>Model</dt><dd>{p.params}</dd><dt>In the GIS</dt><dd>{p.gis ? 'Yes' : 'No – model only'}</dd>{pres?.flow[p.id] !== undefined && net === 'approved' && <><dt>Modelled flow</dt><dd>{fmtFlow(pres.flow[p.id], unit)}</dd></>}<dt>Control</dt><dd>None – monitoring only (SEC-01)</dd></>}
+            {sel!.layer === 'scada' && <><dt>Kind</dt><dd>{p.kind}{p.signal ? ` · ${p.signal}` : ''}</dd><dt>GIS element</dt><dd>{p.ELMTYPE}</dd><dt>Model element</dt><dd>{p.element || '—'}{p.attached ? '' : ' (not attached)'}</dd><dt>DMA</dt><dd>{p.dma || '—'}{p.sub ? ` / ${p.sub}` : ''}</dd>{p.element && net === 'approved' && mp(p.element) !== undefined && <><dt>Modelled pressure</dt><dd>{mp(p.element)} m</dd></>}</>}
+            {sel!.layer === 'consumers' && <><dt>DMA</dt><dd>{p.dma} / {p.sub}</dd><dt>Linked to</dt><dd>{p.pipe || p.node} · {p.dist} m{p.guessed ? ' (guessed link)' : ''}</dd><dt>Base flow</dt><dd>{fmtFlow(p.base, unit)}</dd></>}
           </dl>
           {sel!.layer === 'consumers' && <div className="subtle" style={{ fontSize: 11 }}>Service points come from the delivered GIS. Consumer names are not on the map (masking).</div>}
         </div>}
@@ -308,7 +327,20 @@ function Tool({ title, hint, onRun, r }: { title: string; hint: string; onRun: (
   return <div style={{ marginBottom: 12, paddingBottom: 12, borderBottom: '1px solid var(--border-base)' }}><b style={{ fontWeight: 500 }}>{title}</b><div className="subtle" style={{ fontSize: 12, margin: '4px 0 8px' }}>{hint}</div><Button size="small" onClick={onRun}>Run trace</Button>
     {r && <dl className="kv" style={{ marginTop: 8 }} aria-live="polite">{r.kind === 'trace' ? <><dt>From</dt><dd>{r.from}</dd><dt>Downstream pipes</dt><dd>{r.pipes} · {r.len.toLocaleString('en-IN')} m</dd><dt>Nodes</dt><dd>{r.nodes}</dd><dt>Service points</dt><dd>{r.consumers}</dd></>
       : <><dt>Valves to close</dt><dd>{r.valves.length ? r.valves.join(', ') : 'None found – no isolation valve bounds this pipe'}</dd><dt>Pipes isolated</dt><dd>{r.pipes} · {r.len.toLocaleString('en-IN')} m</dd><dt>Service points without water</dt><dd>{r.consumers}</dd></>}</dl>}
-    {r && <div style={{ marginTop: 6 }}><Status v={r.kind === 'trace' ? 'acknowledged' : 'critical'} label={r.kind === 'trace' ? 'Trace shown in amber' : 'Isolated section shown in red'} /></div>}</div>
+    {r && <div style={{ marginTop: 6 }}><Status v={r.kind === 'trace' ? 'acknowledged' : 'critical'} label={r.kind === 'trace' ? 'Trace shown in amber' : 'Isolated section shown in red'} /></div>}
+    {r?.kind === 'isolate' && <IsoList r={r} />}</div>
+}
+/** M4-32: affected connections listed and exportable. Topology only: no command, no hydraulic what-if (SEC-01). */
+function IsoList({ r }: { r: any }) {
+  const list: any[] = r.list || []
+  const csv = () => { const rows = [['service_point', 'dma', 'sub_dma', 'pipe'], ...list.map(c => [c.id, c.dma ?? '', c.sub ?? '', c.pipe ?? ''])]; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(x => x.join(',')).join('\n')], { type: 'text/csv' })); a.download = `isolation_${String(r.from).replace(/\W+/g, '_')}.csv`; a.click(); toast.success('Export started', { description: `${list.length} affected connections` }) }
+  return <div style={{ marginTop: 8 }} data-testid="iso-result">
+    <span className="bdg b-grey" data-testid="iso-badge">Topology trace only · No valve command</span>
+    <div className="subtle" style={{ fontSize: 11, margin: '6px 0' }}>From {r.from}. Not a hydraulic what-if; emergency valve-closure simulation is Phase 2.</div>
+    {list.length > 0 && <><div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}><b style={{ fontWeight: 500, flex: 1 }}>Affected connections ({list.length})</b><button className="lnk" onClick={csv} data-testid="iso-export">Export CSV</button></div>
+      <ul style={{ maxHeight: 140, overflow: 'auto', fontSize: 12, margin: '4px 0', paddingLeft: 16 }}>{list.slice(0, 100).map(c => <li key={c.id}>{c.id} · {c.dma}{c.sub ? ' / ' + c.sub : ''}</li>)}</ul>
+      {list.length > 100 && <div className="subtle" style={{ fontSize: 11 }}>First 100 shown; the export has all {list.length}.</div>}</>}
+  </div>
 }
 
 /** v1.3 §7 attribute table: any delivered layer, searchable, labels from the field dictionary; click a row to zoom. */

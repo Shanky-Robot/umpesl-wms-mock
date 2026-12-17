@@ -206,6 +206,11 @@ Found while building BA prompt v1.1 in the cloud session (branch `ba-v1.1-cloud`
 | D-132 | Plant alarm banner (M2-20) | The banner listed alarms as text. | Each alarm is a link (added after the engine renders, `spec/m2extras.ts`); Filter bed C opens its area page with the card outlined. The Clariflocculator alarm has no element page in the prototype and opens the alarm list. |
 | D-133 | Source mismatch on test push (M2-01, M2-21) | The test push showed the source stamp but not a payload with a different source. | A second-push row shows "source mismatch" (accepted and flagged). |
 | D-134 | Tag sheet template and quarantine (M2-02, W-52) | Upload preview had duplicates but no template auto-fill. | Blank unit/range are filled from the type template; no range and no template, or duplicate ID, go to the correction queue. Sample v2 has one row of each. P&ID builder stays open to PA (OP-17), not "DE/SA only" as the prompt says. |
+| D-135 | Approved vs actual network on the GIS map (M4-01, M4-25) | The map showed one network with model values. | Toggle "Approved model / Actual (as-built)"; banner "Source: GIS v7 · Model Approved v7 · Neither overwrites the other". Actual shows drawn lengths and hides modelled values. The mock has one delivered network, so both views use the same geometry. |
+| D-136 | Flow unit (M4-18) | Flows in L/s. | m³/h default; L/s, L/min, ML/day selectable; stored in the browser (`wms-gis-flow-unit`), per user in the real system. |
+| D-137 | Saved filter sets (M4-08) and pressure range (M4-33) | Filters could not be saved; pressure filter was "at or below". | Named filter sets in the browser (`wms-gis-filters`); pressure range 0–70 m with quick picks. |
+| D-138 | Valve isolation trace (M4-32) | Started from a pipe; count only. | Starts from a valve or pipe; lists and exports affected connections; badge "Topology trace only · No valve command". |
+| D-139 | Upload wizard and versions (M4-02, M4-03, PRD 11.3) | Gates 1–7 only; no retention rule. | H1–H9 for .inp; ID accept/reject step; DXF sample rejected (5.3 #41); 5 versions kept per ULB, a 6th removes the oldest unlocked (audited), refused when all 5 are locked. |
 
 ## Open questions for UMPESL
 

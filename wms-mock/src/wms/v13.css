@@ -202,3 +202,5 @@ body:has([data-screen-id="WEB-M4-24"]) .maplibregl-control-container { display: 
 .bm-lang { border-top: 1px solid var(--border-base); padding-top: 6px; display: grid; gap: 4px; }
 .bm-note { padding: 2px 4px; font-size: 11px; }
 @media print { .bm-pick { display: none; } }
+/* v1.8 M4-01/M4-25 network source banner on the GIS map */
+.v12 .gis-src { position: absolute; left: 8px; top: 8px; right: 60px; z-index: 2; font-size: 11.5px; padding: 4px 8px; border-radius: 6px; background: color-mix(in srgb, var(--bg-base) 92%, transparent); border: 1px solid var(--border-base); color: var(--fg-subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: max-content; max-width: calc(100% - 68px); }

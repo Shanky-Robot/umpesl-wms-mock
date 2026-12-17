@@ -56,11 +56,11 @@ export function ElevationView({ screen }: { screen: Screen }) {
   const ground = pts.map((f: any) => +f.properties.elev.toFixed(1)); const invert = ground.map((g: number) => +(g - cover).toFixed(1))
   const pd = dmaOfPipe(net); const valves = net.valves.features.filter((f: any) => pd.get(f.properties.pipe) === dma)
   const lo = Math.min(...ground), hi = Math.max(...ground)
-  return <Page id={screen.id} title="Elevation view" sub={`Jhansi ${dma} · ground level and pipe invert along the DMA · GIS v7. View only; 3D simulation is Phase 2.`} actions={<button className="btn btn-secondary" onClick={() => nav('/gis')}>Back to 2D map</button>}>
+  return <Page id={screen.id} title="Elevation view" sub={`Jhansi ${dma} · ground level and pipe invert along the DMA · GIS v7. View only; the 3D map view is on the GIS map, 3D simulation is Phase 2.`} actions={<button className="btn btn-secondary" onClick={() => nav('/gis')}>Back to 2D map</button>}>
     <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end', marginBottom: 12, flexWrap: 'wrap' }}>
       <label className="fld"><span>DMA</span><select className="inp" value={dma} onChange={e => setDma(e.target.value)}>{dmas.map(d => <option key={d}>{d}</option>)}</select></label>
       <label className="fld"><span>Pipe cover (m)</span><select className="inp" value={cover} onChange={e => setCover(+e.target.value)}>{[0.9, 1.0, 1.2, 1.5].map(c => <option key={c} value={c}>{c}</option>)}</select></label>
-      <span className="bdg b-grey">3D view: Phase 2</span></div>
+      <span className="bdg b-grey" data-testid="elev-3d-note">3D map view: Phase 1 (GIS map → Show 3D) · 3D simulation: Phase 2</span></div>
     <div className="kpis"><Kpi label="Ground level" value={`${lo.toFixed(1)} – ${hi.toFixed(1)} m`} sub="Above mean sea level" /><Kpi label="Fall across DMA" value={`${(hi - lo).toFixed(1)} m`} /><Kpi label="Nodes in profile" value={`${pts.length} of ${ns.length}`} /><Kpi label="Isolation and other valves" value={valves.length} /></div>
     <LineChart title={`Profile along ${dma} (m above sea level)`} labels={pts.map((f: any) => f.properties.id)} dec={1} unit=" m" xTicks={6} series={[{ name: 'Ground', values: ground }, { name: 'Pipe invert', values: invert, color: 2, dashed: true }]}
       refs={net.tanks.features.filter((t: any) => t.properties.elev >= lo - 5 && t.properties.elev <= hi + 60).map((t: any) => ({ y: t.properties.elev, label: `${t.properties.id} base ${t.properties.elev} m`, tone: 'target' as const }))} />

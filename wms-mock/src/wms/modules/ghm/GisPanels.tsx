@@ -47,9 +47,32 @@ export function FilterPanel({ g, f, setF, matched, total, hasModel }: { g: any; 
     <div style={{ margin: '4px 0 8px' }}>{fc.mats.map(([m, n]) => <label key={m} className="chk" style={{ display: 'flex', gap: 6, fontSize: 12 }}><input type="checkbox" checked={f.mats.includes(m)} onChange={() => setF({ ...f, mats: tog(f.mats, m) })} /> <span style={{ flex: 1 }}>{m}</span><span className="subtle">{n}</span></label>)}</div>
     <div style={{ fontSize: 12 }}>DMA</div>
     <div style={{ margin: '4px 0 8px' }}>{fc.dmas.map(([m, n]) => <label key={m} className="chk" style={{ display: 'flex', gap: 6, fontSize: 12 }}><input type="checkbox" checked={f.dmas.includes(m)} onChange={() => setF({ ...f, dmas: tog(f.dmas, m) })} /> <span style={{ flex: 1 }}>{m}</span><span className="subtle">{n}</span></label>)}</div>
-    <div style={{ fontSize: 12 }}>Modelled pressure at or below (m)</div>
-    <select className="inp sm" aria-label="Modelled pressure at or below" disabled={!hasModel} value={f.pMax ?? ''} onChange={e => setF({ ...f, pMax: num(e.target.value) })} style={{ width: '100%', margin: '4px 0 8px' }}><option value="">Any</option>{[7, 12, 17, 21, 30].map(v => <option key={v} value={v}>≤ {v} m</option>)}</select>
+    <div style={{ fontSize: 12 }}>Modelled pressure range (m)</div>
+    <div style={{ display: 'flex', gap: 4, alignItems: 'center', margin: '4px 0 8px' }} data-testid="gis-pressure-range">
+      <input type="number" className="inp sm" aria-label="Minimum modelled pressure" disabled={!hasModel} min={0} max={70} placeholder="0" value={f.pMin ?? ''} onChange={e => setF({ ...f, pMin: num(e.target.value) })} style={{ flex: 1, minWidth: 0 }} />
+      <span className="subtle">to</span>
+      <input type="number" className="inp sm" aria-label="Maximum modelled pressure" disabled={!hasModel} min={0} max={70} placeholder="70" value={f.pMax ?? ''} onChange={e => setF({ ...f, pMax: num(e.target.value) })} style={{ flex: 1, minWidth: 0 }} /></div>
+    <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', margin: '-4px 0 8px' }}>{[[0, 12, '< 12'], [0, 21, '< 21 norm'], [21, 70, '21–70']].map(([a, b, l]) => <button key={l} className="fpill" disabled={!hasModel} style={{ fontSize: 11 }} onClick={() => setF({ ...f, pMin: a as number, pMax: b as number })}>{l}</button>)}</div>
     {filterActive(f) && <button className="lnk" onClick={() => setF(EMPTY_FILTER)} data-testid="gis-filter-clear">Clear filter</button>}
+    <SavedFilters f={f} setF={setF} />
+  </div>)
+}
+
+/** M4-08: named filter sets, saved per browser (the real system keeps them per user). */
+type Saved = { name: string; f: Filter }
+const SF_KEY = 'wms-gis-filters'
+function SavedFilters({ f, setF }: { f: Filter; setF: (f: Filter) => void }) {
+  const [list, setList] = useState<Saved[]>(() => { try { return JSON.parse(localStorage.getItem(SF_KEY) || '[]') } catch { return [] } })
+  const [name, setName] = useState('')
+  const put = (l: Saved[]) => { setList(l); localStorage.setItem(SF_KEY, JSON.stringify(l)) }
+  const save = () => { const n = name.trim(); if (!n || !filterActive(f)) return; put([...list.filter(x => x.name !== n), { name: n, f }]); setName('') }
+  return (<div style={{ borderTop: '1px solid var(--border-base)', marginTop: 8, paddingTop: 8 }} data-testid="gis-saved-filters">
+    <div style={{ fontSize: 12 }}>Saved filter sets</div>
+    <div style={{ display: 'flex', gap: 4, margin: '4px 0' }}><input className="inp sm" aria-label="Name for this filter set" placeholder={filterActive(f) ? 'Name, e.g. Old CI mains' : 'Set a filter first'} disabled={!filterActive(f)} value={name} onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') save() }} style={{ flex: 1, minWidth: 0 }} />
+      <button className="btn btn-secondary btn-sm" disabled={!filterActive(f) || !name.trim()} onClick={save} data-testid="gis-filter-save">Save</button></div>
+    {list.length === 0 ? <Sub>None saved yet.</Sub> : list.map(x => <div key={x.name} style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, padding: '2px 0' }}>
+      <button className="lnk" style={{ flex: 1, textAlign: 'left' }} onClick={() => setF(x.f)} data-saved-filter={x.name}>{x.name}</button>
+      <button className="lnk" aria-label={`Delete filter set ${x.name}`} onClick={() => put(list.filter(y => y.name !== x.name))}>Delete</button></div>)}
   </div>)
 }
 

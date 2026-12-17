@@ -91,9 +91,9 @@ export function colourOf(bands: Band[], theme: Theme, v: any): string {
 }
 
 // ---------- map filter (M4-08) ----------
-export type Filter = { diaMin?: number; diaMax?: number; mats: string[]; dmas: string[]; pMax?: number }
+export type Filter = { diaMin?: number; diaMax?: number; mats: string[]; dmas: string[]; pMin?: number; pMax?: number }
 export const EMPTY_FILTER: Filter = { mats: [], dmas: [] }
-export const filterActive = (f: Filter) => f.diaMin !== undefined || f.diaMax !== undefined || f.mats.length > 0 || f.dmas.length > 0 || f.pMax !== undefined
+export const filterActive = (f: Filter) => f.diaMin !== undefined || f.diaMax !== undefined || f.mats.length > 0 || f.dmas.length > 0 || f.pMax !== undefined || f.pMin !== undefined
 export function facets(g: any) {
   const dias = [...new Set<number>(g.pipes.features.map((f: F) => f.properties.dia).filter((v: any) => typeof v === 'number'))].sort((a, b) => a - b)
   const count = (key: (p: any) => string) => { const m = new Map<string, number>(); for (const f of g.pipes.features as F[]) { const k = key(f.properties); m.set(k, (m.get(k) || 0) + 1) } return [...m.entries()].sort((a, b) => b[1] - a[1]) }
@@ -108,8 +108,10 @@ export function applyFilter(g: any, f: Filter, model: Model) {
     if (f.mats.length && !f.mats.includes(normMat(p.mat))) continue; if (f.dmas.length && !f.dmas.includes(p.dma || 'Outside DMAs')) continue
     pipes.add(p.id); if (p.from) nodes.add(p.from); if (p.to) nodes.add(p.to)
   }
-  if (f.pMax !== undefined && model) for (const id of [...nodes]) if (!(model.pressure[id] <= f.pMax!)) nodes.delete(id)
-  if (f.pMax !== undefined && model) for (const x of g.pipes.features as F[]) if (pipes.has(x.properties.id) && !nodes.has(x.properties.from) && !nodes.has(x.properties.to)) pipes.delete(x.properties.id)
+  // M4-33: pressure range, default 0–70 m (either end may be set).
+  const pr = (f.pMax !== undefined || f.pMin !== undefined) && model
+  if (pr) for (const id of [...nodes]) { const v = model!.pressure[id]; if (!(v <= (f.pMax ?? Infinity) && v >= (f.pMin ?? -Infinity))) nodes.delete(id) }
+  if (pr) for (const x of g.pipes.features as F[]) if (pipes.has(x.properties.id) && !nodes.has(x.properties.from) && !nodes.has(x.properties.to)) pipes.delete(x.properties.id)
   return { pipes, nodes }
 }
 

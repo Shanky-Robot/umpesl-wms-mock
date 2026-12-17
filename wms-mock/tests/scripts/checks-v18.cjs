@@ -86,6 +86,28 @@ const rec = (id, title, steps) => { const pass = steps.every(s => s[1]); results
     ['Banner alarms are links', nLinks === 2, String(nLinks)], ['Filter bed C highlighted', /^Filter bed C/.test(hl), hl.slice(0, 30)], ['Source mismatch row', mm === 1],
     ['Template auto-fill (PIT 341)', /PIT 341/.test(tc) && /template/.test(tc), tc.slice(0, 80)], ['Correction queue (LLG 342, NTU 334)', /LLG 342/.test(tc) && /NTU 334/.test(tc)]])
 
+  // ---- V18-08 GIS (M4-01/25 source toggle, M4-18 flow unit, M4-19 served count, M4-08 saved filters, M4-32 isolation, M4-33 range, M4-02/03 wizard, M4-29)
+  await signIn('DE'); await p.evaluate(() => localStorage.removeItem('wms-gis-flow-unit')); await go('/gis', 6000)
+  const banner = await p.locator('[data-testid=gis-source-banner]').innerText().catch(() => '')
+  await p.locator('button[aria-label="Open attribute table: Pipes (by diameter)"]').click(); await wait(800); await p.locator('.attr-tbl tbody tr').first().click(); await wait(800)
+  const flow1 = await p.locator('[data-testid=pipe-flow]').innerText().catch(() => ''); const served = await p.locator('[data-testid=pipe-served]').innerText().catch(() => '')
+  await p.selectOption('[data-testid=gis-flow-unit]', 'ls'); await wait(300); const flow2 = await p.locator('[data-testid=pipe-flow]').innerText().catch(() => '')
+  await p.locator('[data-testid=gis-net-toggle] button', { hasText: 'Actual' }).click(); await wait(300)
+  const flowHidden = await p.locator('[data-testid=pipe-flow]').count(); const banner2 = await p.locator('[data-testid=gis-source-banner]').innerText().catch(() => '')
+  await p.click('[data-testid=gis-tab-filter]'); await p.locator('[data-testid=gis-filter] input[type=checkbox]').first().check(); await wait(300)
+  const range = await p.locator('[data-testid=gis-pressure-range] input').count()
+  await p.fill('[aria-label="Name for this filter set"]', 'Check set'); await p.click('[data-testid=gis-filter-save]'); await wait(300); const saved = await p.locator('[data-saved-filter="Check set"]').count()
+  await go('/gis/web-m4-10', 6000); await p.locator('button[aria-label="Open attribute table: Valves"]').click(); await wait(800); await p.locator('.attr-tbl tbody tr').first().click(); await wait(800)
+  await p.locator('button', { hasText: 'Run trace' }).first().click(); await wait(800); const iso = await p.locator('[data-testid=iso-result]').innerText().catch(() => '')
+  await go('/settings/gis-uploads?sample=gis', 2500); await p.click('[data-testid=upload-dxf]'); await wait(300); const dxf = await p.locator('[data-testid=upload-dxf-reject]').count()
+  await go('/settings/gis-uploads?sample=model&tab=inp', 2500); await p.locator('button', { hasText: 'Run gates' }).click(); await wait(500); const hrows = await p.locator('[data-testid=upload-hchecks] tbody tr').count()
+  await go('/gis/web-m4-20', 4000); const el3d = await p.locator('[data-testid=elev-3d-note]').innerText().catch(() => '')
+  rec('V18-08', 'GIS: source banner and approved/actual toggle, flow unit, consumers served, saved filters, pressure range, isolation list, wizard H1–H9 and DXF rejection, 3D label', [
+    ['Source banner', /GIS v7 · Model Approved v7/.test(banner) && /Neither overwrites/.test(banner), banner], ['Default flow in m³/h', /m³\/h/.test(flow1), flow1], ['Switch to L/s', /L\/s/.test(flow2), flow2],
+    ['Consumers served on pipe', /service points/.test(served), served], ['Actual hides modelled values', flowHidden === 0 && /As-built shown/.test(banner2), banner2], ['Pressure range inputs', range === 2],
+    ['Saved filter set', saved === 1], ['Isolation: topology badge + list', /No valve command/.test(iso) && /Affected connections|From valve/.test(iso), iso.slice(0, 80)],
+    ['DXF rejected', dxf === 1], ['H1–H9 on .inp', hrows === 9, String(hrows)], ['3D view is Phase 1', /Phase 1/.test(el3d), el3d]])
+
   rec('V18-00', 'No page errors during the checks', [['Page errors', errs.length === 0, errs.slice(0, 3).join(' | ')]])
   fs.mkdirSync(path.join(ROOT, 'tests/out'), { recursive: true })
   fs.writeFileSync(path.join(ROOT, 'tests/out/checks-v18.json'), JSON.stringify({ run_at: new Date().toISOString(), results }, null, 1))

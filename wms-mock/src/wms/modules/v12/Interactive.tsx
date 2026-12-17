@@ -34,7 +34,13 @@ export function GisModelUploads({ screen }: { screen: Screen }) {
   const upload = (kind: 'gis' | 'inp', ulb = 'ulb_jhs', fileName?: string) => {
     if (!can) return toast.error('View only for your role')
     const code = ulb.slice(4).toUpperCase(); const town = ULB_NAME[ulb] || code
-    if (kind === 'inp') { const n = h.versions.filter(v => v.ulb_id === ulb).length + 1; const id = `MV-${code}-${n}`
+    if (kind === 'inp') {
+      // M4-02: latest 5 versions kept; a 6th removes the oldest unlocked one; refused while all 5 are locked.
+      const mine = h.versions.filter(v => v.ulb_id === ulb)
+      if (mine.length >= 5 && mine.every(v => v.locked)) return toast.error('Upload refused: all 5 kept versions are locked', { description: 'Unlock or delete a version first (M4-02).' })
+      const drop = mine.length >= 5 ? [...mine].filter(v => !v.locked && v.status !== 'approved').pop() || [...mine].filter(v => !v.locked).pop() : undefined
+      const n = Math.max(0, ...mine.map(v => +String(v.version).replace(/\D/g, '') || 0)) + 1; const id = `MV-${code}-${n}`
+      if (drop) { saveHyd(x => { x.versions = x.versions.filter(v => v.id !== drop.id) }); audit(user!, 'model.version_pruned', drop.id, 'oldest unlocked version removed: 5 kept (M4-02)'); toast.info(`${drop.version} removed`, { description: 'Only the latest 5 versions are kept; locked versions are never removed.' }) }
       saveHyd(x => x.versions.unshift({ id, ulb_id: ulb, version: 'v' + n, file: fileName || `${town}_v${n}.inp`, uploaded_by: `${user!.name} (${user!.role})`, uploaded_at: new Date(now()).toISOString(), status: 'awaiting_approval', locked: false, note: 'Gate 1–7 passed (demo upload); awaiting approval' }))
       audit(user!, 'model.upload', id, 'POST /admin/wms/models · Gate 1–7 passed'); api(`/admin/wms/governed/model_version/${id}`, { method: 'POST', body: { title: `Hydraulic model ${town} v${n}`, scope_id: ulb, diff: [{ field: 'Approved model', before: `${code} current`, after: `${code} v${n} (on approval)` }] } }).catch(() => {})
       toast.success(`Submitted for approval · ${id}`, { description: 'Gates 1–7 passed. The approved model stays live until a second person approves.' })
@@ -42,7 +48,7 @@ export function GisModelUploads({ screen }: { screen: Screen }) {
   }
   const lock = (id: string) => { if (!can) return; saveHyd(x => { const v = x.versions.find(y => y.id === id); if (v) v.locked = !v.locked }); audit(user!, 'model.lock', id, 'baseline lock toggled (M4-30)') }
   const T = (k: string, l: string) => <button key={k} role="tab" aria-selected={tab === k} className={'fpill ' + (tab === k ? 'on' : '')} onClick={() => setSp({ tab: k })}>{l}</button>
-  return (<Page id={screen.id} title="Uploads and versions" sub="GIS packages (GIS module) and hydraulic models (.inp, Hydraulic model module) are uploaded, gated (PRD 11, Gate 1–7), versioned and approved separately (M4-02, M4-03, M4-30). A baseline version can be locked." actions={can ? <Button size="small" onClick={() => setWiz(tab)}>{tab === 'inp' ? 'Upload .inp' : 'Upload GIS package'}</Button> : null}>
+  return (<Page id={screen.id} title="Uploads and versions" sub="GIS packages (GIS module) and hydraulic models (.inp, Hydraulic model module) are uploaded, gated (PRD 11: G1–G7, and H1–H9 for .inp), versioned and approved separately (M4-02, M4-03, M4-30). The latest 5 versions per ULB are kept; a locked version is never removed." actions={can ? <Button size="small" onClick={() => setWiz(tab)}>{tab === 'inp' ? 'Upload .inp' : 'Upload GIS package'}</Button> : null}>
     {wiz && <UploadWizard kind={wiz} onClose={() => setWiz(null)} onSubmit={r => { upload(r.kind, r.ulb_id, r.file); setWiz(null); setSp({ tab: r.kind }) }} />}
     <div role="tablist" className="flex gap-1 mb-2">{T('gis', 'GIS packages')}{T('inp', 'Hydraulic models (.inp)')}<span className="mod-chip">{tab === 'inp' ? 'HYD' : 'GIS'}</span></div>
     {tab === 'gis' ? <DataTable rows={gis} exportName="gis_packages" columns={[{ key: 'id', label: 'ID' }, { key: 'ulb_id', label: 'ULB', render: (r: any) => ULB_NAME[r.ulb_id] }, { key: 'file', label: 'File' }, { key: 'version', label: 'Version' }, { key: 'features', label: 'Features' }, { key: 'status', label: 'Status', render: (r: any) => <Status v={r.status === 'approved' ? 'approved' : 'pending'} label={r.status.replace('_', ' ')} /> }, { key: 'by', label: 'Uploaded by' }, { key: 'at', label: 'At', render: (r: any) => fmtDateTime(r.at) }, { key: 'g', label: '', render: () => <Link to="/settings/gis-uploads/web-m4-06">Gate results</Link> }]} />
