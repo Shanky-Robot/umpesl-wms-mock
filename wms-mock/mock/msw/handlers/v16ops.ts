@@ -57,6 +57,7 @@ export const v16OpsHandlers = [
     const complaints = acw().complaints.filter(c => c.dma_id === e.dma && Date.parse(c.raised_at) >= since - 3 * 86400e3)
     const consumers = getDB().org.find(n => n.id === e.sub)?.connections || 214
     return HttpResponse.json({ ...e, alarms: alarms.map(a => ({ id: a.id, rule: a.rule, priority: a.priority, raised_at: a.raised_at, ack: !!a.ack_at })), complaints: complaints.slice(0, 20).map(c => ({ id: c.id, category: c.category, raised_at: c.raised_at, status: c.status })),
+      work_orders: acw().work.filter(w => w.ulb_id === 'ulb_jhs' && !['done', 'verified'].includes(w.status)).slice(0, 6).map(w => ({ id: w.id, title: w.title, assignee: w.assignee, status: w.status, due: w.due })),
       consumers_affected: consumers, wo_enabled: expFeaturesOn('ulb_jhs'), can_act: ['SA', 'PA', 'UA', 'CR'].includes(u!.role) }) }),
   http.post('*/admin/v16/emergency/:action', async ({ request, params }) => { const { u, err } = guard(request, ['SA', 'PA', 'UA', 'CR']); if (err) return err
     const e = v16ops().emergency; const b = await body(request); const at = new Date(now()).toISOString(); const who = `${u!.name} (${u!.role})`

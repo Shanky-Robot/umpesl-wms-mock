@@ -2,9 +2,9 @@
 // - Phase 1 badge: monitoring only, no field control (SEC-01). Always shown, shorter on narrow screens.
 // - Data-age badges: SCADA (live feed, green dot while under 5 min old) and smart meters (daily batch, calendar icon).
 // - Alarm bell: open, unacknowledged alarms in the user's scope by priority; opens the alarm list.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Tooltip } from '@medusajs/ui'
+import { Tooltip, toast } from '@medusajs/ui'
 import { api } from '../lib/api'
 import { useSession } from '../auth/session'
 import { NAV_ROUTE } from '../spec/registry'
@@ -24,7 +24,13 @@ export function PhaseBadge() {
 export function HeaderStatus() {
   const { perms, epoch, scope } = useSession(); const nav = useNavigate(); const loc = useLocation()
   const [s, setS] = useState<St | null>(null); const [, tick] = useState(0)
-  useEffect(() => { let on = true; const load = () => api<St>('/admin/wms/shell-status').then(r => on && setS(r)).catch(() => {})
+  // M6-02 / W-28: a new alarm in scope shows a non-blocking toast (P1 red, P2/P3 amber); the alarm list stays the place to act.
+  const prev = useRef<St['alarms'] | null>(null); const prevScope = useRef(''); const okAlarms = (perms?.menus.alarms || '-') !== '-'
+  const onNew = (r: St) => { const key = `${epoch}|${scope.ulb || ''}`; const p = prevScope.current === key ? prev.current : null; prev.current = r.alarms; prevScope.current = key; if (!p || !okAlarms) return
+    const up = (['p1', 'p2', 'p3'] as const).filter(k => r.alarms[k] > p[k]); if (!up.length) return
+    const k = up[0]; const n = r.alarms[k] - p[k]; const f = k === 'p1' ? toast.error : toast.warning
+    f(`${n} new ${k.toUpperCase()} alarm${n > 1 ? 's' : ''}`, { description: 'Open the alarm list to acknowledge with a comment.', action: { label: 'Open', altText: 'Open alarms', onClick: () => nav(NAV_ROUTE.alarms || '/alarms') } }) }
+  useEffect(() => { let on = true; const load = () => api<St>('/admin/wms/shell-status').then(r => { if (on) { setS(r); onNew(r) } }).catch(() => {})
     // Refreshes on navigation and every minute, not on every DB write (a write-triggered call would use up Demo controls' injected error).
     load(); const t = setInterval(load, 60000); return () => { on = false; clearInterval(t) } }, [epoch, scope.ulb, loc.pathname])
   useEffect(() => { const t = setInterval(() => tick(x => x + 1), 30000); return () => clearInterval(t) }, [])

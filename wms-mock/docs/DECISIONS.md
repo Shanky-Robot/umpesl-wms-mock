@@ -219,6 +219,9 @@ Found while building BA prompt v1.1 in the cloud session (branch `ba-v1.1-cloud`
 | D-145 | Meter lifecycle (TP-36) | 5 states. | 7 PRD states plus Not reporting; demo has 3 Installed, 2 Commissioned and 2 Retired meters taken from the store stock. |
 | D-146 | Manual reading in the exception queue (TP-24) | Manual readings came only from the seed. | "Add manual reading" needs a value and a photo; stored beside the received value; the operator app stays removed (D-60), so the console is where it is entered (OP-73). |
 | D-147 | Tariff scope and seasonal factor (M3-14) | ULB-wide tariffs, no seasonal adjustment. | "Applies to" whole ULB or one DMA; seasonal factor (months, multiplier on the volumetric charge, 0–3) shown as its own line in the preview. |
+| D-148 | New-alarm toasts (W-28) | Alarms only showed in the list and the bell. | Status strip compares counts each refresh (navigation, every minute); a rise shows one non-blocking toast with Open. No toast on the first load or after a scope change. |
+| D-149 | Emergency view (TP-19) | No map or work orders. | Delivered Jhansi DMA polygons as an offline SVG with the affected DMA outlined; open work orders with assignees when Expansion is on. |
+| D-150 | Prompt 6 apps and portal | Prompt asks for consumer app, citizen portal and FE mobile frame. | Not built: Shanky kept D-60 on 17-12-2026. |
 
 ## Open questions for UMPESL
 

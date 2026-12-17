@@ -56,7 +56,7 @@ const SPARES = [
   { item: 'Gland packing 12 mm', unit: 'set', stock: 4, min: 10 }, { item: 'Meter DN15 Ripple', unit: 'nos', stock: 185, min: 50 }, { item: 'Pressure gauge 0–10', unit: 'nos', stock: 6, min: 5 },
   { item: 'DI repair clamp DN 150', unit: 'nos', stock: 2, min: 4 }, { item: 'Gate valve DN 100', unit: 'nos', stock: 7, min: 3 }, { item: 'Contactor 32 A', unit: 'nos', stock: 9, min: 4 },
 ]
-const PM_PLAN = [{ get title() { return pumpLabel('AST-PMP-0041') + ' quarterly check' }, asset: 'AST-PMP-0041', every: 7, first: 1 }, { title: 'OHT cleaning', asset: 'AST-TNK-0007', every: 9, first: 3 }, { get title() { return tagId('FIT 332') + ' calibration' }, asset: 'AST-FM-0301', every: 0, first: 10 }]
+const PM_PLAN = [{ get title() { return pumpLabel('AST-PMP-0041') + ' quarterly check' }, asset: 'AST-PMP-0041', every: 7, first: 1 }, { title: 'OHT cleaning', asset: 'AST-TNK-0007', every: 9, first: 3 }, { get title() { return tagId('FIT 332') + ' calibration' }, asset: 'AST-FM-0301', every: 0, first: 10 }, { get title() { return pumpLabel('AST-PMP-0041') + ' annual pump field test (default, S24 §5.13.3)' }, asset: 'AST-PMP-0041', every: 0, first: 18 }]
 // Predictive maintenance signals (TP-54, EXP). Assets by master pump ID (D-43); the label is resolved on read so an
 // approved tag sheet re-map shows the new ID. Due date = when the recommended check should be done.
 const PREDICT = [

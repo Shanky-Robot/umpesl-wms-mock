@@ -140,6 +140,10 @@ const rec = (id, title, steps) => { const pass = steps.every(s => s[1]); results
     ['Xylem scaling unverified', sc === 1], ['Push key shown once', /not shown again/.test(once) && /wms_pk_/.test(once), once.slice(0, 50)], ['Manual reading refused without photo', /photo/i.test(noPhoto), noPhoto],
     ['Manual beside received', /Received/.test(beside) && /28\.200/.test(beside), beside.slice(0, 80)], ['Tariff scope and seasonal', sea === 1 && scope === 1]])
 
+  // ---- V18-11 Operations (TP-19 emergency view, M7-09 PM default)
+  await signIn('CR'); await go('/alarms/web-m5-09', 4000); const em = await p.locator('[data-testid=emergency-map] polygon').count(); const emt = await p.locator('main, body').first().innerText()
+  rec('V18-11', 'Emergency view shows the affected area, open work orders and field staff', [['Affected DMA map', em >= 3, String(em)], ['Work orders section', /Open work orders and field staff/.test(emt)]])
+
   rec('V18-00', 'No page errors during the checks', [['Page errors', errs.length === 0, errs.slice(0, 3).join(' | ')]])
   fs.mkdirSync(path.join(ROOT, 'tests/out'), { recursive: true })
   fs.writeFileSync(path.join(ROOT, 'tests/out/checks-v18.json'), JSON.stringify({ run_at: new Date().toISOString(), results }, null, 1))

@@ -99,6 +99,17 @@ export function GisVisualReport({ screen }: { screen: Screen }) {
 }
 
 /** WEB-M5-09 Emergency response view (TP-19; open work orders are Expansion only, D-U1). */
+/** TP-19: the affected DMA outlined on the delivered Jhansi DMA polygons (offline SVG, no tiles). */
+function EmergencyMap({ dma }: { dma: string }) {
+  const [g, setG] = useState<any>(null); useEffect(() => { import('../ghm/data/jhansi.json').then((m: any) => setG(m.default || m)) }, [])
+  if (!g) return <Loading />
+  const feats = (g.dma_polygons?.features || []).map((f: any) => ({ code: String(f.properties.code || f.properties.label), rs: f.geometry.type === 'Polygon' ? [f.geometry.coordinates[0]] : f.geometry.coordinates.map((p: any) => p[0]) }))
+  const pts = feats.flatMap((f: any) => f.rs.flat()); const xs = pts.map((p: number[]) => p[0]), ys = pts.map((p: number[]) => p[1]); const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys)
+  const W = 360, H = Math.round(360 * (y1 - y0) / Math.max(1e-9, x1 - x0)) || 240; const P = (p: number[]) => `${((p[0] - x0) / (x1 - x0) * W).toFixed(1)},${((y1 - p[1]) / (y1 - y0) * H).toFixed(1)}`
+  return <figure style={{ margin: 0 }} data-testid="emergency-map"><svg viewBox={`-4 -4 ${W + 8} ${H + 8}`} role="img" aria-label={`Affected area ${dma} on the DMA map`} style={{ width: '100%', maxHeight: 260 }}>
+    {feats.map((f: any) => f.rs.map((r: number[][], i: number) => <polygon key={f.code + i} points={r.map(P).join(' ')} style={{ fill: f.code.includes(dma) ? 'var(--tag-red-bg)' : 'var(--bg-subtle)', stroke: f.code.includes(dma) ? 'var(--tag-red-icon)' : 'var(--border-strong)', strokeWidth: f.code.includes(dma) ? 2 : 1 }}><title>{f.code}</title></polygon>))}</svg>
+    <figcaption className="subtle" style={{ fontSize: 11 }}>{dma} outlined (affected). Open the GIS map for pipes, valves and the isolation trace.</figcaption></figure>
+}
 export function EmergencyView({ screen }: { screen: Screen }) {
   const { data, error, reload } = useApi<any>('/admin/v16/emergency'); const nav = useNavigate(); const [note, setNote] = useState(''); const [closing, setClosing] = useState(false)
   if (!data) return <Page id={screen.id} title="Emergency">{error ? <ErrorBanner e={error} onRetry={reload} /> : <Loading />}</Page>
@@ -113,6 +124,8 @@ export function EmergencyView({ screen }: { screen: Screen }) {
       <section><h2 className="hub-h">Timeline</h2><ol style={{ listStyle: 'none', padding: 0, margin: 0 }}>{data.timeline.map((t: any, i: number) => <li key={i} style={{ padding: '6px 0', borderBottom: '1px solid var(--border-base)' }}><b>{fmtDateTime(t.at).slice(11, 16)}</b> {t.what} <span className="subtle">· {t.who}</span></li>)}</ol>
         {open && <form onSubmit={e => { e.preventDefault(); act('note', { text: note }) }} style={{ display: 'flex', gap: 8, marginTop: 8 }}><input className="inp" style={{ flex: 1 }} aria-label="Add to timeline" placeholder="What was done, e.g. valve SV-16 closed on site" value={closing ? '' : note} onChange={e => setNote(e.target.value)} /><Button size="small" variant="secondary" type="submit">Add</Button></form>}</section>
       <section><h2 className="hub-h">Open alarms</h2><DataTable rows={data.alarms} pageSize={5} onRow={(r: any) => nav('/alarms?id=' + r.id)} empty="No open alarms in DMA-03." columns={[{ key: 'id', label: 'Alarm' }, { key: 'rule', label: 'Rule' }, { key: 'priority', label: 'Priority', render: (r: any) => <Status v={r.priority === 'P1' ? 'critical' : 'warning'} label={r.priority} /> }, { key: 'ack', label: 'Ack', render: (r: any) => r.ack ? 'Yes' : 'No' }]} />
+        <h2 className="hub-h" style={{ marginTop: 12 }}>Affected area</h2><EmergencyMap dma={data.dma_code || 'DMA-03'} />
+        <h2 className="hub-h" style={{ marginTop: 12 }}>Open work orders and field staff</h2>{data.wo_enabled ? <DataTable rows={data.work_orders || []} pageSize={5} rowKey={(r: any) => r.id} onRow={(r: any) => nav('/work-orders/web-m7-11?id=' + r.id)} empty="No open work orders." columns={[{ key: 'id', label: 'Work order' }, { key: 'title', label: 'Task' }, { key: 'assignee', label: 'Assigned to' }, { key: 'status', label: 'Status', render: (r: any) => <Status v={r.status === 'in_progress' ? 'acknowledged' : 'open'} label={r.status.replace('_', ' ')} /> }]} /> : <div className="ban info">Work orders are Phase 1 Expansion. Turn on "EXP features" in Demo controls to see them here.</div>}
         <h2 className="hub-h" style={{ marginTop: 12 }}>Complaints</h2><DataTable rows={data.complaints} pageSize={5} empty="No complaints." columns={[{ key: 'id', label: 'Complaint' }, { key: 'category', label: 'Category' }, { key: 'raised_at', label: 'Raised', render: (r: any) => fmtDateTime(r.raised_at) }, { key: 'status', label: 'Status', render: (r: any) => <Status v={r.status} /> }]} /></section></div>
   </Page>
 }
