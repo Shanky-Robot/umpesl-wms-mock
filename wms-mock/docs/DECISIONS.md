@@ -191,6 +191,19 @@ Found while building BA prompt v1.1 in the cloud session (branch `ba-v1.1-cloud`
 | D-122 | Complaint SLA bar and By type (W-30) | The wireframe shows SLA used and a summary by type. | Added; "Avg close" per type is not shown (no closed history per type in the mock). Staff complaint entry stays as "New complaint". |
 | D-123 | Meter health (W-17) | Wireframe has meters in ULB, reporting %, daily reporting chart and battery bars. | Added; the daily reporting % series is mock data. |
 
+## Console shell and governance (prompt of 17-12-2026, v1.8)
+
+| ID | Topic | Finding | What was done |
+|---|---|---|---|
+| D-124 | Phase 1 badge and status strip (W-01, SEC-01) | W-01 says the monitoring-only badge is always visible; v1.7 (D-112) had folded it into Demo build info. The top bar had no room for the badge, data-age badges and an alarm bell. | A status strip under the top bar holds the Phase 1 badge ("Phase 1 · Monitoring only · No field control", short form under 900 px), SCADA and smart-meter data-age badges and the alarm bell (open, unacknowledged P1/P2/P3 in scope, `GET /admin/wms/shell-status`). The one-logo rule of D-112 stays. The dashboard freshness line (D-115) stays. |
+| D-125 | Project in the scope bar (W-01, CA-04) | The cascade started at Circle; Project was only in the sidebar head. | Project is the first scope segment: Super Admin switches project there, others see it fixed. Hidden under 1366 px, where the sidebar head already names it. |
+| D-126 | Masking rule in the prompt (M1-11, AR-03) | The prompt masks personal data for everyone except SA and UA, as PRD AR-03 / M1-11 say. Shanky decided on 12-12-2026 (OP-39, OP-52) that the Project Admin has the same access as Super Admin inside its project. | Kept: SA, PA and UA see personal data; others only with the personal-data grant. Open for UMPESL to confirm against AR-03. |
+| D-127 | Aadhaar (AR-10, M3-20) | The prompt asks to mask Aadhaar (last 4). PRD AR-10: the WMS does not ask for Aadhaar; M3-20 keeps only the last 4 digits from the meter installation sheet. | No Aadhaar field added to consumer screens. The installation upload already keeps and masks the last 4 digits only. |
+| D-128 | Role-permission matrix editing (W-02, CA-06, CA-11) | The matrix was read-only; the "always needs a second approver" rule existed only on Approval rules. | Edit matrix with a mandatory reason; every change goes to maker-checker (kind `role_perm`), self-approval refused, one change pending at a time; approved changes apply through `permissionsFor()`. Locked cells: Viewer NRW (AR-05) and the Super Admin column (so the matrix can always be repaired). The mock keeps its letters E, V, O, — (W-02 names F, E, V, O, X). |
+| D-129 | Grant countdown (W-51, M1-16) | The grant showed only its end time. | A live countdown on the Super Admin banner and on Project access; "Until a chosen end time" is now labelled "Custom end time". Granting stays with the Project Admin in their own session (W-51: PA grants, SA views). |
+| D-130 | Wizard steps (W-48 to W-50, M1-17, M1-19, CA-15) | Step 2 had no preview, step 3 no data-live flag, step 4 had left/right logos (pre D-112), step 7 no test push. | Step 2 preview of header, breadcrumb, report title and Hindi; step 3 table with a data-live switch per local body when local bodies are the top level (zones-only); step 4 one logo per level with "same as project"; step 7 test push with accepted and rejected readings. |
+| D-131 | Global search (TP-32) | Assets and work orders were not found. | Added assets (all roles) and work orders (not Viewer). |
+
 ## Open questions for UMPESL
 
 1. Field location of the 08-12-2026 burst (D-12) and the sensor-to-node map for M4-35 (D-15).

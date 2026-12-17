@@ -9,7 +9,8 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
   const res = await fetch(path, { method: opts.method || (opts.body ? 'POST' : 'GET'), headers: { 'content-type': 'application/json', ...(t ? { authorization: 'Bearer ' + t } : {}) }, body: opts.body ? JSON.stringify(opts.body) : undefined })
   let data: any = null; try { data = await res.json() } catch { data = null }
   if (!res.ok) throw { ...(data || { code: 'INTERNAL_ERROR', message: 'Unexpected error', requestId: '-', details: null }), status: res.status } as ApiError
-  if (saNotice.pending) { saNotice.pending = false; if ((opts.method || (opts.body ? 'POST' : 'GET')) !== 'GET') toast.info('Project Admin notified', { description: saNotice.grant ? `Change made under grant ${saNotice.grant} · audited` : 'Super Admin change on a live UMPESL-run project · audited (AR-12)' }) }
+  // Only the write that caused the notice shows it; a background GET (status strip) must not use it up.
+  if (saNotice.pending && (opts.method || (opts.body ? 'POST' : 'GET')) !== 'GET') { saNotice.pending = false; toast.info('Project Admin notified', { description: saNotice.grant ? `Change made under grant ${saNotice.grant} · audited` : 'Super Admin change on a live UMPESL-run project · audited (AR-12)' }) }
   if (data && typeof data === 'object') data.__status = res.status
   return data
 }

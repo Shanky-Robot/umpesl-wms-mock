@@ -3,13 +3,13 @@
 // - Data-age badges: SCADA (live feed, green dot while under 5 min old) and smart meters (daily batch, calendar icon).
 // - Alarm bell: open, unacknowledged alarms in the user's scope by priority; opens the alarm list.
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Tooltip } from '@medusajs/ui'
 import { api } from '../lib/api'
 import { useSession } from '../auth/session'
 import { NAV_ROUTE } from '../spec/registry'
 import { fmtDateTime } from '../lib/format'
-import { now as mockNow, onDB } from '@mock/db'
+import { now as mockNow } from '@mock/db'
 import { ago } from '../modules/dap/Fresh'
 import { Icon } from '../ui/Icon'
 
@@ -22,10 +22,11 @@ export function PhaseBadge() {
 }
 
 export function HeaderStatus() {
-  const { perms, epoch, scope } = useSession(); const nav = useNavigate()
+  const { perms, epoch, scope } = useSession(); const nav = useNavigate(); const loc = useLocation()
   const [s, setS] = useState<St | null>(null); const [, tick] = useState(0)
   useEffect(() => { let on = true; const load = () => api<St>('/admin/wms/shell-status').then(r => on && setS(r)).catch(() => {})
-    load(); const t = setInterval(load, 60000); const off = onDB(() => load()); return () => { on = false; clearInterval(t); off() } }, [epoch, scope.ulb])
+    // Refreshes on navigation and every minute, not on every DB write (a write-triggered call would use up Demo controls' injected error).
+    load(); const t = setInterval(load, 60000); return () => { on = false; clearInterval(t) } }, [epoch, scope.ulb, loc.pathname])
   useEffect(() => { const t = setInterval(() => tick(x => x + 1), 30000); return () => clearInterval(t) }, [])
   if (!s) return null
   const live = mockNow() - Date.parse(s.scada_at) < 5 * 60000
