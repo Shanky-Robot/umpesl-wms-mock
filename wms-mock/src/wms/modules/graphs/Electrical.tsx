@@ -94,7 +94,7 @@ export function ThreeGraphs({ eq, hours = 24, compact = false }: { eq: Equipment
     {alerts.length > 0 && <div className="ban warn" role="alert">{alerts.map((a, i) => <div key={i}><b>{a.id}</b> {a.rule}: {a.text} <span className="bdg b-red">{a.priority}</span></div>)}</div>}
     <div className="tg-meta">
       {eq.type === 'pump' && <><span>kW {L.kw.toFixed(3)} {L.pfEstimate ? <span className="vk vk-estimate">Estimate</span> : null} <FormulaTip id="F-36" text={F36_TIP} /></span>
-        <span>V {L.V.map(x => x.toFixed(0)).join('/')} · I {L.I.map(x => x.toFixed(1)).join('/')} · PF {L.pf.toFixed(2)}</span>
+        <span>V {L.V.map(x => x.toFixed(0)).join('/')} · I {L.I.map(x => x.toFixed(1)).join('/')} · PF {L.pf.toFixed(2)}{!L.pfEstimate && L.on && L.pf < 0.95 && <> <span className="bdg b-orange" data-testid="pf-low" title="EN-05: alert when PF stays below 0.95 for more than 15 minutes (CPHEEO §5.24.2)">PF &lt; 0.95</span></>}</span>
         <span>Unbalance V {L.vUnb.toFixed(1)} % · I {L.iUnb.toFixed(1)} % <FormulaTip id="F-41" text="Unbalance % = largest deviation from the average ÷ average × 100. EN-05: voltage > 2 %, current > 10 % for more than 15 min." /></span>
         {pump && L.on && <span>Q {L.q.toFixed(0)} LPM · H {L.h.toFixed(1)} m · wire-to-water {(100 * hydKw(L.q, L.h) / Math.max(0.1, L.kw)).toFixed(1)} % <FormulaTip id="F-38" text="Wire-to-water η = hydraulic power (F-37: ρgQH) ÷ electrical input (F-36). Shown only where a saved pump curve exists (M5-10 flag)." /></span>}</>}
       {!L.on && eq.type === 'pump' && <span className="txt s">Pump off now (outside supply hours); last run values in the graph.</span>}

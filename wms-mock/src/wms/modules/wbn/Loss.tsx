@@ -79,6 +79,7 @@ export function LossEventDetail({ screen }: { screen: Screen }) {
           <dt>Linked</dt><dd>{e.linked.length ? e.linked.map((l: string, i: number) => <span key={l}>{i ? ' · ' : ''}<button className="lnk" onClick={() => nav(l.startsWith('ALM') ? `/alarms/web-m6-02?id=${l}` : l.startsWith('FLT') ? `/complaints/web-m7-09?id=${l}` : l.startsWith('WO-') ? `/work-orders/web-m7-11?id=${l}` : `/complaints/web-m7-04?id=${l}`)}>{l}</button></span>) : '—'}</dd>
           <dt>Lost volume</dt><dd>{fmtNum(e.lost.m3)} m³ ({e.lost.hours} h × {e.excess_m3h} m³/h excess){e.lost.estimate ? ' · estimate until closed' : ''}</dd>
           <dt>Cost</dt><dd>{e.cost === null ? 'Not shown: no cost rate per kL entered' : `₹ ${fmtNum(e.cost)} at ₹ ${e.rate}/kL`}</dd></dl></div>
+        {e.type === 'Burst' && det > 0 && <BurstRule e={e} det={det} />}
         <div className="card" style={{ padding: 16 }}><h3 className="h">Timeline</h3><ol className="tl">{e.events.map((x: any, i: number) => <li key={i}><time>{short(x.at)}</time><span>{x.what}{x.who ? ` · ${x.who}` : ''}</span></li>)}</ol></div>
       </div>
     </div>
@@ -102,4 +103,17 @@ export function TankTimeToEmpty({ screen }: { screen: Screen }) {
     {lv && <div className="card" style={{ padding: 16, marginTop: 16 }}><LineChart title={`${lv.name} level, last 24 h (%)`} labels={lv.points.map((p: any) => fmtTime(p.t))} series={[{ name: 'Level', values: lv.points.map((p: any) => p.level) }]} refs={[{ y: lv.L, label: `L ${lv.L} %`, tone: 'limit' }, { y: lv.LL, label: `LL ${lv.LL} %`, tone: 'limit' }]} unit="%" zero area dec={1} /></div>}
     <div className="subtle" style={{ fontSize: 12, marginTop: 8 }}>Time to empty = usable volume above LL ÷ net outflow (F-29). Filling or steady tanks show no figure. Tank geometry is entered in <button className="lnk" onClick={() => nav('/settings/scada/sites/TW3?tab.sd=Tank')}>Site detail › Tank</button> (CA-13). Click a row for its level chart.</div>
   </Page>
+}
+
+/** M6-07 / F-21 burst rule: both legs shown with the numbers that fired it (defaults ΔP ≥ 0.35 m = 0.5 psi, flow > 150 % of the same-hour 7-day baseline, 30 s on-delay). */
+function BurstRule({ e, det }: { e: any; det: number }) {
+  const pre = e.series.slice(0, det); const pRef = Math.max(...pre.map((x: any) => x.pressure)); const at = e.series[Math.min(e.series.length - 1, det + 1)]
+  const dp = +(pRef - at.pressure).toFixed(2); const base = at.base ?? pre.reduce((a: number, x: any) => a + x.flow, 0) / Math.max(1, pre.length); const ratio = +(100 * at.flow / Math.max(1, base)).toFixed(1)
+  const okP = dp >= 0.35, okQ = ratio > 150
+  return <div className="card" style={{ padding: 16 }} data-testid="burst-rule"><h3 className="h">Why it fired · burst rule (M6-07, F-21)</h3>
+    <table className="t"><thead><tr><th>Leg</th><th>Now</th><th>Rule</th><th></th></tr></thead><tbody>
+      <tr><td>Pressure drop</td><td>{pRef.toFixed(2)} → {at.pressure.toFixed(2)} m = {dp} m ({(dp * 1.422).toFixed(2)} psi)</td><td>≥ 0.35 m (0.5 psi)</td><td>{okP ? '✓' : '—'}</td></tr>
+      <tr><td>Flow surge</td><td>{at.flow.toFixed(1)} m³/h = {ratio} % of baseline {base.toFixed(1)} m³/h</td><td>&gt; 150 % of same-hour 7-day baseline</td><td>{okQ ? '✓' : '—'}</td></tr>
+      <tr><td>Held</td><td>more than 30 s</td><td>on-delay 30 s</td><td>✓</td></tr></tbody></table>
+    <div className="subtle" style={{ fontSize: 12, marginTop: 6 }}>Both legs held → P1 "burst suspected" alarm and a pulse on the DMA map. Limits are edited in the alarm rule editor. Category stays editable (Burst, Leak, Overflow, Theft, Meter error, Unknown) until the event is closed.</div></div>
 }

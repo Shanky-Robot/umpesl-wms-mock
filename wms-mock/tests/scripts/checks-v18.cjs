@@ -108,6 +108,23 @@ const rec = (id, title, steps) => { const pass = steps.every(s => s[1]); results
     ['Saved filter set', saved === 1], ['Isolation: topology badge + list', /No valve command/.test(iso) && /Affected connections|From valve/.test(iso), iso.slice(0, 80)],
     ['DXF rejected', dxf === 1], ['H1–H9 on .inp', hrows === 9, String(hrows)], ['3D view is Phase 1', /Phase 1/.test(el3d), el3d]])
 
+  // ---- V18-09 Water balance, NRW, energy (W-24..26, W-36, W-46, EN-05, M5-04, M6-07)
+  await signIn('SA'); await go('/water-balance', 3000); const refs = await p.locator('[data-testid=nrw-refs]').innerText().catch(() => '')
+  const refLines = await p.evaluate(() => [...document.querySelectorAll('.ch-ref.ref')].length)
+  await go('/water-balance/mnf?dma=dma_brl_02', 2500); const na = await p.locator('[data-testid=mnf-na]').innerText().catch(() => '')
+  await go('/water-balance/loss-events/web-m5-06?id=LE-JHS-0412', 2500); const br = await p.locator('[data-testid=burst-rule]').innerText().catch(() => '')
+  await go('/alarms/web-m5-10', 2500); const an = await p.locator('[data-testid=anomaly-not-alarm]').count()
+  await signIn('DE'); await go('/gis/web-m4-13', 3000); const nrec = await p.locator('[data-live-rec]').count()
+  await p.click('[data-live-rec=R5] button:has-text("Accept")'); await wait(300); const needReason = await p.locator("[data-live-rec=R5] input").count()
+  await p.fill('[aria-label="Reason for R5"]', 'Valve team checking PRV'); await p.click('[data-live-rec=R5] button:has-text("Accept")'); await wait(500); const acc = await p.locator('[data-live-rec=R5]').innerText()
+  await p.locator('[data-testid=live-rules-table] summary').click(); await p.click('[aria-label="Edit threshold R6"]'); await p.fill('[aria-label="Threshold R6"]', '0.1'); await p.locator('[data-testid=live-rules-table] button:has-text("Save")').click(); await wait(400)
+  const r6 = await p.locator('[data-live-rec=R6]').count()
+  rec('V18-09', 'Water balance and energy: NRW references, MNF supply-off N/A, burst rule evidence, live rules R1–R8 with reason and thresholds, anomaly not an alarm', [
+    ['15 % KPI and 10 % economic references', /15 % KPI/.test(refs) && refLines >= 2, String(refLines)], ['MNF N/A for intermittent DMA', /supply off/.test(na) && /never 0/.test(na), na.slice(0, 60)],
+    ['Burst rule shows both legs', /0\.35 m/.test(br) && /150 %/.test(br), br.slice(0, 60)], ['Anomaly "Not an alarm"', an === 1],
+    ['7 live recommendations (R8 has no data)', nrec === 7, String(nrec)], ["Accept needs a reason", needReason === 1], ['Accepted with reason', /Accepted: Valve team/.test(acc), acc.slice(0, 60)],
+    ['Threshold edit stops R6 firing', r6 === 0, String(r6)]])
+
   rec('V18-00', 'No page errors during the checks', [['Page errors', errs.length === 0, errs.slice(0, 3).join(' | ')]])
   fs.mkdirSync(path.join(ROOT, 'tests/out'), { recursive: true })
   fs.writeFileSync(path.join(ROOT, 'tests/out/checks-v18.json'), JSON.stringify({ run_at: new Date().toISOString(), results }, null, 1))

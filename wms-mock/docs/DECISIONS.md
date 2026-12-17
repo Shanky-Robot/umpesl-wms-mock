@@ -211,6 +211,10 @@ Found while building BA prompt v1.1 in the cloud session (branch `ba-v1.1-cloud`
 | D-137 | Saved filter sets (M4-08) and pressure range (M4-33) | Filters could not be saved; pressure filter was "at or below". | Named filter sets in the browser (`wms-gis-filters`); pressure range 0–70 m with quick picks. |
 | D-138 | Valve isolation trace (M4-32) | Started from a pipe; count only. | Starts from a valve or pipe; lists and exports affected connections; badge "Topology trace only · No valve command". |
 | D-139 | Upload wizard and versions (M4-02, M4-03, PRD 11.3) | Gates 1–7 only; no retention rule. | H1–H9 for .inp; ID accept/reject step; DXF sample rejected (5.3 #41); 5 versions kept per ULB, a 6th removes the oldest unlocked (audited), refused when all 5 are locked. |
+| D-140 | NRW references (PRD 8.12) | Only the target line. | 15 % KPI and 10 % economic level drawn as dotted reference lines beside the editable target. |
+| D-141 | MNF with intermittent supply (F-11) | All pilot DMAs had 24 h-style night flow. | Bareilly DMA-02 is demo-intermittent (05–09, 17–21 IST): MNF "N/A – supply off", never 0. The real flag comes from supply hours per DMA. |
+| D-142 | Burst rule evidence (M6-07, F-21) | Loss event showed flow and pressure only. | Card with ΔP vs 0.35 m, flow vs 150 % of the same-hour baseline and the 30 s on-delay. The mock baseline is the event-free flow curve. |
+| D-143 | Live recommendations R1–R8 (W-36) | Advice came only from model runs (M4-27). | R1–R8 cards on fixed sample readings; accept/dismiss need a reason (audited); SA and DE enable rules and edit thresholds; R8 has no drawdown tag yet. Nothing is sent to the field. |
 
 ## Open questions for UMPESL
 

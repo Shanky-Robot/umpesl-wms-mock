@@ -7,7 +7,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
  *  --ch-1…--ch-5, validated light and dark); a set colour wins. Colour follows the series' position, never its rank. */
 const cOf = (all: Series[], s: Series) => (all.length > 1 ? (all.indexOf(s) % 5) + 1 : 1) as 1 | 2 | 3 | 4 | 5
 export interface Series { name: string; values: (number | null)[]; color?: 1 | 2 | 3 | 4 | 5; dashed?: boolean }
-export interface RefLine { y: number; label: string; tone?: 'target' | 'limit' }
+export interface RefLine { y: number; label: string; tone?: 'target' | 'limit' | 'ref' }
 /** Width of the chart box in CSS px, so text stays at its real size (no viewBox scaling). */
 function useWidth(): [React.RefObject<HTMLDivElement>, number] {
   const ref = useRef<HTMLDivElement>(null); const [w, setW] = useState(600)

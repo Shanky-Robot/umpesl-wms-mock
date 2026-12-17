@@ -112,11 +112,14 @@ export const opsHandlers = [
     return HttpResponse.json({ period: PERIOD, dma: { id: dma, code: w.code, name: w.name }, data: subDmaBalance(dma).map(s => stripNrw(u, s)) })
   }),
   http.get('*/admin/wms/mnf', ({ request }) => {
+    const INTERMITTENT: Record<string, [number, number][]> = { dma_brl_02: [[5, 9], [17, 21]] }
     const u = auth(request); if (!u) return unauth(); if (u.role === 'VW') return sendError('FORBIDDEN', 'Minimum night flow is hidden for the Viewer role (OP-ACC-02).')
     const q = new URL(request.url).searchParams; const dma = q.get('dma') || 'dma_jhs_03'; const w = dmaWeeks()[dma]; if (!w) return sendError('NOT_FOUND', 'DMA not found.')
     if (!seesNode(u, dma, w.ulb_id)) return sendError('FORBIDDEN', 'This DMA is outside your scope.')
     const win = ops().mnf_window[w.ulb_id] || { from: 2, to: 4 }; const r = mnf(dma, win)
     if (!r) return HttpResponse.json({ dma: { id: dma, code: w.code, name: w.name }, unavailable: 'No inlet flow meter: MNF cannot be computed for this DMA.' })
+    // F-11 edge case: intermittent supply with the supply off in the night window → MNF not applicable, never 0.
+    if (INTERMITTENT[dma]) return HttpResponse.json({ ...r, mnf: null, net: null, real_losses_day: null, nights: r.nights.map(n => ({ ...n, mnf: null })), hourly: r.hourly.map(x => ({ ...x, v: INTERMITTENT[dma].some(([a, b]) => x.hour >= a && x.hour < b) ? x.v : 0 })), not_applicable: `N/A – supply off: ${w.code} is supplied ${INTERMITTENT[dma].map(([a, b]) => `${String(a).padStart(2, '0')}:00–${String(b).padStart(2, '0')}:00`).join(' and ')} IST, so there is no flow in the night window. MNF is not applicable, never 0 (F-11).`, dma: { id: dma, code: w.code, name: w.name }, can_edit_window: can(u, ['SA', 'PA', 'UA', 'DE']) })
     return HttpResponse.json({ ...r, dma: { id: dma, code: w.code, name: w.name }, can_edit_window: can(u, ['SA', 'PA', 'UA', 'DE']) })
   }),
   http.put('*/admin/wms/mnf-window', async ({ request }) => {
@@ -138,7 +141,7 @@ export const opsHandlers = [
     const e = ops().loss.find(x => x.id === params.id); if (!e) return sendError('NOT_FOUND', 'Loss event not found.'); if (!seesNode(u, e.dma_id, e.ulb_id)) return sendError('FORBIDDEN', 'This event is outside your scope.')
     const rate = costRate(e.ulb_id); const lv = lostVolume(e); const w = dmaWeeks()[e.dma_id]
     const t0 = Date.parse(e.detected_at) - 4 * 3600e3; const series = Array.from({ length: 41 }, (_, i) => { const t = t0 + i * 15 * 60e3; const on = t >= Date.parse(e.detected_at) && t < (e.isolated_at ? Date.parse(e.isolated_at) : now())
-      return { t: new Date(t).toISOString(), flow: Math.round(180 + Math.sin(i / 6) * 60 + (on ? e.excess_m3h * 4 : 0)), pressure: +(8.5 - (on ? 4.1 : 0) + Math.cos(i / 5) * 0.6).toFixed(1) } })
+      return { t: new Date(t).toISOString(), flow: Math.round(180 + Math.sin(i / 6) * 60 + (on ? e.excess_m3h * 4 : 0)), base: Math.round(180 + Math.sin(i / 6) * 60) /* same-hour 7-day baseline */, pressure: +(8.5 - (on ? 4.1 : 0) + Math.cos(i / 5) * 0.6).toFixed(1) } })
     return HttpResponse.json({ ...e, lost: lv, cost: rate ? Math.round(lv.m3 * rate) : null, rate, dma_code: w?.code, dma_name: w?.name, series, can_edit: can(u, ['SA', 'PA', 'UA', 'CR', 'DE']), types: LOSS_TYPES })
   }),
   http.post('*/admin/wms/loss-events', async ({ request }) => {

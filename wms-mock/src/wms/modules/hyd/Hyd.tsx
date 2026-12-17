@@ -25,6 +25,7 @@ import { RunSetupForm, RunsWorkspace, SIM_ROLES } from './SimPages'
 import { VersionsWorkspace } from './Versions'
 import { summarise, recommend, linkEnds } from './summary'
 import { MODEL_QA } from './data'
+import { LiveRecs } from './LiveRecs'
 
 export function useHyd() { const [, setT] = useState(0); useEffect(() => onDB(() => setT(t => t + 1)), []); return hyd() }
 function useTwinData() { const [d, setD] = useState<any>(null); useEffect(() => { loadTwin().then(setD) }, []); return d }
@@ -100,6 +101,8 @@ export function Recommendations({ screen }: { screen: Screen }) {
   return (<Page id={screen.id} title="Recommendations" sub="Rule-based advice from a model run of the approved version (M4-27): pressure below 21 m, velocity above 2 m/s (both assumed, V14-Q2), tank near overflow or empty, pump energy. Advice only: there is no Apply, Send to SCADA or set-point button (SEC-01).">
     <HydNav here={screen.id} />
     <div className="ban info" role="note">Read-only Phase 1: the WMS never sends a command to a PLC, SCADA system or valve. A recommendation is recorded as accepted or dismissed, and the field team acts on site.</div>
+    <LiveRecs />
+    <h2 className="hub-h">From a model run (M4-27)</h2>
     <div className="mm-bar"><label className="fld-inline">Run<select className="inp" value={run?.id || ''} onChange={e => setRunId(e.target.value)} data-testid="rec-run">{choices.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}</select></label>
       {run && <span className="model-chip"><span className="vk vk-model">Model</span> {approvedOf(town).label} · {run.id === 'base' ? 'base run' : run.id}{run.startIst ? ' · from ' + run.startIst + ' IST' : ''}</span>}</div>
     {!run || !m ? <Loading /> : advice.length === 0 ? <div className="ban ok">No rule fires for this run.</div> : advice.map(r => <div key={r.id} className="card p-3 mt-2" data-rec={r.id}><div className="flex gap-2 items-center"><code>{r.id}</code><b>{r.area}</b><span className="sp" />{done[r.id] ? <Status v={done[r.id] === 'Accepted' ? 'approved' : 'closed'} label={done[r.id]} /> : null}</div>
