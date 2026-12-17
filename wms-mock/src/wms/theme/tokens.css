@@ -392,3 +392,4 @@ body { font-family: var(--font-sans); }
 html.hl-exp .exptag:not([style]), html.hl-exp .phase-badge.ph-exp { outline: 2px solid var(--tag-orange-icon); outline-offset: 1px; box-shadow: 0 0 0 4px var(--tag-orange-bg); }
 html.hl-exp .sb-it:has(.exptag:not([style])) { background: var(--tag-orange-bg); }
 html.hl-exp .v12 div.ph:has(.phase-badge.ph-exp) { box-shadow: inset 4px 0 0 var(--tag-orange-icon); }
+.v12 .burst-t td, .v12 .burst-t th { white-space: normal; overflow-wrap: anywhere; }

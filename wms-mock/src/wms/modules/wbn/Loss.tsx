@@ -111,9 +111,9 @@ function BurstRule({ e, det }: { e: any; det: number }) {
   const dp = +(pRef - at.pressure).toFixed(2); const base = at.base ?? pre.reduce((a: number, x: any) => a + x.flow, 0) / Math.max(1, pre.length); const ratio = +(100 * at.flow / Math.max(1, base)).toFixed(1)
   const okP = dp >= 0.35, okQ = ratio > 150
   return <div className="card" style={{ padding: 16 }} data-testid="burst-rule"><h3 className="h">Why it fired · burst rule (M6-07, F-21)</h3>
-    <table className="t"><thead><tr><th>Leg</th><th>Now</th><th>Rule</th><th></th></tr></thead><tbody>
+    <div style={{ overflowX: 'auto' }}><table className="t sm burst-t"><thead><tr><th>Leg</th><th>Now</th><th>Rule</th><th></th></tr></thead><tbody>
       <tr><td>Pressure drop</td><td>{pRef.toFixed(2)} → {at.pressure.toFixed(2)} m = {dp} m ({(dp * 1.422).toFixed(2)} psi)</td><td>≥ 0.35 m (0.5 psi)</td><td>{okP ? '✓' : '—'}</td></tr>
       <tr><td>Flow surge</td><td>{at.flow.toFixed(1)} m³/h = {ratio} % of baseline {base.toFixed(1)} m³/h</td><td>&gt; 150 % of same-hour 7-day baseline</td><td>{okQ ? '✓' : '—'}</td></tr>
-      <tr><td>Held</td><td>more than 30 s</td><td>on-delay 30 s</td><td>✓</td></tr></tbody></table>
+      <tr><td>Held</td><td>more than 30 s</td><td>on-delay 30 s</td><td>✓</td></tr></tbody></table></div>
     <div className="subtle" style={{ fontSize: 12, marginTop: 6 }}>Both legs held → P1 "burst suspected" alarm and a pulse on the DMA map. Limits are edited in the alarm rule editor. Category stays editable (Burst, Leak, Overflow, Theft, Meter error, Unknown) until the event is closed.</div></div>
 }

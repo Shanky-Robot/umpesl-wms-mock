@@ -108,7 +108,7 @@ function EmergencyMap({ dma }: { dma: string }) {
   const W = 360, H = Math.round(360 * (y1 - y0) / Math.max(1e-9, x1 - x0)) || 240; const P = (p: number[]) => `${((p[0] - x0) / (x1 - x0) * W).toFixed(1)},${((y1 - p[1]) / (y1 - y0) * H).toFixed(1)}`
   return <figure style={{ margin: 0 }} data-testid="emergency-map"><svg viewBox={`-4 -4 ${W + 8} ${H + 8}`} role="img" aria-label={`Affected area ${dma} on the DMA map`} style={{ width: '100%', maxHeight: 260 }}>
     {feats.map((f: any) => f.rs.map((r: number[][], i: number) => <polygon key={f.code + i} points={r.map(P).join(' ')} style={{ fill: f.code.includes(dma) ? 'var(--tag-red-bg)' : 'var(--bg-subtle)', stroke: f.code.includes(dma) ? 'var(--tag-red-icon)' : 'var(--border-strong)', strokeWidth: f.code.includes(dma) ? 2 : 1 }}><title>{f.code}</title></polygon>))}</svg>
-    <figcaption className="subtle" style={{ fontSize: 11 }}>{dma} outlined (affected). Open the GIS map for pipes, valves and the isolation trace.</figcaption></figure>
+    <figcaption className="subtle" style={{ fontSize: 12 }}>{dma} outlined (affected). Open the GIS map for pipes, valves and the isolation trace.</figcaption></figure>
 }
 export function EmergencyView({ screen }: { screen: Screen }) {
   const { data, error, reload } = useApi<any>('/admin/v16/emergency'); const nav = useNavigate(); const [note, setNote] = useState(''); const [closing, setClosing] = useState(false)
