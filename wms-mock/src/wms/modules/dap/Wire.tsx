@@ -12,7 +12,7 @@ export type Tile = { key: string; label: string; value: React.ReactNode; unit?: 
 /** One row of headline tiles, as in the wireframe; each tile opens the page behind it. */
 export function KpiTiles({ tiles, ctx }: { tiles: Tile[]; ctx: Ctx }) {
   return <div className="kt-row" role="list">{tiles.map(t => t.hidden
-    ? <div key={t.key} className="kt kt-na" role="listitem" data-testid={'tile-' + t.key}><span className="kt-l">{t.label}</span><b className="kt-na-t">Not available for your role</b><span className="kt-s">NRW is hidden for the Viewer role (AR-05).</span></div>
+    ? <div key={t.key} className="kt kt-na" role="listitem" data-testid={'tile-' + t.key}><span className="kt-l">{t.label}</span><b className="kt-na-t">Not available for your role (AR-05)</b><span className="kt-s">NRW is hidden for the Viewer role (AR-05).</span></div>
     : <button key={t.key} type="button" className="kt" role="listitem" data-testid={'tile-' + t.key} title={t.title} onClick={() => t.to && ctx.nav(t.to)} disabled={!t.to}>
       <span className="kt-l">{t.label}{t.exp && <span className="exptag" style={{ marginLeft: 6 }}>EXP</span>}</span>
       <span className={'kt-v' + (t.cls ? ' ' + t.cls : '')}>{t.value}{t.unit && <small>{t.unit}</small>}</span>
@@ -95,7 +95,7 @@ export function RankTable({ rows, ctx, level }: { rows: any[]; ctx: Ctx; level: 
 }
 
 export function NrwTrend({ ctx }: { ctx: Ctx }) {
-  const t = ctx.data.nrw_trend; if (!t) return <div className="txt s">Not available for your role.</div>
+  const t = ctx.data.nrw_trend; if (!t) return <div className="txt s">Not available for your role (AR-05).</div>
   return <LineChart title={`Daily NRW %, target ${t.target} %`} labels={t.labels} series={[{ name: 'NRW %', values: t.values }]} refs={[{ y: t.target, label: `Target ${t.target} %`, tone: 'target' }]} unit="%" dec={1} height={150} xTicks={5} />
 }
 

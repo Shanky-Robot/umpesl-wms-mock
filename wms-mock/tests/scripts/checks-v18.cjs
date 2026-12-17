@@ -1,0 +1,84 @@
+// v1.8 checks (17-12-2026 shell and governance prompt: W-01, W-02, W-48..W-51). Needs the dev server.
+// Writes tests/out/checks-v18.json. Run: node tests/scripts/checks-v18.cjs
+const path = require('node:path'), fs = require('node:fs')
+const { chromium } = require('@playwright/test')
+const ROOT = path.resolve(__dirname, '../..')
+const BASE = process.env.BASE || 'http://localhost:5199'
+const USERS = { SA: 'sa@demo.umpesl.in', MG: 'mg@demo.umpesl.in', CR: 'cr.jhansi@demo.umpesl.in', FE: 'fe.jhansi@demo.umpesl.in', VW: 'vw@demo.umpesl.in', UA: 'ua.jhansi@demo.umpesl.in', DE: 'de@demo.umpesl.in', PA: 'pa@demo.umpesl.in' }
+const results = []
+const rec = (id, title, steps) => { const pass = steps.every(s => s[1]); results.push({ id, title, pass, steps: steps.map(([w, ok, d]) => ({ what: w, ok: !!ok, detail: d || '' })) }); console.log((pass ? 'PASS ' : 'FAIL ') + id + ' ' + title); steps.filter(s => !s[1]).forEach(s => console.log('     ✗ ' + s[0] + ' ' + (s[2] || ''))) }
+
+;(async () => {
+  const b = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {})
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }); const p = await ctx.newPage()
+  const errs = []; p.on('pageerror', e => { if (!/Failed to update a ServiceWorker/.test(e.message)) errs.push(e.message) }) // SW update race on reload (dev server), not app code
+  const wait = ms => p.waitForTimeout(ms)
+  const go = async (u, ms = 1500) => { await p.goto(BASE + u, { waitUntil: 'domcontentloaded' }); await wait(ms) }
+  const signIn = async role => { await go('/login', 400); await p.evaluate(() => { for (const k of Object.keys(localStorage)) if (/^wms-(auth|token|mock-session)/.test(k)) localStorage.removeItem(k) })
+    await go('/login', 500); await p.fill('#em', USERS[role]); await p.fill('#pw', 'Demo@1234'); await p.click('button[type=submit]'); await wait(800)
+    const c = await p.$('input[aria-label="Six-digit code"]'); if (c) { await c.fill('123456'); await wait(1300) } }
+  const api = (url, opts) => p.evaluate(async ([url, opts]) => { const { api } = await import('/src/wms/lib/api.ts'); try { return { ok: true, r: await api(url, opts || {}) } } catch (e) { return { ok: false, status: e.status, code: e.code, requestId: e.requestId, msg: e.message } } }, [url, opts])
+  const userId = email => p.evaluate(async email => { const { getDB } = await import('/mock/db.ts'); return getDB().users.find(u => u.email === email)?.id }, email)
+  await go('/login', 600); await p.evaluate(() => fetch('/__mock/reset', { method: 'POST' })); await wait(400)
+
+  // ---- V18-01 Shell (W-01): Project first in the scope bar, Phase 1 badge, data-age badges, alarm bell
+  await signIn('SA'); await go('/dashboard', 2500)
+  const shell = await p.evaluate(() => ({ prj: document.querySelector('[data-testid=scope-project]')?.textContent || '', first: document.querySelector('.scope > *')?.getAttribute('data-testid') || '',
+    ph1: document.querySelector('[data-testid=phase1-badge]')?.getAttribute('aria-label') || '', age: document.querySelector('[data-testid=data-age]')?.textContent || '', bell: document.querySelector('[data-testid=alarm-bell]')?.getAttribute('aria-label') || '' }))
+  await p.click('[data-testid=alarm-bell]'); await wait(1500); const bellUrl = p.url()
+  rec('V18-01', 'Console shell: Project in the scope bar, Phase 1 badge, SCADA and meter data age, P1/P2/P3 alarm bell', [
+    ['Scope bar starts with Project', shell.first === 'scope-project' && /UMPESL AMRUT 2.0/.test(shell.prj), shell.prj], ['Phase 1 monitoring-only badge', /Monitoring only/.test(shell.ph1)],
+    ['SCADA and meter badges', /SCADA/.test(shell.age) && /Meters up to/.test(shell.age), shell.age], ['Bell shows P1, P2, P3 counts', /P1, \d+ P2, \d+ P3/.test(shell.bell), shell.bell], ['Bell opens the alarm list', /alarms/.test(bellUrl), bellUrl]])
+
+  // ---- V18-02 Zones-only project relabels and hides levels (M1-01, M1-18)
+  await p.click('[data-testid=scope-project]'); await wait(300); await p.click('[data-scope-project=prj_pur]'); await wait(2500)
+  const pur = await p.evaluate(() => ({ scope: document.querySelector('[data-testid=scope]')?.textContent || '', bell: !!document.querySelector('[data-testid=alarm-bell]') }))
+  rec('V18-02', 'Purnia: Zone label, no Circle, DMA or Sub-DMA selectors', [['Zone selector', /Zone/.test(pur.scope), pur.scope], ['No Circle/DMA/Sub-DMA', !/Circle|DMA/.test(pur.scope)]])
+
+  // ---- V18-03 Super Admin read-only on a client-owned live project, PA grant with countdown and revoke (W-51)
+  const roBanner = await p.evaluate(() => document.querySelector('[data-testid=sa-banner]')?.textContent || '')
+  await go('/login', 400); await p.evaluate(() => { for (const k of Object.keys(localStorage)) if (/^wms-(auth|token|mock-session)/.test(k)) localStorage.removeItem(k) })
+  await go('/login', 500); await p.fill('#em', 'pa.purnia@demo.umpesl.in'); await p.fill('#pw', 'Demo@1234'); await p.click('button[type=submit]'); await wait(800)
+  { const c = await p.$('input[aria-label="Six-digit code"]'); if (c) { await c.fill('123456'); await wait(1300) } }
+  await go('/settings/project-access', 2000); await p.selectOption('select.inp', '2'); await p.fill('input[placeholder^="For example"]', 'Fix Zone 2 alarm limits (check)'); await p.click('[data-testid=grant-btn]'); await wait(1500)
+  const cd1 = await p.textContent('[data-testid=grant-countdown]').catch(() => ''); await wait(2100); const cd2 = await p.textContent('[data-testid=grant-countdown]').catch(() => '')
+  await p.getByRole('button', { name: 'Revoke grant now' }).click(); await wait(1200); const after = await p.locator('[data-testid=grant-none]').count()
+  rec('V18-03', 'Client-owned project: Super Admin read-only banner; PA grants 2 h with a live countdown and revokes', [
+    ['Read-only banner for Super Admin', /Read-only/.test(roBanner), roBanner.slice(0, 80)], ['Countdown shown', /left/.test(cd1 || ''), cd1], ['Countdown ticks', cd1 !== cd2, `${cd1} → ${cd2}`], ['Revoke ends the grant', after === 1]])
+
+  // ---- V18-04 Role-permission matrix: locked cells, reason, second approver, no self-approval (W-02, CA-06)
+  await p.evaluate(() => localStorage.setItem('wms-mock-project', 'prj_ump')); await signIn('SA'); await go('/settings/roles', 1800); await p.click('[data-testid=matrix-edit]'); await wait(300)
+  const locked = await p.locator('td[aria-label="VW: No access (locked)"]').count()
+  await p.locator('select[aria-label="Alarms · CR"]').selectOption('V'); await p.click('[data-testid=matrix-submit] button'); await wait(800)
+  const noReason = await p.locator('[data-testid=matrix-submit] [role=alert]').textContent().catch(() => '')
+  await p.fill('[data-testid=matrix-submit] input', 'Night shift reads alarms only (check)'); await p.click('[data-testid=matrix-submit] button'); await wait(1200)
+  const pending = await p.locator('[data-testid=matrix-pending]').count()
+  const reqs = await api('/admin/approval-requests?status=pending'); const req = ((reqs.r && (reqs.r.data || reqs.r)) || []).find(a => a.kind === 'role_perm')
+  const self = await api(`/admin/approval-requests/${req?.id}/approve`, { method: 'POST', body: { comment: 'ok' } })
+  const lockedApi = await api('/admin/v16/role-matrix', { method: 'PUT', body: { changes: [{ role: 'VW', key: 'nrw', to: 'V' }], reason: 'x' } })
+  await signIn('PA'); const ok2 = await api(`/admin/approval-requests/${req?.id}/approve`, { method: 'POST', body: { comment: 'ok' } }); await go('/settings/roles', 1500)
+  const cell = await p.locator('tr:has(td:text-is("Alarms")) td[aria-label^="CR:"]').first().getAttribute('aria-label').catch(() => '')
+  rec('V18-04', 'Role matrix edits need a reason and a second approver; locked cells stay locked', [
+    ['Viewer NRW cells locked', locked >= 3, String(locked)], ['Reason is mandatory', /reason/i.test(noReason || ''), noReason], ['Submit goes to approval (pending banner)', pending === 1],
+    ['Before/after diff on the request', !!req && (req.diff || []).some(d => /CR/.test(d.field) && d.before === 'Edit' && d.after === 'View'), JSON.stringify(req?.diff || '').slice(0, 90)],
+    ['Maker cannot approve', !self.ok && self.status === 403, String(self.status)], ['API refuses a locked cell (or a second pending change)', !lockedApi.ok, String(lockedApi.status)],
+    ['Second approver applies it', ok2.ok && /View/.test(cell || ''), cell]])
+
+  // ---- V18-05 Onboarding wizard (W-48..W-50)
+  await signIn('SA'); await go('/settings/projects/web-m1-27?project=prj_mzp&step=2', 1800); const prev = await p.locator('[data-testid=label-preview]').count()
+  await go('/settings/projects/web-m1-29?project=prj_mzp&step=4', 1500); const logos = await p.locator('[data-testid=wizard-logos] tbody tr').count()
+  await go('/settings/projects/web-m1-31?project=prj_mzp&step=7', 1500); await p.getByRole('button', { name: 'Send test push' }).click(); await wait(400)
+  const push = await p.locator('[data-testid=test-push] tbody tr').count()
+  rec('V18-05', 'Wizard: label preview, logo per level, test push', [['Label preview (step 2)', prev === 1], ['Logo rows for platform, project and each level (step 4)', logos >= 3, String(logos)], ['Test push lists accepted and rejected readings (step 7)', push === 4, String(push)]])
+
+  // ---- V18-06 Viewer: NRW tiles say AR-05, no Export; FE alarms view-only
+  await signIn('VW'); await go('/dashboard', 2500); const vw = await p.evaluate(() => ({ na: [...document.querySelectorAll('.kt-na-t')].map(x => x.textContent), exp: [...document.querySelectorAll('button')].filter(b => /^Export/.test(b.textContent || '')).length }))
+  await signIn('FE'); await go('/alarms', 2000); const feAck = await p.evaluate(() => [...document.querySelectorAll('button')].filter(b => /^(Acknowledge|Close alarm)$/.test((b.textContent || '').trim()) && !b.disabled).length)
+  rec('V18-06', 'Viewer NRW replaced with "Not available for your role (AR-05)" and no Export; Field Engineer cannot acknowledge or close', [
+    ['Viewer NRW tile text', vw.na.some(t => /AR-05/.test(t)), vw.na.join(' | ')], ['No Export for Viewer', vw.exp === 0, String(vw.exp)], ['FE has no active Acknowledge/Close', feAck === 0, String(feAck)]])
+
+  rec('V18-00', 'No page errors during the checks', [['Page errors', errs.length === 0, errs.slice(0, 3).join(' | ')]])
+  fs.mkdirSync(path.join(ROOT, 'tests/out'), { recursive: true })
+  fs.writeFileSync(path.join(ROOT, 'tests/out/checks-v18.json'), JSON.stringify({ run_at: new Date().toISOString(), results }, null, 1))
+  console.log(`checks-v18: ${results.filter(r => r.pass).length}/${results.length} pass`); await b.close()
+})()
