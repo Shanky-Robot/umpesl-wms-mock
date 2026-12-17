@@ -176,6 +176,9 @@ export const SAMPLE_V2 = [
   ',Pump,,,TW-15 Babina,,,AST-PMP-0099,Pump,PMP-JHS-099,Pump 015',
   'NTU 334,Turbidity analyser,NTU,0–400 NTU,DMA-03 inlet,DMA-03,JHS-DMA3-RTU1,,,,',
   'NTU 334,Turbidity analyser,NTU,0–100 NTU,DMA-03 inlet,DMA-03,JHS-DMA3-RTU1,,,,',
+  // v1.8 (W-52): one row left to the type template (unit and range blank) and one with no template and no range (correction queue).
+  'PIT 341,Pressure transmitter,,,DMA-03 inlet,DMA-03,JHS-DMA3-RTU1,,,,',
+  'LLG 342,Leak logger,,,DMA-03 inlet,DMA-03,JHS-DMA3-RTU1,,,,',
 ].join('\n')
 export function parseCsv(text: string): SheetRow[] {
   const lines: string[][] = []; let row: string[] = [], cell = '', q = false

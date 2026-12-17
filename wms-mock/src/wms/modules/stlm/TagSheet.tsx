@@ -67,10 +67,27 @@ export function TagSheetUpload({ open, onClose, sample }: { open: boolean; onClo
         {pv.changed.length > 0 && <><h3 className="mt-2">Changed</h3><ul className="np-notes">{pv.changed.map(c => <li key={c.row.tag_id}><span className="mono">{c.row.tag_id}</span>: {c.fields.map(f => `${f} → ${(c.row as any)[f]}`).join(', ')}</li>)}</ul></>}
         {pv.unmatched.length > 0 && <><h3 className="mt-2">Unmatched (not applied)</h3><ul className="np-notes">{pv.unmatched.map(r => <li key={r.master_pump_id || r.tag_id}><span className="mono">{r.master_pump_id || r.tag_id}</span> · {r.site}: no pump or tag in the master register has these IDs or aliases ({r.aliases || '—'})</li>)}</ul></>}
         {pv.duplicates.length > 0 && <div className="ban warn mt-2" role="note">Duplicate IDs in the sheet: {pv.duplicates.join(', ')}. Only the first row of each is read.</div>}
+        {rows && <TemplateCheck rows={rows} dups={pv.duplicates} />}
         <div className="txt s mt-2">{pv.unchanged} row(s) match the register and change nothing.</div>
       </div>}
       {sent && <div className="ban ok" role="status">Submitted: <b>{sent}</b> is waiting for a second person in the <a href="/approvals">Approval inbox</a>. Nothing changes until it is approved.</div>}
     </Drawer.Body>
     <Drawer.Footer><Button variant="secondary" onClick={onClose}>Close</Button><Button disabled={!pv || busy || !!sent || (!pv.changes.length && !pv.added.length && !pv.changed.length)} isLoading={busy} onClick={submit}>Submit for approval</Button></Drawer.Footer>
   </Drawer.Content></Drawer>)
+}
+
+/** v1.8 (M2-02, W-52): unit and range auto-filled from the instrument type template; rows still missing a range, and
+ *  duplicate IDs, go to the correction queue (quarantine) instead of the register. Tags with history are retired, never deleted. */
+const TEMPLATES: Record<string, { unit: string; range: string }> = { PIT: { unit: 'm', range: '0–60' }, FIT: { unit: 'm³/h', range: '0–600' }, LIT: { unit: 'm', range: '0–20' },
+  HLT: { unit: 'm', range: '0–20' }, RLT: { unit: 'm', range: '0–20' }, NTU: { unit: 'NTU', range: '0–10' }, RCA: { unit: 'mg/L', range: '0–5' }, PH: { unit: 'pH', range: '0–14' } }
+function TemplateCheck({ rows, dups }: { rows: SheetRow[]; dups: string[] }) {
+  const tagRows = rows.filter(r => r.tag_id && !r.master_pump_id)
+  const typeOf = (r: SheetRow) => (r.tag_id.split(/[\s_]/)[0] || '').toUpperCase()
+  const filled = tagRows.filter(r => (!r.unit || !r.range) && TEMPLATES[typeOf(r)])
+  const quarantine = [...tagRows.filter(r => !r.range && !TEMPLATES[typeOf(r)]).map(r => ({ id: r.tag_id, why: 'Missing range; no template for type ' + (typeOf(r) || '—') })), ...dups.map(d => ({ id: d, why: 'Duplicate ID in the sheet' }))]
+  return <div className="card mt-2" style={{ padding: 12 }} data-testid="tag-template-check"><b style={{ fontWeight: 600 }}>Template auto-fill and correction queue</b>
+    <p className="txt s" style={{ margin: '4px 0 8px' }}>{filled.length} row{filled.length === 1 ? '' : 's'} auto-filled from the instrument type template (unit, range, storage mode) · {quarantine.length} row{quarantine.length === 1 ? '' : 's'} held in the correction queue. Tags that already have history are retired, never deleted.</p>
+    {filled.length > 0 && <table className="t sm"><thead><tr><th>Tag</th><th>Type</th><th>Unit</th><th>Range</th></tr></thead><tbody>{filled.slice(0, 8).map(r => { const t = TEMPLATES[typeOf(r)]; return <tr key={'f' + r.tag_id}><td>{r.tag_id}</td><td>{typeOf(r)}</td><td>{r.unit || <>{t.unit} <span className="bdg b-blue">template</span></>}</td><td>{r.range || <>{t.range} <span className="bdg b-blue">template</span></>}</td></tr> })}</tbody></table>}
+    {quarantine.length > 0 && <table className="t sm" style={{ marginTop: 8 }}><thead><tr><th>Tag</th><th>Held because</th></tr></thead><tbody>{quarantine.map(q => <tr key={'q' + q.id + q.why}><td>{q.id}</td><td><span className="bdg b-orange">Correction queue</span> {q.why}</td></tr>)}</tbody></table>}
+  </div>
 }
