@@ -8,6 +8,7 @@ import { useUi, ui } from '../lib/ui-state'
 import { EXP_KEYS, NRW_KEYS, PHASE2_ITEMS, M2_NAV } from '@mock/access'
 import { ScopePicker } from './ScopePicker'
 import { SearchPalette } from './SearchPalette'
+import { DemoTools } from './UatGuide'
 import { HeaderStatus, PhaseBadge, Countdown } from './HeaderStatus'
 import { api } from '../lib/api'
 import { fmtDateTime } from '../lib/format'
@@ -272,7 +273,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <div className="mn">
         <Topbar />
         {/* v1.8 (W-01): status strip under the top bar, always visible: Phase 1 badge, data-age badges, alarm counts. */}
-        <div className="tb2" role="region" aria-label="Status"><PhaseBadge /><span className="sp" /><HeaderStatus /></div>
+        <div className="tb2" role="region" aria-label="Status"><PhaseBadge /><DemoTools /><span className="sp" /><HeaderStatus /></div>
         {user?.role === 'SUP' && <div className="ban warn" role="status" style={{ margin: '8px 24px 0' }}>Support access · ticket {user.support_ticket} · read-only · expires {fmtDateTime(user.support_expires_at!)}</div>}
         <AccessBanner />
         <DataLiveBanner />

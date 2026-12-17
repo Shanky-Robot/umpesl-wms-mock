@@ -384,3 +384,11 @@ body { font-family: var(--font-sans); }
 /* v1.8 (M2-20): element opened from the plant alarm banner */
 .v12 .m2-hl { outline: 2px solid var(--tag-orange-icon); outline-offset: 2px; border-radius: 8px; }
 .v12 .m2-alarm-link { font: inherit; padding: 0; background: none; border: 0; text-decoration: underline; cursor: pointer; color: inherit; }
+/* v1.8 master prompt: demo tools in the status strip and the Expansion highlight */
+.v12 .tb2 .tb2-btn { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 12px; font-size: 12px; border: 1px dashed var(--border-strong); background: transparent; color: var(--fg-subtle); cursor: pointer; white-space: nowrap; }
+.v12 .tb2 .tb2-btn.on { border-style: solid; background: var(--tag-orange-bg); color: var(--tag-orange-text); border-color: var(--tag-orange-border); }
+.v12 .tb2 .tb2-btn:focus-visible { outline: 2px solid var(--fg-interactive); outline-offset: 1px; }
+@media (max-width: 900px) { .v12 .tb2 .tb2-l { display: none; } }
+html.hl-exp .exptag:not([style]), html.hl-exp .phase-badge.ph-exp { outline: 2px solid var(--tag-orange-icon); outline-offset: 1px; box-shadow: 0 0 0 4px var(--tag-orange-bg); }
+html.hl-exp .sb-it:has(.exptag:not([style])) { background: var(--tag-orange-bg); }
+html.hl-exp .v12 div.ph:has(.phase-badge.ph-exp) { box-shadow: inset 4px 0 0 var(--tag-orange-icon); }

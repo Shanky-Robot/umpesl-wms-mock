@@ -222,6 +222,8 @@ Found while building BA prompt v1.1 in the cloud session (branch `ba-v1.1-cloud`
 | D-148 | New-alarm toasts (W-28) | Alarms only showed in the list and the bell. | Status strip compares counts each refresh (navigation, every minute); a rise shows one non-blocking toast with Open. No toast on the first load or after a scope change. |
 | D-149 | Emergency view (TP-19) | No map or work orders. | Delivered Jhansi DMA polygons as an offline SVG with the affected DMA outlined; open work orders with assignees when Expansion is on. |
 | D-150 | Prompt 6 apps and portal | Prompt asks for consumer app, citizen portal and FE mobile frame. | Not built: Shanky kept D-60 on 17-12-2026. |
+| D-151 | Expansion highlight (master prompt §1) | EXP only shown as small tags. | Status-strip toggle outlines EXP tags, EXP page headers and EXP menu items (class `hl-exp` on html, key `wms-hl-exp`). |
+| D-152 | UAT walkthrough (master prompt §5) | AC list only in the PRD. | Drawer with AC-01..AC-35 (PRD 14), what to look for, and a link that signs in as the right role; AC-11 not in the mock (D-60). Next D-number D-153. |
 
 ## Open questions for UMPESL
 

@@ -144,6 +144,13 @@ const rec = (id, title, steps) => { const pass = steps.every(s => s[1]); results
   await signIn('CR'); await go('/alarms/web-m5-09', 4000); const em = await p.locator('[data-testid=emergency-map] polygon').count(); const emt = await p.locator('main, body').first().innerText()
   rec('V18-11', 'Emergency view shows the affected area, open work orders and field staff', [['Affected DMA map', em >= 3, String(em)], ['Work orders section', /Open work orders and field staff/.test(emt)]])
 
+  // ---- V18-12 Master prompt: Expansion highlight and UAT walkthrough
+  await signIn('SA'); await go('/dashboard', 2500); await p.click('[data-testid=hl-exp]'); await wait(300); const hlOn = await p.evaluate(() => document.documentElement.classList.contains('hl-exp'))
+  await p.click('[data-testid=hl-exp]'); await wait(200); const hlOff = await p.evaluate(() => !document.documentElement.classList.contains('hl-exp'))
+  await p.click('[data-testid=uat-open]'); await wait(400); const acs = await p.locator('[data-testid=uat-list] li').count()
+  await p.click('[aria-label="Open AC-10 as SA"]'); await wait(2500); const ac10 = p.url()
+  rec('V18-12', 'Highlight Phase 1 Expansion toggle; UAT walkthrough lists AC-01..AC-35 and opens the screen', [['Highlight on/off', hlOn && hlOff], ['35 acceptance criteria', acs === 35, String(acs)], ['AC-10 opens the Sub-DMA balance', /web-m5-03/.test(ac10), ac10]])
+
   rec('V18-00', 'No page errors during the checks', [['Page errors', errs.length === 0, errs.slice(0, 3).join(' | ')]])
   fs.mkdirSync(path.join(ROOT, 'tests/out'), { recursive: true })
   fs.writeFileSync(path.join(ROOT, 'tests/out/checks-v18.json'), JSON.stringify({ run_at: new Date().toISOString(), results }, null, 1))

@@ -6,6 +6,7 @@ import personXadd_ from '@material-symbols/svg-400/outlined/person_add.svg?raw'
 import group_ from '@material-symbols/svg-400/outlined/group.svg?raw'
 import lock_ from '@material-symbols/svg-400/outlined/lock.svg?raw'
 import visibility_ from '@material-symbols/svg-400/outlined/visibility.svg?raw'
+import checklist_ from '@material-symbols/svg-400/outlined/checklist.svg?raw'
 import visibilityXoff_ from '@material-symbols/svg-400/outlined/visibility_off.svg?raw'
 import check_ from '@material-symbols/svg-400/outlined/check.svg?raw'
 import checkXcircle_ from '@material-symbols/svg-400/outlined/check_circle.svg?raw'
@@ -81,6 +82,7 @@ const SVG = {
   group: group_,
   lock: lock_,
   visibility: visibility_,
+  checklist: checklist_,
   visibility_off: visibilityXoff_,
   check: check_,
   check_circle: checkXcircle_,

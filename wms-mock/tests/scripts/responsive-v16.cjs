@@ -1,4 +1,4 @@
-// BA prompt v1.6 §9: responsive and accessibility sweep. Widths 1440, 1366, 1024, 768, 390 over key routes.
+// BA prompt v1.6 §9: responsive and accessibility sweep. Widths 1440, 1366, 1280 (v1.8 TP-43 tablet), 1024, 768, 390 over key routes.
 // Per page: sideways scroll of the page (tables/charts may scroll inside their own box), text under 12 px,
 // touch targets under 44 px below 1024, icon-only buttons without a name, images without alt.
 // Writes tests/out/responsive-v16.json. Run: node tests/scripts/responsive-v16.cjs (dev server on 5199).
@@ -6,7 +6,7 @@ const path = require('node:path'), fs = require('node:fs')
 const { chromium } = require('@playwright/test')
 const ROOT = path.resolve(__dirname, '../..'); const BASE = process.env.BASE || 'http://localhost:5199'
 const ROUTES = (process.env.ROUTES || '/dashboard,/alarms,/consumers,/meters,/water-balance,/settings,/settings/thresholds,/settings/users,/scada/trends,/energy/web-en-05,/gis/web-m4-03,/gis/web-m4-18,/reports/web-m5-11,/alarms/web-m5-09,/meters/web-m3-10,/billing/web-m3-17,/settings/meter-vendors,/settings/approval-rules,/settings/session-policy,/dashboard/shr-04,/consumers/web-m3-11,/twin').split(',')
-const WIDTHS = [[1440, 900], [1366, 768], [1024, 768], [768, 1024], [390, 844]]
+const WIDTHS = [[1440, 900], [1366, 768], [1280, 800], [1024, 768], [768, 1024], [390, 844]]
 ;(async () => {
   const b = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}); const out = { run_at: new Date().toISOString(), pages: [], totals: {} }
   for (const [w, h] of WIDTHS) {
