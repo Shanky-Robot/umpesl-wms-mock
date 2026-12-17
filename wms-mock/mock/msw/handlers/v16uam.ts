@@ -3,7 +3,8 @@
 // direct but audited (the approval-rules seed says they need no second approver).
 import { http, HttpResponse } from 'msw'
 import { getDB, persist, audit, now } from '../../db'
-import { sendError, currentUser, scopeIds } from '../util'
+import { sendError, currentUser, scopeIds, userProject } from '../util'
+import { ACCESS, ALL_KEYS, permissionsFor, matrixLocked, type Lvl } from '../../access'
 import { makerChecker, ON_APPROVE, ON_REJECT } from './governance'
 import type { StaffUser } from '../../seed/users'
 
@@ -71,6 +72,10 @@ export function v16uam(): V16Uam {
 const done = (s: string) => /^(Done|\d+ DMAs|\d[\d,]*|7 \/ 7)$/.test(s)
 const gates = (g: V16Uam['expansion'][string]) => [['Boundary and DMAs', /DMAs/.test(g.boundary)], ['Consumers imported', done(g.consumers)], ['Meters mapped', g.meters === 'Done' || g.meters === '100 %'], ['SCADA sites', g.scada === 'Done'], ['GIS (Section 11)', g.gis === '7 / 7']] as [string, boolean][]
 
+// v1.8 (W-02, CA-06, CA-11): role-permission matrix changes. Always a second approver (fixed entry on the maker-checker list).
+const MX = () => { const d = getDB() as any; d.records.role_matrix = d.records.role_matrix || {}; return d.records as { role_matrix: Record<string, Record<string, Lvl>>; role_matrix_pending?: string | null } }
+ON_APPROVE.role_perm = a => { const r = MX(); for (const c of a.payload.changes as { role: string; key: string; to: Lvl }[]) { r.role_matrix[c.role] = { ...(r.role_matrix[c.role] || {}), [c.key]: c.to } } r.role_matrix_pending = null }
+ON_REJECT.role_perm = () => { MX().role_matrix_pending = null }
 ON_APPROVE.custom_role = a => { const r = v16uam().roles.find(x => x.id === a.entity_id); if (r) r.state = 'active' }
 ON_APPROVE.approval_rules = a => { const s = v16uam(); s.rules = a.payload.rules; s.rules_pending = null }
 ON_APPROVE.session_policy = a => { const s = v16uam(); s.policy = a.payload.policy; s.policy_pending = null }
@@ -101,6 +106,24 @@ export const v16UamHandlers = [
     ;(row as any).state = 'pending'
     const diff = ROLE_FEATURES.filter(([k]) => row.features[k] !== tpl[k]).map(([k, l]) => ({ field: l, before: tpl[k], after: row.features[k] }))
     const res = makerChecker(u!, 'custom_role', `Custom role · ${name}`, 'role', row.id, 'prj_ump', diff.length ? diff : [{ field: 'Role', before: '—', after: name }], { id: row.id }); persist(); return res
+  }),
+  // WEB-M1-12 role-permission matrix (W-02)
+  http.get('*/admin/v16/role-matrix', ({ request }) => { const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
+    const r = MX(); return HttpResponse.json({ overrides: r.role_matrix, pending: r.role_matrix_pending || null, can_edit: ['SA', 'PA'].includes(u.role) }) }),
+  http.put('*/admin/v16/role-matrix', async ({ request }) => {
+    const { u, err } = guard(request, ['SA', 'PA']); if (err) return err
+    const r = MX(); if (r.role_matrix_pending) return sendError('CONFLICT', `A matrix change is already waiting for approval (${r.role_matrix_pending}).`)
+    const b = await body(request); const changes = (Array.isArray(b.changes) ? b.changes : []) as { role: string; key: string; to: Lvl }[]
+    if (!String(b.reason || '').trim()) return sendError('VALIDATION', 'Enter the reason for the change.', { field: 'reason' })
+    if (!changes.length) return sendError('VALIDATION', 'Nothing changed.')
+    for (const c of changes) {
+      if (!ACCESS[c.role] || !(ALL_KEYS as readonly string[]).includes(c.key) || !['E', 'V', 'O', '-'].includes(c.to)) return sendError('VALIDATION', `Unknown cell ${c.role} · ${c.key}.`)
+      const lock = matrixLocked(c.role, c.key); if (lock) return sendError('FORBIDDEN', `Locked cell: ${lock}.`, { field: `${c.role}:${c.key}` })
+    }
+    const LV: Record<string, string> = { E: 'Edit', V: 'View', O: 'Own items', '-': 'No access', A: 'Approve' }
+    const diff = changes.map(c => ({ field: `${c.role} · ${c.key}`, before: LV[permissionsFor(c.role).menus[c.key] || '-'], after: LV[c.to] }))
+    const res = makerChecker(u!, 'role_perm', 'Role-permission change', 'config', 'role_matrix', userProject(u!), diff, { changes, reason: String(b.reason).trim() })
+    r.role_matrix_pending = getDB().approvals[0].id; persist(); return res
   }),
   // WEB-M1-16 approval rules
   http.get('*/admin/v16/approval-rules', ({ request }) => { const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')

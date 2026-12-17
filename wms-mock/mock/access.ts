@@ -1,6 +1,7 @@
 // Role access per menu item (E edit, V view, A approve, O own, - none). Derived from the v1.2 "Roles"
 // and access grids per screen; where v1.2 is silent the value is a mock assumption (docs/OPEN_POINTS.md OP-ACC-*).
 import type { RoleCode } from './seed/users'
+import { getDB } from './db'
 export type Lvl = 'E' | 'V' | 'A' | 'O' | '-'
 // Prompt v1.2: 'hyd' (Hydraulic model) and the Digital Twin group (dtw-*, playback = WEB-M5-15, forecasts = WEB-M5-14).
 export const DTW_KEYS = ['dtw-overview', 'dtw-state', 'dtw-profile', 'playback', 'dtw-health', 'forecasts', 'dtw-supply', 'dtw-tanks', 'dtw-anom', 'dtw-maint', 'dtw-pumps', 'dtw-wq', 'dtw-scen'] as const
@@ -35,6 +36,8 @@ export function permissionsFor(role: RoleCode | string, grant = false, exportGra
   const base = ACCESS[role] || all('-'); const a: Record<string, Lvl> = { ...base }
   // Shanky 15-12-2026 (D-120): besides SA, PA and UA, any user given settings access may change thresholds, instrument ranges and alarm rules.
   if (settingsGrant) for (const k of ['cfg', 'thresholds', 'tags', 'alarmrules']) a[k] = 'E'
+  // v1.8 (W-02, CA-06): approved role-permission matrix changes (each one passed a second approver). Locked cells never change.
+  const ov = matrixOverrides()[role]; if (ov) for (const [k, l] of Object.entries(ov)) if (!matrixLocked(role, k)) a[k] = l
   for (const [k, p] of Object.entries(KEY_ALIAS)) if (!(k in base)) a[k] = base[p] ?? '-'
   // v1.6 §10.4 (D-109): Calculation reference is read-only for every role with Settings access; Viewer excluded (worked examples carry NRW figures, AR-05).
   if (!('calcref' in base)) a.calcref = role !== 'VW' && SETTINGS.some(k => base[k] && base[k] !== '-') ? 'V' : '-'
@@ -43,3 +46,14 @@ export function permissionsFor(role: RoleCode | string, grant = false, exportGra
 export const NRW_KEYS = new Set(['nrw', 'mnf', 'loss', 'iwa'])
 /** Module-2 prototype page → menu key. */
 export const M2_NAV: Record<string, string> = { 'water-network': 'water-network', live: 'live', site: 'live', plant: 'live', trends: 'trends', quality: 'quality', wq: 'wq', health: 'health', sources: 'sources', ingestion: 'ingestion', apidocs: 'apidocs', types: 'types', sites: 'sites', 'site-detail': 'sites', tags: 'tags', diagrams: 'diagrams', dwg: 'diagrams', builder: 'diagrams', log: 'log' }
+
+/** v1.8 (W-02): approved matrix changes per role, kept in the mock DB. */
+export function matrixOverrides(): Record<string, Record<string, Lvl>> {
+  try { return ((getDB() as any).records?.role_matrix as Record<string, Record<string, Lvl>>) || {} } catch { return {} }
+}
+/** Locked cells (W-02, AR-04, AR-05): Viewer never gets NRW; Super Admin keeps full access so the matrix can always be repaired. */
+export function matrixLocked(role: string, key: string): string | null {
+  if (role === 'VW' && NRW_KEYS.has(key)) return 'Viewer never sees NRW (AR-05)'
+  if (role === 'SA') return 'Super Admin keeps full access'
+  return null
+}
