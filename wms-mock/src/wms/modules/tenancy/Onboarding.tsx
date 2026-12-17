@@ -87,6 +87,8 @@ export function Onboarding({ screen }: { screen: Screen }) {
   const set = (k: string, v: any) => setP({ ...p, [k]: v })
   const topLbl: string = (p.levels.find((l: any) => l.on !== false) || {}).en || 'Zone'
   const live = p.status === 'live'
+  const topIsUlb = (p.levels.find((l: any) => l.key === 'circle') || {}).on === false
+  const ulbRaw: string = (p.levels.find((l: any) => l.key === 'ulb') || {}).en || 'Local body'; const ulbLbl = /^[A-Z]+$/.test(ulbRaw) ? ulbRaw : ulbRaw.toLowerCase()
   const attn = (i: number) => !live && ((i === 6 && p.checks.some((c: any) => c.state !== 'passed')) || (i === 5 && !p.people.some((x: any) => x.role === 'PA') && p.step > 5))
   const exit = () => nav(pathOf(byId.get('WEB-M1-06')!))
   return (<Layer><div className="ui-wz" data-screen-id={screen.id} role="dialog" aria-modal="true" aria-label={`Set up ${p.name || 'Project'}`}>
@@ -115,16 +117,19 @@ export function Onboarding({ screen }: { screen: Screen }) {
                 <td><input className="inp" aria-label={`English label ${i + 1}`} value={l.en} disabled={l.on === false} onChange={e => set('levels', p.levels.map((x: any, j: number) => j === i ? { ...x, en: e.target.value } : x))} /></td>
                 <td><input className="inp" aria-label={`English plural ${i + 1}`} value={l.en_pl || ''} disabled={l.on === false} onChange={e => set('levels', p.levels.map((x: any, j: number) => j === i ? { ...x, en_pl: e.target.value } : x))} /></td>
                 <td><input className="inp" lang="hi" aria-label={`Hindi label ${i + 1}`} value={l.hi} onChange={e => set('levels', p.levels.map((x: any, j: number) => j === i ? { ...x, hi: e.target.value } : x))} /></td></tr>)}</tbody></table>
-            <p className="txt s">Zone / Circle, DMA and Sub-DMA are optional (M1-01). Sub-DMA needs DMA. An unused level is hidden from every screen, filter and report; a zones-only project stores zones as local bodies (16.2.35).</p></>}
+            <p className="txt s">Zone / Circle, DMA and Sub-DMA are optional (M1-01). Sub-DMA needs DMA. An unused level is hidden from every screen, filter and report; a zones-only project stores zones as local bodies (16.2.35).</p>
+            <LabelPreview p={p} /></>}
           {step === 3 && <><Text size="small" className="text-ui-fg-subtle">Top level of the hierarchy ({topLbl}). Lower levels come from the GIS layers in step 6.</Text>
-            <ul style={{ margin: 0, paddingLeft: 18 }}>{p.hierarchy.map((h: string, i: number) => <li key={i} style={{ margin: '4px 0' }}>{h} <button className="lnk" onClick={() => set('hierarchy', p.hierarchy.filter((_: any, j: number) => j !== i))}>Remove</button></li>)}{!p.hierarchy.length && <li style={{ listStyle: 'none', color: 'var(--fg-muted)' }}>Nothing added yet.</li>}</ul>
+            {/* v1.8 (W-49, M1-19): each local body carries its own data-live flag, so local bodies can go live in waves. */}
+            <table className="t" data-testid="wizard-hierarchy"><thead><tr><th>{topLbl}</th>{topIsUlb && <th>Data live</th>}<th /></tr></thead><tbody>
+              {p.hierarchy.map((h: string, i: number) => <tr key={i}><td>{h}</td>
+                {topIsUlb && <td><label className="tg"><input type="checkbox" role="switch" aria-label={`${h} data live`} checked={!!(p.data_live || {})[h]} onChange={e => set('data_live', { ...(p.data_live || {}), [h]: e.target.checked })} /> {(p.data_live || {})[h] ? 'On' : 'Off (screens viewable for testing)'}</label></td>}
+                <td><button className="lnk" onClick={() => set('hierarchy', p.hierarchy.filter((_: any, j: number) => j !== i))}>Remove</button></td></tr>)}
+              {!p.hierarchy.length && <tr><td colSpan={3} style={{ color: 'var(--fg-muted)' }}>Nothing added yet.</td></tr>}</tbody></table>
+            <p className="txt s">{topIsUlb ? `Alarms, notifications and KPIs of a ${topLbl.toLowerCase()} run only while its data-live flag is on. Switch it on when its files pass the data gate (step 6) and its acceptance.` : `The data-live flag is set per ${ulbLbl} once ${ulbLbl} rows come in from the hierarchy sheet or the GIS layers (step 6), and later in Settings › Local bodies.`}</p>
             <div style={{ display: 'flex', gap: 8 }}><Button size="small" variant="secondary" onClick={() => set('hierarchy', [...p.hierarchy, `${topLbl} ${p.hierarchy.length + 1}`])}>Add {topLbl.toLowerCase()}</Button>
               <Button size="small" variant="secondary" onClick={() => { set('hierarchy', [...p.hierarchy, 'Zone 4', 'Zone 5']); toast.info('Imported 2 rows from hierarchy sheet', { description: 'Mock: sample sheet with 2 new zones.' }) }}>Import from sheet</Button></div></>}
-          {step === 4 && <><Text size="small" className="text-ui-fg-subtle">Logos print on reports, bills and the portal. PNG or SVG, up to 1 MB.</Text>
-            {(['left', 'right'] as const).map(k => <div key={k} className="card" style={{ padding: 12, display: 'flex', alignItems: 'center', gap: 12 }}>
-              <div aria-hidden style={{ width: 64, height: 40, border: '1px dashed var(--border)', display: 'grid', placeItems: 'center', fontSize: 11 }}>{p.logos[k] ? 'LOGO' : '—'}</div>
-              <div style={{ flex: 1 }}>{k === 'left' ? 'Client logo (left)' : 'Operator logo (right)'} · {p.logos[k] ? 'Uploaded' : 'Not uploaded'}</div>
-              <Button size="small" variant="secondary" onClick={() => set('logos', { ...p.logos, [k]: !p.logos[k] })}>{p.logos[k] ? 'Remove' : 'Upload'}</Button></div>)}</>}
+          {step === 4 && <LevelLogos p={p} set={set} topLbl={topLbl} />}
           {step === 5 && <><Text size="small" className="text-ui-fg-subtle">Invitations go out at go-live. A Project Admin is required before go-live.</Text>
             <table className="t"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>State</th></tr></thead><tbody>{p.people.map((x: any) => <tr key={x.email}><td>{x.name}</td><td>{x.email}</td><td>{x.role}</td><td><Status v={x.state} label={x.state === 'invited' ? 'Invites at go-live' : x.state} /></td></tr>)}
               {!p.people.length && <tr><td colSpan={4} style={{ color: 'var(--fg-muted)' }}>No one added yet.</td></tr>}</tbody></table>
@@ -133,7 +138,8 @@ export function Onboarding({ screen }: { screen: Screen }) {
           {step === 6 && <><Text size="small" className="text-ui-fg-subtle">Data gate: every file must pass its checks before go-live.</Text><Checks p={p} pid={pid} onFix={reload} /></>}
           {step === 7 && <><Text size="small" className="text-ui-fg-subtle">Where live data comes from. Keys and PLC logins are set later in Settings → Data sources.</Text>
             <ul style={{ margin: 0, paddingLeft: 18 }}>{p.sources.map((s: string) => <li key={s}>{s}</li>)}</ul>
-            <Button size="small" variant="secondary" onClick={() => set('sources', [...p.sources, 'AMI vendor feed'])} disabled={p.sources.includes('AMI vendor feed')}>Add AMI vendor feed</Button></>}
+            <Button size="small" variant="secondary" onClick={() => set('sources', [...p.sources, 'AMI vendor feed'])} disabled={p.sources.includes('AMI vendor feed')}>Add AMI vendor feed</Button>
+            <TestPush p={p} set={set} /></>}
           {step === 8 && <><Text size="small" className="text-ui-fg-subtle">SCADA pages built from the P&IDs in step 6. Pages are published from the P&ID builder.</Text>
             <p>{p.scada_pages} page{p.scada_pages === 1 ? '' : 's'} drafted.</p><Button size="small" variant="secondary" onClick={() => nav('/settings/scada/diagrams')}>Open P&ID builder</Button></>}
           {step === 9 && <GoLive p={p} pid={pid} onDone={reload} role={user?.role || ''} />}
@@ -206,4 +212,43 @@ function GoLive({ p, pid, onDone, role }: { p: any; pid: string; onDone: () => v
     {ask && <Dialog title={`Put ${p.name} live?`} onClose={() => setAsk(false)} testid="golive-confirm" footer={<><UiButton size="sm" onClick={() => setAsk(false)}>Cancel</UiButton><UiButton size="sm" kind="pri" onClick={goLive}>Go live</UiButton></>}>
       <p>Go-live can’t be undone. The Project becomes Live with your name and today’s date{pa ? `, and ${pa.name} (Project Admin) is notified` : ''}.</p></Dialog>}
   </>
+}
+
+/** v1.8 (W-48, M1-18): how the labels look in the header, breadcrumb and a report title before saving. */
+function LabelPreview({ p }: { p: any }) {
+  const on = p.levels.filter((l: any) => l.on !== false)
+  const ex = (l: any) => l.key === 'ulb' ? (p.hierarchy[0] && on[0]?.key === 'ulb' ? p.hierarchy[0] : `${l.en || 'Local body'} 1`) : l.key === 'circle' ? (p.hierarchy[0] || 'North') : l.key === 'dma' ? 'DMA-01' : 'Sub-DMA 1A'
+  return <div className="card" style={{ padding: 12 }} data-testid="label-preview"><b style={{ fontWeight: 600 }}>Preview</b>
+    <dl className="kv" style={{ marginTop: 6 }}>
+      <dt>Header</dt><dd>{['Project', ...on.map((l: any) => l.en)].map((x: string) => <span key={x} className="bdg b-grey" style={{ marginRight: 4 }}>{x}</span>)}</dd>
+      <dt>Breadcrumb</dt><dd>{[p.name || 'Project', ...on.map(ex)].join(' › ')}</dd>
+      <dt>Report title</dt><dd>Daily water balance · {ex(on.find((l: any) => l.key === 'ulb') || { key: 'ulb' })}</dd>
+      <dt>Hindi</dt><dd lang="hi">{on.map((l: any) => l.hi).filter(Boolean).join(' › ') || '—'}</dd>
+    </dl></div>
+}
+
+/** v1.8 (W-49, CA-15): one logo per level. A level uses the logo of the level above unless it has its own. */
+function LevelLogos({ p, set, topLbl }: { p: any; set: (k: string, v: any) => void; topLbl: string }) {
+  const ll: Record<string, string> = p.level_logos || {}
+  return <><Text size="small" className="text-ui-fg-subtle">Header, dashboards, reports, exports and bills show the logo of the scope they belong to. A level without its own logo shows the logo of the level above. PNG or SVG, with a preview before saving.</Text>
+    <table className="t" data-testid="wizard-logos"><thead><tr><th>Level</th><th>Name</th><th>Logo</th><th /></tr></thead><tbody>
+      <tr><td>Platform</td><td>UMPESL WMS</td><td>Platform logo (set by Super Admin)</td><td /></tr>
+      <tr><td>Project</td><td>{p.name || 'New Project'}</td><td>{p.logos.left ? 'Own logo uploaded' : 'Platform logo'}</td>
+        <td><Button size="small" variant="secondary" onClick={() => set('logos', { ...p.logos, left: !p.logos.left })}>{p.logos.left ? 'Remove' : 'Upload'}</Button></td></tr>
+      {p.hierarchy.map((h: string) => <tr key={h}><td>{topLbl}</td><td>{h}</td>
+        <td><select className="inp" aria-label={`${h} logo`} value={ll[h] || 'above'} onChange={e => set('level_logos', { ...ll, [h]: e.target.value })}><option value="above">Same as project</option><option value="own">Own logo</option></select></td>
+        <td>{ll[h] === 'own' && <span className="txt s">logo-{h.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png (demo)</span>}</td></tr>)}
+    </tbody></table></>
+}
+
+/** v1.8 (W-50, M2-21): a test push shows accepted and rejected readings and the stamped source. */
+function TestPush({ p, set }: { p: any; set: (k: string, v: any) => void }) {
+  const tp = p.test_push as null | { at: string; rows: [string, string, string, string][] }
+  const run = () => set('test_push', { at: new Date().toISOString(), rows: [
+    ['FT-101 flow', '412.6 m³/h', 'Accepted', 'PLC login plc-01 · stamped'], ['PT-102 pressure', '3.4 bar', 'Accepted', 'PLC login plc-01 · stamped'],
+    ['LT-103 level', '—', 'Rejected: unknown tag', 'Map the tag in Instruments and tags'], ['FT-104 flow', '-12 m³/h', 'Rejected: below range', 'Range 0–900 m³/h']] })
+  return <div className="card" style={{ padding: 12 }} data-testid="test-push"><div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><b style={{ fontWeight: 600, flex: 1 }}>Test push</b><Button size="small" variant="secondary" onClick={run}>Send test push</Button></div>
+    {tp ? <table className="t sm" style={{ marginTop: 8 }}><thead><tr><th>Tag</th><th>Value</th><th>Result</th><th>Source / note</th></tr></thead><tbody>{tp.rows.map(r => <tr key={r[0]}><td>{r[0]}</td><td>{r[1]}</td><td><Status v={r[2] === 'Accepted' ? 'active' : 'failed'} label={r[2]} /></td><td>{r[3]}</td></tr>)}</tbody></table>
+      : <p className="txt s" style={{ marginTop: 6 }}>Sends four sample readings through the ingestion API (rate limit 3 pushes/s). Nothing reaches a live project.</p>}
+  </div>
 }
