@@ -215,6 +215,10 @@ Found while building BA prompt v1.1 in the cloud session (branch `ba-v1.1-cloud`
 | D-141 | MNF with intermittent supply (F-11) | All pilot DMAs had 24 h-style night flow. | Bareilly DMA-02 is demo-intermittent (05–09, 17–21 IST): MNF "N/A – supply off", never 0. The real flag comes from supply hours per DMA. |
 | D-142 | Burst rule evidence (M6-07, F-21) | Loss event showed flow and pressure only. | Card with ΔP vs 0.35 m, flow vs 150 % of the same-hour baseline and the 30 s on-delay. The mock baseline is the event-free flow curve. |
 | D-143 | Live recommendations R1–R8 (W-36) | Advice came only from model runs (M4-27). | R1–R8 cards on fixed sample readings; accept/dismiss need a reason (audited); SA and DE enable rules and edit thresholds; R8 has no drawdown tag yet. Nothing is sent to the field. |
+| D-144 | Meter vendor push key (M3-01, SEC-05) | Only the pull credential could be rotated. | Inbound push key issued or rotated is shown once; only the last 4 characters are kept; Revoke refuses pushes at once. "Scaling unverified" on adapters awaiting vendor docs. |
+| D-145 | Meter lifecycle (TP-36) | 5 states. | 7 PRD states plus Not reporting; demo has 3 Installed, 2 Commissioned and 2 Retired meters taken from the store stock. |
+| D-146 | Manual reading in the exception queue (TP-24) | Manual readings came only from the seed. | "Add manual reading" needs a value and a photo; stored beside the received value; the operator app stays removed (D-60), so the console is where it is entered (OP-73). |
+| D-147 | Tariff scope and seasonal factor (M3-14) | ULB-wide tariffs, no seasonal adjustment. | "Applies to" whole ULB or one DMA; seasonal factor (months, multiplier on the volumetric charge, 0–3) shown as its own line in the preview. |
 
 ## Open questions for UMPESL
 

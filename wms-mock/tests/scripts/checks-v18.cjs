@@ -125,6 +125,21 @@ const rec = (id, title, steps) => { const pass = steps.every(s => s[1]); results
     ['7 live recommendations (R8 has no data)', nrec === 7, String(nrec)], ["Accept needs a reason", needReason === 1], ['Accepted with reason', /Accepted: Valve team/.test(acc), acc.slice(0, 60)],
     ['Threshold edit stops R6 firing', r6 === 0, String(r6)]])
 
+  // ---- V18-10 AMI and billing (TP-36, TP-21, M3-06/07, M3-02 adapters, TP-24, M3-14)
+  await signIn('SA'); await go('/meters', 3000); const life = await p.locator('[data-testid=meter-lifecycle] button').allInnerTexts()
+  await go('/meters/web-m3-07', 3000); const mh = await p.locator('.dt-card, table').first().innerText().catch(() => ''); const gw = await p.locator('[data-testid=gateways]').innerText().catch(() => '')
+  await go('/settings/meter-vendors', 3000); await p.locator('tr', { hasText: 'Xylem' }).first().click(); await wait(500); const sc = await p.locator('[data-testid=scaling-unverified]').count()
+  await p.locator('tr', { hasText: 'Ripple' }).first().click(); await wait(500); await p.locator('[data-testid=push-key] button', { hasText: 'Rotate' }).click(); await wait(600); const once = await p.locator('[data-testid=push-key-once]').innerText().catch(() => '')
+  await go('/meters/web-m3-08', 3000); await wait(500); await p.locator('label', { hasText: 'Add manual reading' }).click(); await p.fill('[data-testid=manual-form] input[inputmode=decimal]', '28.200')
+  await p.locator('textarea').fill('Read on site by FE'); await p.locator('button', { hasText: 'Save decision' }).click(); await wait(600); const noPhoto = await p.locator('[role=dialog] .ban.err').innerText().catch(() => '')
+  await p.setInputFiles('[aria-label="Photo of the register"]', { name: 'register.jpg', mimeType: 'image/jpeg', buffer: Buffer.from([255, 216, 255]) }); await p.locator('button', { hasText: 'Save decision' }).click(); await wait(800)
+  await p.keyboard.press('Escape'); await wait(500); await p.locator('button', { hasText: 'State: decided' }).click(); await wait(600); await p.locator('tbody tr').first().click(); await wait(600); const beside = await p.locator('[data-testid=manual-beside]').innerText().catch(() => '')
+  await go('/billing/web-m3-12', 3000); const sea = await p.locator('[data-testid=tariff-seasonal]').count(); const scope = await p.locator('[aria-label="Tariff scope"]').count()
+  rec('V18-10', 'AMI and billing: 7-state lifecycle, battery months and vendor tamper, gateway link, scaling unverified, push key shown once, manual reading needs a photo and sits beside the received value, tariff scope and seasonal factor', [
+    ['Lifecycle In store → Retired (7)', life.length === 7 && /In store/.test(life[0]) && /Retired/.test(life[6]), life.join(' | ')], ['Battery months and tamper column', /months/.test(mh) && /Not sent by vendor/.test(mh)], ['Gateway link type', /Ethernet|Cellular/.test(gw)],
+    ['Xylem scaling unverified', sc === 1], ['Push key shown once', /not shown again/.test(once) && /wms_pk_/.test(once), once.slice(0, 50)], ['Manual reading refused without photo', /photo/i.test(noPhoto), noPhoto],
+    ['Manual beside received', /Received/.test(beside) && /28\.200/.test(beside), beside.slice(0, 80)], ['Tariff scope and seasonal', sea === 1 && scope === 1]])
+
   rec('V18-00', 'No page errors during the checks', [['Page errors', errs.length === 0, errs.slice(0, 3).join(' | ')]])
   fs.mkdirSync(path.join(ROOT, 'tests/out'), { recursive: true })
   fs.writeFileSync(path.join(ROOT, 'tests/out/checks-v18.json'), JSON.stringify({ run_at: new Date().toISOString(), results }, null, 1))

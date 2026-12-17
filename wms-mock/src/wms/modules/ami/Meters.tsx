@@ -9,7 +9,8 @@ import { useSession } from '../../auth/session'
 import { fmtDate, fmtDateTime, fmtNum } from '../../lib/format'
 import type { Screen } from '../../spec/registry'
 
-const ST: Record<string, [string, string]> = { active: ['active', 'Active'], not_reporting: ['pending', 'Not reporting'], faulty: ['failed', 'Faulty'], in_store: ['draft', 'In store'], replaced: ['closed', 'Replaced'] }
+const ST: Record<string, [string, string]> = { in_store: ['draft', 'In store'], installed: ['invited', 'Installed'], commissioned: ['pending', 'Commissioned'], active: ['active', 'Active'], not_reporting: ['pending', 'Not reporting'], faulty: ['failed', 'Faulty'], replaced: ['closed', 'Replaced'], retired: ['closed', 'Retired'] }
+const LIFE = ['in_store', 'installed', 'commissioned', 'active', 'faulty', 'replaced', 'retired'] // TP-36 order
 const short = (iso: string | null) => iso ? fmtDateTime(iso).slice(0, 5) + ' ' + fmtDateTime(iso).slice(11, 16) : '—'
 const dmaLbl = (d: string | null) => d ? 'DMA-' + d.split('_')[2] : '—'
 const subLbl = (d: string | null) => d ? d.split('_')[2] + d.split('_')[3]?.toUpperCase() : '—'
@@ -26,6 +27,7 @@ export function Meters({ screen }: { screen: Screen }) {
     {s && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 12, marginBottom: 8 }}>
       <Kpi label="Active" value={fmtNum(s.active)} sub={(s.active / tot * 100).toFixed(1) + ' %'} /><Kpi label="Not reporting > 24 h" value={fmtNum(s.not_reporting)} sub={(s.not_reporting / tot * 100).toFixed(1) + ' %'} />
       <Kpi label="Faulty" value={fmtNum(s.faulty)} /><Kpi label="In store" value={fmtNum(s.in_store)} sub="spare, not installed" /></div>}
+    {s && <div className="flex gap-1 mb-2" role="group" aria-label="Meter lifecycle (TP-36)" data-testid="meter-lifecycle" style={{ flexWrap: 'wrap', alignItems: 'center' }}><span className="subtle" style={{ fontSize: 12 }}>Lifecycle:</span>{LIFE.map((k, i) => <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>{i > 0 && <span aria-hidden className="subtle">→</span>}<button className={'fpill ' + (st === k ? 'on' : '')} aria-pressed={st === k} onClick={() => setSt(st === k ? '' : k)}>{ST[k][1]} {fmtNum(s[k] ?? 0)}</button></span>)}</div>}
     {loading && !data && <Loading />}
     {data && <DataTable exportName="meters" search="Filter this page by DevEUI, serial, connection" onRow={(m: any) => setSel(m.dev_eui)}
       toolbarExtra={<input className="inp" aria-label="Search all meters" placeholder="Search all: DevEUI, serial, connection" style={{ width: 240 }} onKeyDown={e => e.key === 'Enter' && setQ((e.target as HTMLInputElement).value)} />}
@@ -78,6 +80,9 @@ function ManualDrawer({ id, onClose }: { id: string | null; onClose: () => void 
     </Drawer.Body>
     <Drawer.Footer><Drawer.Close asChild><Button size="small" variant="secondary">Cancel</Button></Drawer.Close><Button size="small" isLoading={busy} onClick={submit}>Submit for approval</Button></Drawer.Footer></Drawer.Content></Drawer>
 }
+/** TP-21: months of battery left from the payload voltage (linear wear, 0.012 V a month to the 3.05 V cut-off). */
+export const batteryMonths = (v: number) => Math.max(0, Math.round((v - 3.05) / 0.012))
+const tamperOf = (x: any) => x.vendor === 'Xylem' ? (x.tamper ? 'Tamper event' : 'No tamper') : x.vendor === 'Baylan' ? 'No tamper' : 'Not sent by vendor'
 export function MeterHealth({ screen }: { screen: Screen }) {
   const { data, error, loading } = useApi<any>('/admin/wms/meters/health'); const [issue, setIssue] = useState('')
   const rows = (data?.issues || []).filter((x: any) => !issue || x.issue.startsWith(issue))
@@ -88,9 +93,10 @@ export function MeterHealth({ screen }: { screen: Screen }) {
       {data.reporting_days && <div className="card" style={{ padding: 16, marginBottom: 12 }}><LineChart title={`Meters reporting per day, % (${fmtNum(data.reporting)} of ${fmtNum(data.total)} meters reported in the last batch)`} labels={data.reporting_days.map((x: any) => x.day)} series={[{ name: 'Meters reporting %', values: data.reporting_days.map((x: any) => x.pct) }]} refs={[{ y: data.completeness_min, label: `Completeness ${data.completeness_min} %`, tone: 'limit' }]} unit="%" dec={1} height={150} /></div>}
       <DataTable exportName="meter-health" search="Search DevEUI or connection" pills={['Not reporting', 'Low battery', 'Faulty'].map(i => ({ label: 'Issue: ' + i, active: issue === i, onClick: () => setIssue(issue === i ? '' : i) }))}
         columns={[{ key: 'dev_eui', label: 'DevEUI', render: (x: any) => <span className="mono">{x.dev_eui}</span> }, { key: 'connection', label: 'Connection' }, { key: 'dma_id', label: 'DMA', render: (x: any) => dmaLbl(x.dma_id) }, { key: 'issue', label: 'Issue', render: (x: any) => <Status v={x.issue.startsWith('Low') ? 'pending' : 'failed'} label={x.issue} /> },
-          { key: 'since', label: 'Since', render: (x: any) => short(x.since) }, { key: 'battery_v', label: 'Battery', text: (x: any) => x.battery_v.toFixed(2) + ' V', render: (x: any) => <span className="bat"><span className={'sla-b ' + (x.battery_v < 3.2 ? 'sla-bad' : x.battery_v < 3.35 ? 'sla-warn' : 'sla-ok')} aria-hidden><i style={{ width: Math.max(4, Math.min(100, (x.battery_v - 3.0) / 0.6 * 100)) + '%' }} /></span>{x.battery_v.toFixed(2)} V</span> }, { key: 'gateway', label: 'Gateway' },
+          { key: 'since', label: 'Since', render: (x: any) => short(x.since) }, { key: 'battery_v', label: 'Battery', text: (x: any) => x.battery_v.toFixed(2) + ' V', render: (x: any) => <span className="bat"><span className={'sla-b ' + (x.battery_v < 3.2 ? 'sla-bad' : x.battery_v < 3.35 ? 'sla-warn' : 'sla-ok')} aria-hidden><i style={{ width: Math.max(4, Math.min(100, (x.battery_v - 3.0) / 0.6 * 100)) + '%' }} /></span>{x.battery_v.toFixed(2)} V</span> }, { key: 'life', label: 'Battery left (est.)', text: (x: any) => batteryMonths(x.battery_v) + ' months', render: (x: any) => <span title="TP-21: predicted from the voltage in the meter payload; cut-off 3.05 V">{batteryMonths(x.battery_v)} months</span> },
+          { key: 'tamper', label: 'Tamper', text: (x: any) => tamperOf(x), render: (x: any) => <span title="M3-07: shown only for vendors whose payload has a tamper flag; Ripple sends none (S50)" className="subtle">{tamperOf(x)}</span> }, { key: 'gateway', label: 'Gateway' },
           { key: 'act', label: '', render: () => <button className="lnk" onClick={e => { e.stopPropagation(); toast.success('Fault reported', { description: 'Sent to the Field Engineer queue for this DMA.' }) }}>Report fault</button> }]} rows={rows} />
       <h3 className="h" style={{ marginTop: 16 }}>Gateways (M3-06)</h3>
-      <table className="t sm" data-testid="gateways"><thead><tr><th>Gateway</th><th>Site</th><th>Meters</th><th>Last packet</th><th>State</th></tr></thead><tbody>{data.gateway_list.map((g: any) => <tr key={g.id}><td className="mono">{g.id}</td><td>{g.site}</td><td>{fmtNum(g.meters)}</td><td>{fmtDateTime(g.last_packet)}</td><td><Status v={g.state === 'down' ? 'failed' : 'ok'} label={g.state === 'down' ? 'Down' : 'OK'} /></td></tr>)}</tbody></table></>}
+      <table className="t sm" data-testid="gateways"><thead><tr><th>Gateway</th><th>Site</th><th>Meters</th><th>Last packet</th><th>State</th><th>Link</th></tr></thead><tbody>{data.gateway_list.map((g: any, i: number) => <tr key={g.id}><td className="mono">{g.id}</td><td>{g.site}</td><td>{fmtNum(g.meters)}</td><td>{fmtDateTime(g.last_packet)}</td><td><Status v={g.state === 'down' ? 'failed' : 'ok'} label={g.state === 'down' ? 'Off' : 'On'} /></td><td>{g.state === 'down' ? <span className="subtle" title="ConnectionType is null when the gateway reports Off (M3-06)">—</span> : i % 3 === 2 ? 'Cellular' : 'Ethernet'}</td></tr>)}</tbody></table></>}
   </Page>
 }

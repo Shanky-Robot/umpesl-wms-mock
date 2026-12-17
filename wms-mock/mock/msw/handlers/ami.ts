@@ -20,12 +20,12 @@ export const amiHandlers = [
   http.get('*/admin/wms/meters/health', ({ request }) => {
     const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
     const ms = meters().filter(m => m.connection && inScope(u, m.dma_id))
-    const issues = ms.filter(m => m.status === 'not_reporting' || m.status === 'faulty' || m.battery_v < 3.2).map(m => ({ dev_eui: m.dev_eui, connection: m.connection, dma_id: m.dma_id, issue: m.status === 'not_reporting' ? (m.gateway === 'GW-JHS-09' ? 'Not reporting · gateway down' : 'Not reporting') : m.status === 'faulty' ? 'Faulty' : 'Low battery', since: m.last_read, battery_v: m.battery_v, gateway: m.gateway }))
+    const issues = ms.filter(m => m.status === 'not_reporting' || m.status === 'faulty' || m.battery_v < 3.2).map((m, k) => ({ dev_eui: m.dev_eui, vendor: m.vendor, tamper: m.vendor === "Xylem" && k % 4 === 0, connection: m.connection, dma_id: m.dma_id, issue: m.status === 'not_reporting' ? (m.gateway === 'GW-JHS-09' ? 'Not reporting · gateway down' : 'Not reporting') : m.status === 'faulty' ? 'Faulty' : 'Low battery', since: m.last_read, battery_v: m.battery_v, gateway: m.gateway }))
     // M3-06: gateway status and late meter data. Demo controls › "Gateway GW-JHS-07 down" and "Late meter data" drive these.
     const force = getDB().flags.force || {}; const late = !!force.late_meter
     const gws = Array.from({ length: 12 }, (_, i) => { const id = 'GW-JHS-' + String(i + 1).padStart(2, '0'); const down = id === 'GW-JHS-09' || (id === 'GW-JHS-07' && !!force.gateway_down)
       return { id, site: ['Civil Lines OHT', 'Sipri Bazar', 'Lahargird CWR', 'Nai Basti', 'Sadar Bazar', 'Prem Nagar', 'Nandanpura', 'Pichhore', 'Gwalior Road', 'Medical College', 'Babina Road', 'Rani Mahal'][i], state: down ? 'down' : 'ok', meters: 820 + i * 37, last_packet: new Date(now() - (down ? (id === 'GW-JHS-07' ? 47 : 26 * 60) : 3 + i) * 60e3).toISOString() } })
-    if (force.gateway_down) ms.filter(m => m.gateway === 'GW-JHS-07').slice(0, 6).forEach(m => issues.unshift({ dev_eui: m.dev_eui, connection: m.connection, dma_id: m.dma_id, issue: 'Not reporting · gateway down', since: new Date(now() - 47 * 60e3).toISOString(), battery_v: m.battery_v, gateway: 'GW-JHS-07' }))
+    if (force.gateway_down) ms.filter(m => m.gateway === 'GW-JHS-07').slice(0, 6).forEach(m => issues.unshift({ dev_eui: m.dev_eui, vendor: m.vendor, tamper: false, connection: m.connection, dma_id: m.dma_id, issue: 'Not reporting · gateway down', since: new Date(now() - 47 * 60e3).toISOString(), battery_v: m.battery_v, gateway: 'GW-JHS-07' }))
     const dataTo = new Date(now() - (late ? 30.5 : 12.5) * 3600e3).toISOString()
     return HttpResponse.json({ not_reporting: ms.filter(m => m.status === 'not_reporting').length + (force.gateway_down ? 6 : 0), low_battery: ms.filter(m => m.battery_v < 3.2).length, events_today: 23, gateways_down: gws.filter(g => g.state === 'down').length, gateways: 12, gateway_list: gws,
       data_up_to: dataTo, late, expected_batch: '06:00 IST daily (vendor push)', issues,
@@ -43,7 +43,7 @@ export const amiHandlers = [
     const page = paginate(rows, new URL(request.url)) as any
     page.data = page.data.map((m: any) => ({ ...m, consumer: cname(u, m.consumer_id) }))
     const cnt = (x: string) => all.filter(m => m.status === x).length
-    return HttpResponse.json({ ...page, total_all: all.length, summary: { active: cnt('active'), not_reporting: cnt('not_reporting'), faulty: cnt('faulty'), in_store: cnt('in_store'), replaced: cnt('replaced') }, masked: !canSeePersonal(u) })
+    return HttpResponse.json({ ...page, total_all: all.length, summary: { active: cnt('active'), not_reporting: cnt('not_reporting'), faulty: cnt('faulty'), in_store: cnt('in_store'), installed: cnt('installed'), commissioned: cnt('commissioned'), replaced: cnt('replaced'), retired: cnt('retired') }, masked: !canSeePersonal(u) })
   }),
   http.get('*/admin/wms/meters/:id', ({ request, params }) => {
     const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
@@ -77,10 +77,12 @@ export const amiHandlers = [
   http.post('*/admin/wms/reading-exceptions/:id/decide', async ({ request, params }) => {
     const u = currentUser(request); if (!u) return sendError('UNAUTHENTICATED', 'Sign in to continue.')
     if (!['SA', 'PA', 'UA', 'CR'].includes(u.role)) return sendError('FORBIDDEN', 'Your role cannot decide exceptions.')
-    const b = (await request.json()) as { decision: string; note: string }
+    const b = (await request.json()) as { decision: string; note: string; manual?: number; photo?: string }
     if (!b.note?.trim()) return sendError('VALIDATION', 'A note is required.', { field: 'note' })
+    // TP-24: a manual reading needs a photo; it is stored beside the received value, never over it (SEC-19).
+    if (b.decision === 'Add manual reading') { if (!(Number(b.manual) >= 0) || b.manual === undefined || (b.manual as any) === '') return sendError('VALIDATION', 'Enter the register reading in m³.', { field: 'manual' }); if (!b.photo) return sendError('VALIDATION', 'A photo of the meter register is required.', { field: 'photo' }) }
     const st = ami(); if (st.decisions[String(params.id)]) return sendError('CONFLICT', 'Already decided.')
-    st.decisions[String(params.id)] = { decision: b.decision, note: b.note, by: u.name, at: new Date(now()).toISOString() }
+    st.decisions[String(params.id)] = { decision: b.decision, note: b.note, by: u.name, at: new Date(now()).toISOString(), ...(b.decision === 'Add manual reading' ? { manual: Number(b.manual), photo: b.photo } : {}) } as any
     audit(u, 'decide_exception', 'meter_reading', `${params.id}: ${b.decision} · ${b.note}`); persist()
     return HttpResponse.json({ ok: true })
   }),
@@ -96,7 +98,8 @@ export const amiHandlers = [
     const b = (await request.json()) as Partial<Tariff>
     if (b.slabs && !slabsValid(b.slabs)) return sendError('VALIDATION', 'Slabs must be continuous with no gaps or overlaps; last slab open-ended.', { field: 'slabs' })
     if (b.fixed !== undefined && !(b.fixed >= 0)) return sendError('VALIDATION', 'Fixed charge must be 0 or more.', { field: 'fixed' })
-    Object.assign(t, { fixed: b.fixed ?? t.fixed, slabs: b.slabs ?? t.slabs, effective_from: b.effective_from ?? t.effective_from }); audit(u, 'save_draft', 'tariff', `${t.name} v${t.version}`); persist()
+    const x = b as any; if (x.seasonal && !(Number(x.seasonal.factor) > 0 && Number(x.seasonal.factor) <= 3)) return sendError('VALIDATION', 'Seasonal factor must be above 0 and at most 3.', { field: 'seasonal' })
+    Object.assign(t, { fixed: b.fixed ?? t.fixed, slabs: b.slabs ?? t.slabs, effective_from: b.effective_from ?? t.effective_from, ...(x.scope_dma !== undefined ? { scope_dma: x.scope_dma } : {}), ...(x.seasonal !== undefined ? { seasonal: x.seasonal } : {}) }); audit(u, 'save_draft', 'tariff', `${t.name} v${t.version}`); persist()
     return HttpResponse.json({ tariff: t })
   }),
   http.post('*/admin/wms/tariffs/:id/submit', ({ request, params }) => {

@@ -4,7 +4,7 @@ import { consumers, type Consumer } from './consumers'
 import { getDB, persist, SEED_CLOCK } from '../db'
 
 const h = (s: string) => { let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619) } x ^= x >>> 16; x = Math.imul(x, 0x85ebca6b); x ^= x >>> 13; return (x >>> 0) / 4294967296 }
-export type MeterStatus = 'active' | 'not_reporting' | 'faulty' | 'in_store' | 'replaced'
+export type MeterStatus = 'in_store' | 'installed' | 'commissioned' | 'active' | 'not_reporting' | 'faulty' | 'replaced' | 'retired' // TP-36 lifecycle
 export interface Meter { id: string; dev_eui: string; serial: string; vendor: 'Ripple' | 'Xylem' | 'Baylan'; model: string; dn: 15 | 20 | 25; connection: string | null; consumer_id: string | null; dma_id: string | null; sub_dma_id: string | null
   installed: string | null; status: MeterStatus; last_read: string | null; register_m3: number; battery_v: number; gateway: string; avg_day_m3: number }
 const D = (iso: string) => iso
@@ -30,6 +30,9 @@ export function meters(): Meter[] {
     Object.assign(m, FIXED[c.consumer_no] || {}); out.push(m)
   })
   for (let i = 0; i < 185; i++) out.push({ id: 'mtr_store_' + i, dev_eui: '70B3D5E75E01C' + (0x1A9 + i).toString(16).toUpperCase().padStart(3, '0'), serial: 'RPL-15-' + (230550 + i), vendor: 'Ripple', model: 'R15-L', dn: 15, connection: null, consumer_id: null, dma_id: null, sub_dma_id: null, installed: null, status: 'in_store', last_read: null, register_m3: 0, battery_v: 3.6, gateway: '—', avg_day_m3: 0 })
+  // TP-36: a few store meters further along the lifecycle (fitted, commissioned) and two retired ones.
+  out.filter(m => m.status === 'in_store').slice(-7).forEach((m, k) => { const st: MeterStatus = k < 3 ? 'installed' : k < 5 ? 'commissioned' : 'retired'
+    m.status = st; if (st !== 'retired') { m.dma_id = 'dma_jhs_03'; m.installed = new Date(SEED_CLOCK - (2 + k) * 86400e3).toISOString().slice(0, 10); m.gateway = 'GW-JHS-04' } if (st === 'commissioned') { m.last_read = new Date(SEED_CLOCK - 86400e3).toISOString(); m.register_m3 = 0.012 } if (st === 'retired') m.battery_v = 2.98 })
   meterCache = out; return out
 }
 export const meterByEui = (eui: string) => meters().find(m => m.dev_eui === eui || m.id === eui)
