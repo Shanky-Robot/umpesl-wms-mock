@@ -381,3 +381,6 @@ body { font-family: var(--font-sans); }
 @media (max-width: 1365px) { .v12 .scope .scope-prj { display: none; } }
 /* v1.8 (W-51): grant countdown */
 .v12 .cdown { font-variant-numeric: tabular-nums; font-weight: 600; }
+/* v1.8 (M2-20): element opened from the plant alarm banner */
+.v12 .m2-hl { outline: 2px solid var(--tag-orange-icon); outline-offset: 2px; border-radius: 8px; }
+.v12 .m2-alarm-link { font: inherit; padding: 0; background: none; border: 0; text-decoration: underline; cursor: pointer; color: inherit; }

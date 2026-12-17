@@ -12,6 +12,7 @@ import { download } from './interactions'
 import { openTag } from '../modules/graphs/InstrumentGraphs'
 import { liveSample, tagDef } from '../modules/graphs/instruments'
 import { TagSheetUpload } from '../modules/stlm/TagSheet'
+import { enhanceM2 } from './m2extras'
 import { twinLive } from '../modules/dtw/twin'
 import { tagRec, pumpRec, masterState, remapText } from '@mock/master'
 
@@ -39,6 +40,7 @@ export function M2Screen({ screen }: { screen: Screen }) {
       afterRender: (S: any) => { const r = ref.current; if (!r) return; injectReqChips(r, screen, to => nav(to)); r.querySelectorAll<HTMLElement>('.ov .x[data-close]').forEach(x => { x.setAttribute('role', 'button'); x.setAttribute('tabindex', '0'); x.setAttribute('aria-label', 'Close') })
         if (S.ov && S.ov !== lastOv.current) { const d = r.querySelector<HTMLElement>('.ov .drw, .ov .fm, .ov [role=dialog]'); if (d) { d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); (r.querySelector<HTMLElement>('.ov .x[data-close]') || d).focus() } }
         lastOv.current = S.ov || null
+        enhanceM2(r, S, to => nav(to))
         // After an approved tag sheet (D-44) the prototype's literal tag IDs are shown under their new IDs (display only).
         if (Object.keys(masterState().tag_map).length) { const w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT); let n: Node | null; while ((n = w.nextNode())) { const t = n.nodeValue || ''; const m = remapText(t); if (m !== t) n.nodeValue = m } } },
       // Last 24 h, hourly, from the same deterministic series as the tag-graph drawer, so the card's mini chart and
