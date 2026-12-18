@@ -488,7 +488,7 @@
   "kind": "web",
   "phase": "MVP",
   "roles": "All console roles with Reports; NRW hidden for Viewer (AR-05); billing for SA, PA, UA, MG",
-  "reqs": "M8-03 M8-05 TP-50 AR-05",
+  "reqs": "M8-05 M8-07 TP-50 AR-05",
   "purpose": "Key numbers, graphs and CSV per module (supply and SCADA, NRW, ULB comparison, energy, water quality, consumption and billing, alarms and complaints, reports), links to every reporting, trend and dashboard page; whole page downloads as PDF.",
   "next": "WEB-M8-03 Reports",
   "where": "Reports and analytics › Analytics overview",
