@@ -25,7 +25,7 @@ export const ACCESS: Record<string, Record<string, Lvl>> = {
   SUP: pick(all('-'), 'retention:V dash:V water-network:V live:V trends:V health:V meters:V alarms:V sources:V ingestion:V apidocs:V log:V syshealth:V support:V audit:V'),
 }
 /** Phase 1 Expansion menu keys: visible with EXP badge, active only where the ULB's Expansion flag is on. */
-export const EXP_KEYS = new Set(['exec', 'wo', 'pm', 'energy', 'wotypes', 'dtw-overview', 'dtw-pumps', 'playback', 'forecasts', 'an-energy', 'an-bill'])
+export const EXP_KEYS = new Set(['exec', 'wo', 'pm', 'energy', 'wotypes', 'dtw-overview', 'dtw-pumps', 'playback', 'forecasts', 'an-energy'])
 /** Phase 2 – shown disabled with "Not in Phase 1". */
 export const PHASE2_ITEMS = ['Field definitions', 'Access scope', 'Field access log']
 

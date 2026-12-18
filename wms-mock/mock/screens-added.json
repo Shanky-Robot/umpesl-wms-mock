@@ -606,7 +606,7 @@
   "module": "DAP",
   "channel": "console",
   "kind": "web",
-  "phase": "EXP",
+  "phase": "MVP",
   "roles": "SA, PA, UA, MG",
   "reqs": "M8-12 M3-12 F-43 TP-11",
   "purpose": "Billed, collected, collection efficiency, arrears ageing; reconciliation is Phase 2.",

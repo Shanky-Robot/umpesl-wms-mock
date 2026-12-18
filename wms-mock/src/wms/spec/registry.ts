@@ -85,7 +85,7 @@ export const V13_MAIN_ITEMS: Record<string, Item> = {
   billdash: ['billdash', 'Billing dashboard', 'GridLayout', 1], wqdash: ['wqdash', 'Water-quality compliance', 'Beaker'],
   // BA analytics prompt v1.7 §3 (D-163): Analytics group, one page per question area.
   'an-wb': ['an-wb', 'Water balance and NRW', 'Beaker'], 'an-supply': ['an-supply', 'Supply and service levels', 'Clock'], 'an-maps': ['an-maps', 'Network maps', 'MapPin'],
-  'an-wq': ['an-wq', 'Water quality', 'Beaker'], 'an-energy': ['an-energy', 'Energy', 'Bolt', 1], 'an-bill': ['an-bill', 'Billing', 'GridLayout', 1],
+  'an-wq': ['an-wq', 'Water quality', 'Beaker'], 'an-energy': ['an-energy', 'Energy', 'Bolt', 1], 'an-bill': ['an-bill', 'Billing', 'GridLayout'],
   'an-svc': ['an-svc', 'Service operations', 'QueueList'], 'an-dq': ['an-dq', 'Data quality', 'Server'], 'an-fc': ['an-fc', 'Forecast and anomalies', 'Sparkles'],
 }
 Object.assign(NAV_ROUTE, { inbox: '/inbox', meterhealth: '/meters/web-m3-07', install: '/meters/web-m3-04', readings: '/meters/web-m3-08', alarmrules: '/alarms/web-m6-03',

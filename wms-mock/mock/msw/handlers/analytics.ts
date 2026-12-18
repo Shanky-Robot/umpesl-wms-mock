@@ -167,7 +167,7 @@ export const analyticsHandlers = [
         pumps: pumps.map(p => ({ ...p, label: pumpLabel(p.id) || `${p.id} · ${p.ulb}`, flow: p.hours ? r1(p.m3 / p.hours) : null, cost_kl: p.sec ? f40(p.sec, tar)?.perKl ?? null : null, eff: p.sec ? Math.min(86, Math.round(p.design / p.sec * 74)) : null })),
         recs: pumps.filter(p => p.rule || (p.sec && p.sec > p.design * 1.25)).map(p => ({ id: p.id, rule: p.rule ? 'R4' : 'R3', text: p.rule ? `${p.id} (${p.ulb}): specific energy ${p.sec} kWh/m³ is ${p.above} % above its 30-day baseline ${p.sec30} (rule margin 20 %). Check the impeller and valves at the next visit.` : `${p.id} (${p.ulb}): specific energy ${p.sec} kWh/m³ against a design ${p.design}. Efficiency below the design band; plan a field test.`, data: { sec: p.sec, sec30: p.sec30, design: p.design, hours: p.hours } })) }
     } else if (topic === 'billing') {
-      if (!exp) return HttpResponse.json({ ...base, gated: 'The billing dashboard is Phase 1 Expansion and is off for this ULB.' })
+      // Billing analytics are MVP (M8-12 is MVP in PRD 8.8); only the billing summary report (RPT-11) is EXP.
       body = A.billing(ulb)
     } else if (topic === 'service') {
       const s = A.service(ulb); const ev = A.lossEvents().filter(e => e.ulb_id === ulb && e.t >= A.lastDay() - 180 * A.DAY); const f = slaOf(ulb)
