@@ -194,7 +194,9 @@ export function KpiTile({ label, value, unit, dataTo, cur, prev, better = 'down'
     {sub && <span className="an-ks">{sub}</span>}<span className="an-ks">{dataTo && `Data to ${dataTo}`} <Markers m={marks} /></span></>
   return to ? <Link to={to} className="an-kt" data-testid={testid}>{body}</Link> : <div className="an-kt" data-testid={testid}>{body}</div>
 }
-export const KpiRow = ({ children }: { children: React.ReactNode }) => <div className="an-kts kpis" role="list">{children}</div>
+/** Tiles in one row up to 7; 8 or more split into two even rows (fewer columns on narrow screens). */
+export const KpiRow = ({ children }: { children: React.ReactNode }) => { const n = React.Children.toArray(children).length; const c = n > 7 ? Math.ceil(n / 2) : Math.max(n, 1)
+  return <div className="an-kts kpis" role="list" style={{ ['--c' as any]: c }}>{children}</div> }
 
 // ── bullet, rank list, insight strip ──────────────────────────────────────────────────────────────────────────────────
 /** Bullet chart: value against a target with three bands (bad, near, good); a text marker carries the status. */

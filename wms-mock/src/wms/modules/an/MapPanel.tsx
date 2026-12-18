@@ -20,7 +20,8 @@ export function MapPanel({ gisKey, values, unit, legend, palette = 'seq', center
   const geo = useMemo(() => {
     if (!gis) return null
     const feats = (gis.dma_polygons?.features || []).map((f: any) => ({ code: norm(f.properties.code || f.properties.label), rs: rings(f.geometry) })).filter((f: any) => f.rs.length)
-    const bnd = (gis.boundary?.features || []).flatMap((f: any) => rings(f.geometry)); const all = [...feats.flatMap((f: any) => f.rs.flat()), ...bnd.flat()] as [number, number][]
+    const bnd = (gis.boundary?.features || []).flatMap((f: any) => rings(f.geometry)); // Fit to the DMAs (the ULB boundary can be far larger and would leave the DMAs tiny); the boundary is clipped.
+    const all = (feats.length ? feats.flatMap((f: any) => f.rs.flat()) : bnd.flat()) as [number, number][]
     if (!all.length) return null
     const xs = all.map(p => p[0]), ys = all.map(p => p[1]); const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys); const k = Math.cos(((y0 + y1) / 2) * Math.PI / 180)
     const W = 600, H = height - 20, pad = 24; const s = Math.min((W - 2 * pad) / ((x1 - x0) * k || 1), (H - 2 * pad - 20) / (y1 - y0 || 1))
@@ -30,7 +31,7 @@ export function MapPanel({ gisKey, values, unit, legend, palette = 'seq', center
     const areas = feats.map((f: any) => { const r = f.rs.reduce((a: Ring, b: Ring) => b.length > a.length ? b : a); const pr = r.map(P); const bx = [Math.min(...r.map((q: any) => q[0])), Math.max(...r.map((q: any) => q[0]))], by = [Math.min(...r.map((q: any) => q[1])), Math.max(...r.map((q: any) => q[1]))]
       const c = pr.reduce((a: number[], q: number[]) => [a[0] + q[0] / pr.length, a[1] + q[1] / pr.length], [0, 0])
       const place = (fx: number, fy: number): [number, number] => { for (let i = 0; i < 6; i++) { const q: [number, number] = [bx[0] + (bx[1] - bx[0]) * ((fx + i * 0.37) % 1), by[0] + (by[1] - by[0]) * ((fy + i * 0.61) % 1)]; if (inside(q, r)) return P(q) } return [c[0], c[1]] }
-      return { code: f.code, d: path(f.rs), cx: c[0], cy: c[1], place } })
+      return { code: f.code, d: path(f.rs), cx: c[0], cy: c[1], place, pw: (bx[1] - bx[0]) * k * s, ph: (by[1] - by[0]) * s } })
     return { W, H, boundary: path(bnd), areas, kmPerPx }
   }, [gis, height])
   const vals = Object.values(values).map(v => v.v).filter((v): v is number => v != null)
@@ -55,9 +56,9 @@ export function MapPanel({ gisKey, values, unit, legend, palette = 'seq', center
         <title>{`${a.code}: ${v?.nm ? 'not measurable (no inlet meter)' : v?.v == null ? 'no data' : inr(v.v, 1) + ' ' + unit}${v?.indicative ? ' · indicative' : ''}${v?.badges?.length ? ' · ' + v.badges.join(' · ') : ''}`}</title></path> })}
     {(heat || []).map((p, i) => { const a = geo.areas.find((x: any) => x.code === p.area); if (!a || p.v == null) return null; const [x, y] = a.place(p.fx, p.fy); const f = p.v / pmax
       return <circle key={'h' + i} cx={x} cy={y} r={4 + f * 7} fill={f > 0.75 ? t['--ch-5'] : f > 0.45 ? t['--ch-3'] : t['--ch-1']} fillOpacity={0.16 + f * 0.4} stroke="none" /> })}
-    {geo.areas.map((a: any) => { const v = values[a.code]; return <g key={'l' + a.code} pointerEvents="none" className="an-maplbl">
+    {geo.areas.filter((a: any, i: number, all: any[]) => !all.some((b: any, j: number) => b.code === a.code && (b.pw * b.ph > a.pw * a.ph || (b.pw * b.ph === a.pw * a.ph && j < i)))).map((a: any) => { const v = values[a.code]; return <g key={'l' + a.code} pointerEvents="none" className="an-maplbl">
       <text x={a.cx} y={a.cy - 6} textAnchor="middle" fontSize={12} fontWeight={600} fill={ink(v)}>{a.code}</text>
-      {palette !== 'none' && <text x={a.cx} y={a.cy + 9} textAnchor="middle" fontSize={11} fill={ink(v)}>{v?.nm ? 'not measurable' : v?.v == null ? 'no data' : `${inr(v.v, 1)} ${unit}`}</text>}
+      {palette !== 'none' && a.pw > 64 && a.ph > 40 && <text x={a.cx} y={a.cy + 9} textAnchor="middle" fontSize={11} fill={ink(v)}>{v?.nm ? 'not measurable' : v?.v == null ? 'no data' : `${inr(v.v, 1)} ${unit}`}</text>}
       </g> })}
     {(points || []).map((p, i) => { const a = geo.areas.find((x: any) => x.code === p.area); if (!a) return null; const [x, y] = a.place(p.fx, p.fy); const c = p.status ? st[p.status] : t['--ch-2']
       return <g key={'p' + i}><circle cx={x} cy={y} r={p.r || 6} fill={c} stroke={t['--bg-base']} strokeWidth={2}><title>{`${p.label || ''}: ${p.v == null ? 'no data' : inr(p.v, 1)}`}</title></circle>

@@ -12,7 +12,7 @@ import { MapPanel, type AreaVal } from './MapPanel'
 
 const DD = (d: string) => dmy(d).slice(0, 5)
 /** Fetch one analytics topic for the ULB from the filter bar (or the scope bar) and the URL filters. */
-function useAn(topic: string, fl: ReturnType<typeof useFilters>, extra = '') {
+export function useAn(topic: string, fl: ReturnType<typeof useFilters>, extra = '') {
   const uq = useUlbQ(); const ulbQ = fl.f.ulb ? `ulb=${fl.f.ulb}` : uq
   return useApi<any>(`/admin/wms/analytics/${topic}?${[ulbQ, fl.q, extra].filter(Boolean).join('&')}`, [ulbQ, fl.q, extra])
 }
@@ -26,8 +26,8 @@ function Shell({ screen, title, r, children, sub, fl, showDma, dmas, gran, filte
   </Page>
 }
 const Tabs = ({ tabs, cur, set }: { tabs: [string, string, boolean?][]; cur: string; set: (k: string) => void }) => <div className="an-tabs subnav" role="tablist">{tabs.map(([k, l, exp]) => <button key={k} role="tab" aria-selected={cur === k} className={'fpill' + (cur === k ? ' on' : '')} onClick={() => set(k)} data-testid={'tab-' + k}>{l}{exp && <span className="exptag" style={{ marginLeft: 4 }}>EXP</span>}</button>)}</div>
-const areaMap = (rows: any[], get: (r: any) => number | null, badges?: (r: any) => string[]) => Object.fromEntries(rows.map(r => [r.code, { v: get(r), nm: r.metered === false, indicative: r.indicative, badges: badges?.(r) } as AreaVal]))
-const gisOf = (ulb: string | null) => ({ ulb_jhs: 'jhansi', ulb_brl: 'bareilly', ulb_etw: 'etawah', ulb_fkb: 'farrukhabad', ulb_lkp: 'lakhimpur' } as Record<string, string>)[ulb || ''] || null
+export const areaMap = (rows: any[], get: (r: any) => number | null, badges?: (r: any) => string[]) => Object.fromEntries(rows.map(r => [r.code, { v: get(r), nm: r.metered === false, indicative: r.indicative, badges: badges?.(r) } as AreaVal]))
+export const gisOf = (ulb: string | null) => ({ ulb_jhs: 'jhansi', ulb_brl: 'bareilly', ulb_etw: 'etawah', ulb_fkb: 'farrukhabad', ulb_lkp: 'lakhimpur' } as Record<string, string>)[ulb || ''] || null
 
 // ── 6.3–6.6 Water balance and NRW (W-24, W-25, W-26) ─────────────────────────────────────────────────────────────────
 export function AnWaterBalance({ screen }: { screen: Screen }) {

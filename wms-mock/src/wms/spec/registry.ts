@@ -111,7 +111,7 @@ export const V13_GROUP_CODE: Record<string, string> = { 'Consumers and meters': 
     ['Digital Twin', ['dtw-overview', 'dtw-state', 'dtw-profile', 'playback', 'dtw-health', 'forecasts', 'dtw-supply', 'dtw-tanks', 'dtw-anom', 'dtw-maint', 'dtw-pumps', 'dtw-wq', 'dtw-scen'].map(k => I(k))],
     ['Citizen services', [I('complaints'), I('service')]],
     // BA analytics prompt v1.7 §3: Analytics (questions) and Reports (documents) are separate groups; Phase 2 items greyed (PRD 8.8).
-    ['Analytics', [I('analytics', 'Overview'), ...['an-wb', 'an-supply', 'an-maps', 'an-wq', 'an-energy', 'an-bill', 'an-svc', 'an-dq', 'an-fc'].map(k => I(k)),
+    ['Analytics', [I('analytics'), ...['an-wb', 'an-supply', 'an-maps', 'an-wq', 'an-energy', 'an-bill', 'an-svc', 'an-dq', 'an-fc'].map(k => I(k)),
       ['', 'Control room view', 'Window'] as Item, ['', 'AI executive summary', 'Sparkles'] as Item, ['', 'Economic level of leakage', 'ChartActivity'] as Item]],
     ['Reports', [I('reports', 'Report library'), I('reportruns'), I('reportbuilder', 'Report builder and scheduler'), I('exports'), I('energy', 'Energy analytics'), I('billdash'), I('wqdash')]],
     ['Governance', [I('approvals'), I('audit')]],

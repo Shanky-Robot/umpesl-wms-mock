@@ -317,7 +317,7 @@ body { font-family: var(--font-sans); }
 :root { --nb-0: #f1f3f5; --nb-1: #c4ddf5; --nb-2: #6aa8e6; --nb-3: #1f6dbd; --nb-line: #ffffff; --nb-bnd: #e6e9ee; }
 .dark { --nb-0: #2a2a2e; --nb-1: #1e3f63; --nb-2: #2f6fb8; --nb-3: #7db6ee; --nb-line: #212124; --nb-bnd: #2c2c31; }
 .v12 .dcard.is-bare { background: transparent; border: 0; box-shadow: none; padding: 0; }
-.v12 .kt-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.v12 .kt-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(140px, calc((100% - (var(--c, 6) - 1) * 12px) / var(--c, 6))), 1fr)); gap: 12px; }
 .v12 .kt { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; min-height: 112px; border: 1px solid var(--border-base); border-radius: 12px; background: var(--bg-base); cursor: pointer; }
 .v12 .kt:hover:not(:disabled) { border-color: var(--fg-interactive); } .v12 .kt:focus-visible { outline: 2px solid var(--fg-interactive); outline-offset: 2px; } .v12 .kt:disabled { cursor: default; }
 .v12 .kt-l { font-size: 13px; color: var(--fg-subtle); display: flex; align-items: center; }
@@ -455,7 +455,7 @@ html.hl-exp .v12 div.ph:has(.phase-badge.ph-exp) { box-shadow: inset 4px 0 0 var
 .v12 .an-tw { overflow-x: auto; max-height: 420px; overflow-y: auto; }
 .v12 .an-ec { width: 100%; }
 .v12 .an-map { display: block; border-radius: 8px; }
-.v12 .an-kts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.v12 .an-kts { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(140px, calc((100% - (var(--c, 6) - 1) * 12px) / var(--c, 6))), 1fr)); gap: 12px; }
 .v12 .an-kv.is-text { font-size: 16px; line-height: 22px; } .v12 .an-vs { font-weight: 400; color: var(--fg-subtle); }
 .v12 .an-kt { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--border-base); border-radius: 12px; background: var(--bg-base); min-height: 116px; min-width: 0; }
 .v12 a.an-kt { cursor: pointer; } .v12 a.an-kt:hover { border-color: var(--fg-interactive); } .v12 a.an-kt:focus-visible { outline: 2px solid var(--fg-interactive); outline-offset: 2px; }

@@ -13,6 +13,7 @@ import { download } from '../../spec/interactions'
 import { PdfButton } from '../../ui/PdfButton'
 import { Icon } from '../../ui/Icon'
 import { now } from '@mock/db'
+import { OverviewTop } from '../an/Overview'
 
 type Row = (string | number | null | undefined)[]
 const csvOf = (head: string[], rows: Row[]) => [head, ...rows].map(r => r.map(v => { const s = v === null || v === undefined ? '' : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s }).join(',')).join('\n')
@@ -40,7 +41,8 @@ export function AnalyticsOverview({ screen }: { screen: Screen }) {
   const ulb = useApi<any>(`/admin/wms/dashboard/ulb?${sq}`, [sq])
   const bal = useApi<any>(nrwOk ? `/admin/wms/balances?${uq}` : null, [uq, nrwOk])
   const exec = useApi<any>('/admin/wms/dashboard/executive')
-  const en = useApi<any>(`/admin/wms/energy?${uq}`, [uq])
+  const enOk = !!perms?.menus?.energy && perms.menus.energy !== '-'
+  const en = useApi<any>(enOk ? `/admin/wms/energy?${uq}` : null, [uq, enOk])
   const wq = useApi<any>(`/admin/wms/water-quality?${uq}`, [uq])
   const bill = useApi<any>(['SA', 'PA', 'MG', 'UA'].includes(role) ? `/admin/wms/dashboard/billing?${uq}` : null, [uq, role])
   const al = useApi<any>(`/admin/wms/alarms?${uq}`, [uq])
@@ -57,6 +59,7 @@ export function AnalyticsOverview({ screen }: { screen: Screen }) {
   const pri = (p: string) => openAl.filter(a => a.priority === p).length
 
   return <Page id={screen.id} title="Analytics overview" icon="analytics" sub={`${ulbName} · ${projectName} · ${period}`} actions={<PdfButton title={`Analytics overview – ${ulbName}`} scope={`${ulbName} · ${projectName}`} period={period} />}>
+    <OverviewTop />
     <div className="ban info no-pdf" style={{ marginBottom: 12 }}>Key numbers and graphs from every module in one place. Each section links to its full page; <b>CSV</b> downloads the section's figures and <b>Download PDF</b> saves the whole page (A4 landscape, title, scope and IST time on every page).</div>
     <div className="an-grid" data-testid="an-grid">
 
@@ -87,7 +90,7 @@ export function AnalyticsOverview({ screen }: { screen: Screen }) {
 
       <Section id="energy" title="Energy" note={en.data ? `${en.data.month} · tariff ₹ ${en.data.tariff}/kWh` : undefined} open={[{ to: '/energy', label: 'Energy analytics' }, { to: '/energy/web-en-03', label: 'Pump energy' }]}
         csv={en.data?.expansion ? () => ({ name: 'energy-daily.csv', text: csvOf(['Day', 'MWh', 'kWh/m³ (actual)', 'kWh/m³ (design)'], d7.map((l, i) => [l, en.data.daily[i], en.data.weekly.actual[i], en.data.weekly.design])) }) : undefined}>
-        {!en.data ? <Loading /> : !en.data.expansion ? <Hidden why="Energy analytics are Phase 1 Expansion and are off for this ULB." /> : <>
+        {!enOk ? <Hidden why="Energy figures are not part of your role." /> : !en.data ? <Loading /> : !en.data.expansion ? <Hidden why="Energy analytics are Phase 1 Expansion and are off for this ULB." /> : <>
           <div className="an-kpis"><Tile label="Energy month to date" value={`${fmtNum(en.data.mtd_mwh)} MWh`} /><Tile label="Cost" value={fmtLakhCrore(en.data.cost)} /><Tile label="Specific energy" value={`${fmtNum(en.data.kwh_m3, 2)} kWh/m³`} /><Tile label="Cost per kL" value={`₹ ${fmtNum(en.data.cost_per_kl, 2)}`} /></div>
           <LineChart title="Specific energy, last 7 days (kWh/m³)" labels={d7} series={[{ name: 'Actual', values: en.data.weekly.actual }]} refs={[{ y: en.data.weekly.design, label: `Design ${en.data.weekly.design}`, tone: 'ref' }]} unit="kWh/m³" dec={2} height={160} />
           <BarList title="Specific energy by site (kWh/m³)" unit="" rows={en.data.sites.map((s: any) => ({ key: s.label, label: s.label, value: s.value }))} />
