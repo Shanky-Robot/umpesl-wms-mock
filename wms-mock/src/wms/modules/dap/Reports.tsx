@@ -2,8 +2,9 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Drawer, toast } from '@medusajs/ui'
-import { Page, DataTable, Status, useApi, Loading, ErrorBanner, useUlbQ, ExpButton } from '../shr/kit'
-import { LineChart } from '../shr/charts'
+import { Page, DataTable, Status, useApi, Loading, ErrorBanner, useUlbQ, ExpButton, Kpi } from '../shr/kit'
+import { LineChart, BarList } from '../shr/charts'
+import { PdfButton } from '../../ui/PdfButton'
 import { api } from '../../lib/api'
 import { fmtDate, fmtTime, fmtNum } from '../../lib/format'
 import type { Screen } from '../../spec/registry'
@@ -17,7 +18,8 @@ export function ReportLibrary({ screen }: { screen: Screen }) {
   const nav = useNavigate(); const uq = useUlbQ(); const { data, error, reload } = useApi<any>(`/admin/wms/reports?${uq}`, [uq]); const [cat, setCat] = useState('')
   if (!data) return <Page id={screen.id} title="Reports">{error ? <ErrorBanner e={error} /> : <Loading />}</Page>
   const run = async (code: string) => { try { const r = await api<any>(`/admin/wms/report-runs?${uq}`, { body: { code } }); r.run.status === 'failed' ? toast.error(`${r.run.id} failed`, { description: r.run.note }) : toast.success(`${r.run.id} ready`, { description: r.run.file }); reload() } catch (e: any) { toast.error(e.message) } }
-  return <Page id={screen.id} title="Reports" sub={`${data.ulb_name} · ${data.data.length} templates`} actions={<><Button size="small" variant="secondary" onClick={() => nav('/reports/web-m8-04')}>Run history</Button><ExpButton label="Report builder" to="/reports/web-m8-11" /></>}>
+  return <Page id={screen.id} title="Reports" sub={`${data.ulb_name} · ${data.data.length} templates`} actions={<><Button size="small" variant="secondary" onClick={() => nav('/reports/analytics')}>Analytics overview</Button><Button size="small" variant="secondary" onClick={() => nav('/reports/web-m8-04')}>Run history</Button><ExpButton label="Report builder" to="/reports/web-m8-11" /><PdfButton /></>}>
+    <RunSummary data={data} />
     <DataTable search="Search report" rows={data.data.filter((r: any) => !cat || r.category === cat)} rowKey={(r: any) => r.code} onRow={(r: any) => nav(`/print/${r.preview}`)}
       toolbarExtra={<select className="inp" aria-label="Category" value={cat} onChange={e => setCat(e.target.value)}><option value="">Category: all</option>{[...new Set(data.data.map((r: any) => r.category))].map((c: any) => <option key={c}>{c}</option>)}</select>}
       columns={[{ key: 'code', label: 'Code', render: (r: any) => <span className="mono">{r.code}</span> }, { key: 'name', label: 'Report' }, { key: 'schedule', label: 'Schedule' }, { key: 'latest', label: 'Latest', render: (r: any) => r.latest ? fmtDate(r.latest) : '—' },
@@ -27,10 +29,24 @@ export function ReportLibrary({ screen }: { screen: Screen }) {
   </Page>
 }
 
+/** Shanky 18-12-2026 (D-159): key numbers and graphs on the report pages. */
+function RunSummary({ data }: { data: any }) {
+  const runs: any[] = data.runs || []; const t: any[] = data.data || []; const count = (f: (r: any) => boolean) => runs.filter(f).length
+  const byCode = new Map<string, number>(); runs.forEach(r => byCode.set(r.code, (byCode.get(r.code) || 0) + 1))
+  const byCat = new Map<string, number>(); t.forEach(r => byCat.set(r.category, (byCat.get(r.category) || 0) + 1))
+  return <>
+    <div className="kpis"><Kpi label="Report templates" value={t.length} sub={`${t.filter(r => r.status === 'ready').length} ready`} /><Kpi label="Runs done" value={count(r => r.status === 'done')} sub={`of ${runs.length} recent runs`} /><Kpi label="Runs failed" value={count(r => r.status === 'failed')} /><Kpi label="Scheduled runs" value={count(r => r.by === 'Schedule')} sub="run by the scheduler" /></div>
+    <div className="g2" style={{ marginBottom: 16 }}>
+      <div className="card" style={{ padding: 16 }}><BarList title="Recent runs by report" unit="" rows={[...byCode].map(([k, v]) => ({ key: k, label: `${k} ${t.find(x => x.code === k)?.name || ''}`.trim(), value: v }))} /></div>
+      <div className="card" style={{ padding: 16 }}><BarList title="Templates by category" unit="" rows={[...byCat].map(([k, v]) => ({ key: k, label: k, value: v }))} /></div>
+    </div></>
+}
+
 export function ReportRuns({ screen }: { screen: Screen }) {
   const uq = useUlbQ(); const { data, error } = useApi<any>(`/admin/wms/reports?${uq}`, [uq]); const [st, setSt] = useState('all')
   if (!data) return <Page id={screen.id} title="Report runs">{error ? <ErrorBanner e={error} /> : <Loading />}</Page>
-  return <Page id={screen.id} title="Report runs" sub={`${data.ulb_name} · last 30 days`}>
+  return <Page id={screen.id} title="Report runs" sub={`${data.ulb_name} · last 30 days`} actions={<PdfButton />}>
+    <RunSummary data={data} />
     <DataTable exportName="report-runs" search="Search" rows={data.runs.filter((r: any) => st === 'all' || r.status === st)} pills={[['all', 'All'], ['done', 'Done'], ['failed', 'Failed']].map(([v, l]) => ({ label: 'Status: ' + l, active: st === v, onClick: () => setSt(v) }))}
       columns={[{ key: 'id', label: 'Run', render: (r: any) => <span className="mono">{r.id}</span> }, { key: 'code', label: 'Report', text: (r: any) => `${r.code} ${r.name}`, render: (r: any) => `${r.code} ${r.name}` }, { key: 'period', label: 'Period' }, { key: 'started', label: 'Started', text: (r: any) => short(r.started), render: (r: any) => short(r.started) }, { key: 'by', label: 'By' },
         { key: 'file', label: 'File', render: (r: any) => r.file ? <button className="lnk" onClick={() => dl(`${r.id} (${r.file})`)}>{r.file}</button> : '—' }, { key: 'status', label: 'Status', text: (r: any) => r.status, render: (r: any) => <Status v={RST[r.status][0]} label={RST[r.status][1] + (r.note ? ' – ' + r.note.toLowerCase() : '')} /> }]} />

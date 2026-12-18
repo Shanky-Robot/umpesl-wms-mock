@@ -31,7 +31,8 @@ export const PHASE2_ITEMS = ['Field definitions', 'Access scope', 'Field access 
 
 /** BA prompt v1.3 §2 (D-49): new menu keys take the permission of the page they open from. */
 export const KEY_ALIAS: Record<string, string> = { inbox: 'dash', meterhealth: 'meters', install: 'meters', readings: 'meters', alarmrules: 'alarms', consumption: 'consumers',
-  tariffs: 'billing', pm: 'wo', iwa: 'nrw', sitecards: 'live', sitepid: 'live' }
+  tariffs: 'billing', pm: 'wo', iwa: 'nrw', sitecards: 'live', sitepid: 'live',
+  analytics: 'reports', reportruns: 'reports', reportbuilder: 'reports', billdash: 'billing', wqdash: 'dash' }
 export function permissionsFor(role: RoleCode | string, grant = false, exportGrant = false, settingsGrant = false) {
   const base = ACCESS[role] || all('-'); const a: Record<string, Lvl> = { ...base }
   // Shanky 15-12-2026 (D-120): besides SA, PA and UA, any user given settings access may change thresholds, instrument ranges and alarm rules.

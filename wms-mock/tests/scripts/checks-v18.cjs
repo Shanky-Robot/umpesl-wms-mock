@@ -189,6 +189,26 @@ const rec = (id, title, steps) => { const pass = steps.every(s => s[1]); results
     ['Refused verdict with 7 Blockers', /Refused/.test(verdict) && bl === '7', verdict.slice(0, 60)], ['Blocker group open', openRule === 1], ['Filter by Query', qOnly >= 1 && qOnly < 6, String(qOnly)], ['CSV download', /GP-FKB-2_findings\.csv/.test(csvName), csvName],
     ['Wizard blocks the faulty package', wizBlocked === 1 && nextOff], ['Edit saved and marked', /Edited/.test(edited), edited], ['Length (geometry) refused', !geo.ok && geo.status === 400, geo.msg], ['DMA format checked', !badDma.ok && /DMA-03/.test(badDma.msg || ''), badDma.msg], ['Viewer cannot edit', !vwEdit.ok && vwEdit.status === 403]])
 
+  // ---- V18-15 Analytics overview, Reports and analytics menu, PDF export (Shanky 18-12-2026, D-158..160)
+  const pdfOf = async () => { await p.evaluate(() => { window.__lastPdf = null }); await p.locator('[data-testid=pdf-btn]').first().click(); await p.waitForFunction(() => !!window.__lastPdf, null, { timeout: 30000 }).catch(() => null)
+    return p.evaluate(async () => { const b = window.__lastPdf; if (!b) return null; const t = new TextDecoder('latin1').decode(new Uint8Array(await b.arrayBuffer())); return { head: t.slice(0, 5), pages: +(/\/Type \/Pages \/Count (\d+)/.exec(t) || [])[1] || 0, imgs: (t.match(/\/Subtype \/Image/g) || []).length, eof: t.trimEnd().endsWith('%%EOF') } }) }
+  await signIn('PA'); await go('/reports/analytics', 3500)
+  const menu = await p.locator('[data-menu]').evaluateAll(es => es.map(e => e.getAttribute('data-menu')))
+  const wantMenu = ['analytics', 'reports', 'reportruns', 'reportbuilder', 'exports', 'energy', 'billdash', 'wqdash'].every(k => menu.includes(k))
+  const secs = await p.locator('.an-sec').count(); const dirRows = await p.locator('[data-testid=an-pages] tbody tr').count()
+  const [csv] = await Promise.all([p.waitForEvent('download', { timeout: 5000 }).catch(() => null), p.click('[data-testid=csv-supply]')])
+  const anPdf = await pdfOf()
+  await go('/dashboard', 3500); const dashPdf = await pdfOf()
+  await go('/reports', 2500); const repKpis = await p.locator('.kpis .kpi').count(); const repBars = await p.locator('.bl').count()
+  await signIn('VW'); await go('/reports/analytics', 3500); const vwNrw = await p.locator('[data-testid=an-nrw]').innerText(); const vwBill = await p.locator('[data-testid=an-billing]').innerText(); const vwPdf = await p.locator('[data-testid=pdf-btn]').count()
+  const vwMenu = await p.locator('[data-menu]').evaluateAll(es => es.map(e => e.getAttribute('data-menu')))
+  rec('V18-15', 'Analytics overview brings every module\'s figures and graphs together with CSV and PDF; all reporting, trend and dashboard pages are in Reports and analytics; dashboards download as PDF; Viewer sees no NRW or billing and has no export', [
+    ['Menu has the 8 report items', wantMenu, menu.filter(k => /report|analytics|exports|energy|bill|wq/.test(k)).join(',')], ['8+ sections', secs >= 8, String(secs)], ['Directory lists pages', dirRows >= 15, String(dirRows)],
+    ['Section CSV downloads', !!csv && /\.csv$/.test(csv.suggestedFilename()), csv ? csv.suggestedFilename() : 'none'],
+    ['Analytics PDF is a PDF with pages and charts', anPdf && anPdf.head === '%PDF-' && anPdf.pages >= 2 && anPdf.imgs >= 6 && anPdf.eof, JSON.stringify(anPdf)],
+    ['Dashboard PDF', dashPdf && dashPdf.head === '%PDF-' && dashPdf.pages >= 1, JSON.stringify(dashPdf)], ['Reports page has key numbers and graphs', repKpis >= 4 && repBars >= 2, `${repKpis} kpis, ${repBars} bars`],
+    ['Viewer: NRW hidden', /not shown for your role/.test(vwNrw) && !/32\.5/.test(vwNrw)], ['Viewer: billing hidden', /shown to Super Admin/.test(vwBill)], ['Viewer: no PDF export', vwPdf === 0, String(vwPdf)], ['Viewer: no billing dashboard item', !vwMenu.includes('billdash')]])
+
   rec('V18-00', 'No page errors during the checks', [['Page errors', errs.length === 0, errs.slice(0, 3).join(' | ')]])
   fs.mkdirSync(path.join(ROOT, 'tests/out'), { recursive: true })
   fs.writeFileSync(path.join(ROOT, 'tests/out/checks-v18.json'), JSON.stringify({ run_at: new Date().toISOString(), results }, null, 1))

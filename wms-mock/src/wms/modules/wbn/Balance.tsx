@@ -9,6 +9,7 @@ import { api } from '../../lib/api'
 import { fmtDate, fmtDateTime, fmtNum, fmtTime } from '../../lib/format'
 import { useSession } from '../../auth/session'
 import type { Screen } from '../../spec/registry'
+import { PdfButton } from '../../ui/PdfButton'
 
 const pct = (v: number | null | undefined) => v === null || v === undefined ? '—' : v.toFixed(1) + ' %'
 const lakh = (n: number) => n >= 1e5 ? `₹ ${(n / 1e5).toFixed(2)} lakh` : '₹ ' + fmtNum(n)
@@ -25,7 +26,7 @@ export function NrwOverview({ screen }: { screen: Screen }) {
   const d = data.prev_pct !== null && data.nrw_pct !== null ? +(data.nrw_pct - data.prev_pct).toFixed(1) : null
   const rows = [...data.data].sort((a: any, b: any) => (b.nrw_pct ?? -1) - (a.nrw_pct ?? -1))
   return <Page id={screen.id} title={`NRW overview – ${data.ulb_name}`} sub={`Last full week ${data.period.label} · meter data up to ${fmtDateTime(data.period.data_up_to)}`}
-    actions={data.can_set_target && (tgt === null ? <Button size="small" variant="secondary" onClick={() => setTgt(String(data.target))}>Set target</Button> : <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}><label className="fld" style={{ margin: 0 }}><span className="sr-only">NRW target %</span><input className="inp" aria-label="NRW target %" style={{ width: 70 }} value={tgt} onChange={e => setTgt(e.target.value)} /></label>%<Button size="small" onClick={saveTarget}>Save</Button><Button size="small" variant="transparent" onClick={() => setTgt(null)}>Cancel</Button></span>)}>
+    actions={<>{data.can_set_target && (tgt === null ? <Button size="small" variant="secondary" onClick={() => setTgt(String(data.target))}>Set target</Button> : <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}><label className="fld" style={{ margin: 0 }}><span className="sr-only">NRW target %</span><input className="inp" aria-label="NRW target %" style={{ width: 70 }} value={tgt} onChange={e => setTgt(e.target.value)} /></label>%<Button size="small" onClick={saveTarget}>Save</Button><Button size="small" variant="transparent" onClick={() => setTgt(null)}>Cancel</Button></span>)}<PdfButton period={data.period.label} /></>}>
     <div className="subnav" aria-label="Related pages (old menu place of WEB-M5-14 and WEB-M5-15)"><button className="fpill" onClick={() => nav('/water-balance/web-m5-14')}>Demand forecast</button><button className="fpill" onClick={() => nav('/gis/web-m5-15')}>Time-slider playback</button></div>
     <div className="kpis">
       <Kpi label="ULB NRW (7 days)" value={pct(data.nrw_pct)} sub={<>target {data.target} % · {d === null ? '' : d <= 0 ? `▼ ${Math.abs(d)} pt vs last week` : `▲ ${d} pt vs last week`}</>} />

@@ -8,13 +8,14 @@ import { fmtNum, fmtLakhCrore } from '../../lib/format'
 import type { Screen } from '../../spec/registry'
 import { EquipmentGraphs, FormulaTip, F36_TIP } from '../graphs/Electrical'
 import { pumpLabel, pumpRec } from '@mock/master'
+import { PdfButton } from '../../ui/PdfButton'
 
 const Exp = () => <span className="exptag">EXP</span>
 function useEnergy(screen: Screen, title: string) {
   const uq = useUlbQ(); const r = useApi<any>(`/admin/wms/energy?${uq}`, [uq])
   const wrap = (body: (d: any) => React.ReactNode, sub?: (d: any) => string, actions?: React.ReactNode) => !r.data
     ? <Page id={screen.id} title={<>{title} <Exp /></>}>{r.error ? <ErrorBanner e={r.error} /> : <Loading />}</Page>
-    : <Page id={screen.id} title={<>{title} <Exp /></>} sub={sub ? sub(r.data) : `Expansion · ${r.data.ulb_name}`} actions={actions}>{r.data.expansion ? body(r.data) : <div className="ban info">Energy analytics are Phase 1 Expansion and are off for this ULB.</div>}</Page>
+    : <Page id={screen.id} title={<>{title} <Exp /></>} sub={sub ? sub(r.data) : `Expansion · ${r.data.ulb_name}`} actions={<>{actions}{r.data.expansion && <PdfButton />}</>}>{r.data.expansion ? body(r.data) : <div className="ban info">Energy analytics are Phase 1 Expansion and are off for this ULB.</div>}</Page>
   return wrap
 }
 

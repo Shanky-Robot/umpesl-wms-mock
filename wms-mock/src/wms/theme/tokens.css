@@ -414,3 +414,19 @@ html.hl-exp .v12 div.ph:has(.phase-badge.ph-exp) { box-shadow: inset 4px 0 0 var
 .rep-items { padding: 0 10px 10px; overflow-x: auto; }
 .attr-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 600px) { .attr-grid { grid-template-columns: 1fr; } }
+/* ADD-13 Analytics overview (D-158) */
+.v12 .an-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.v12 .an-sec { padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.v12 .an-sec.an-full { grid-column: 1 / -1; }
+.v12 .an-h { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.v12 .an-h b { font-size: 15px; font-weight: 600; color: var(--fg-base); display: block; }
+.v12 .an-h small { font-size: 12px; color: var(--fg-subtle); }
+.v12 .an-acts { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; font-size: 13px; }
+.v12 .an-acts .lnk { display: inline-flex; align-items: center; gap: 4px; }
+.v12 .an-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.v12 .an-kpi { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--border-base); border-radius: 10px; background: var(--bg-subtle); min-width: 0; }
+.v12 .an-kpi-l { font-size: 12px; color: var(--fg-subtle); }
+.v12 .an-kpi-v { font-size: 18px; line-height: 24px; font-weight: 600; color: var(--fg-base); }
+.v12 .an-kpi-s { font-size: 12px; color: var(--fg-subtle); }
+.v12 .an-dir td:first-child { white-space: nowrap; }
+@media (max-width: 1100px) { .v12 .an-grid { grid-template-columns: minmax(0, 1fr); } }

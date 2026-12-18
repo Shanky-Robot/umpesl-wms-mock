@@ -10,11 +10,11 @@ import { ULB_CARDS, ulbDefaults, EXEC_CARDS, execDefaults } from './cards'
 import { useLevels } from '../../lib/levels'
 import { useSession } from '../../auth/session'
 import { Freshness } from './Fresh'
+import { PdfButton } from '../../ui/PdfButton'
 
 const share = () => { navigator.clipboard?.writeText(location.href).catch(() => {}); toast.success('Share link copied', { description: 'Read-only link · expires in 30 days (TP-52, mock assumption).' }) }
-const exportPdf = () => toast.success('Export ready · PDF downloaded', { description: 'Title, scope, period and IST times on every page (TP-50). Written to the audit trail.' })
 /** R-13: Export only for roles with the export right or the Super Admin grant (AR-04). */
-function ExportBtn() { const { perms } = useSession(); return perms?.can_export === false ? null : <Button size="small" variant="secondary" onClick={exportPdf}>Export</Button> }
+function ExportBtn() { return <PdfButton label="Export PDF" /> }
 const Exp = () => <span className="exptag">EXP</span>
 const tile = (nav: (to: string) => void, to: string, node: React.ReactNode) => <button className="tile-btn" onClick={() => nav(to)}>{node}</button>
 
@@ -29,7 +29,7 @@ export function WaterQuality({ screen }: { screen: Screen }) {
   const uq = useUlbQ(); const { data, error } = useApi<any>(`/admin/wms/water-quality?${uq}`, [uq])
   if (!data) return <Page id={screen.id} title="Water-quality compliance">{error ? <ErrorBanner e={error} /> : <Loading />}</Page>
   const d = data
-  return <Page id={screen.id} title="Water-quality compliance" sub={`${d.ulb_name} · ${d.month}`}>
+  return <Page id={screen.id} title="Water-quality compliance" sub={`${d.ulb_name} · ${d.month}`} actions={<PdfButton period={d.month} />}>
     <div className="kpis"><Kpi label="Samples within limits" value={<>{d.within_pct} <u>%</u></>} sub="IS 10500" /><Kpi label="Chlorine exceedances" value={d.cl_exceed} sub={`< ${d.limits.cl_min} mg/L`} /><Kpi label="Turbidity > 1 NTU" value={<>{d.ntu_hours} <u>h</u></>} sub="WTP outlet" /><Kpi label="Sites with analysers" value={d.analysers} sub="WTP, 3 TW" /></div>
     <div className="card" style={{ padding: 16, marginBottom: 16 }}><LineChart title="Residual chlorine at WTP outlet (mg/L)" labels={d.cl_series.map((x: any) => x.day)} series={[{ name: 'Residual chlorine', values: d.cl_series.map((x: any) => x.v) }]} refs={[{ y: d.limits.cl_min, label: `Min ${d.limits.cl_min}`, tone: 'limit' }, { y: d.limits.cl_max, label: `Max ${d.limits.cl_max}`, tone: 'limit' }]} unit="mg/L" dec={2} zero /></div>
     <DataTable exportName="water-quality" rows={d.sites} rowKey={(r: any) => r.site} empty="No analysers configured for this ULB yet." columns={[{ key: 'site', label: 'Site' }, { key: 'cl', label: 'Cl mg/L' }, { key: 'ntu', label: 'NTU' }, { key: 'ph', label: 'pH' },
@@ -49,7 +49,7 @@ export function BillingDashboard({ screen }: { screen: Screen }) {
   const uq = useUlbQ(); const { data, error } = useApi<any>(`/admin/wms/dashboard/billing?${uq}`, [uq])
   if (!data) return <Page id={screen.id} title={<>Billing dashboard <Exp /></>}>{error ? <ErrorBanner e={error} /> : <Loading />}</Page>
   const d = data
-  return <Page id={screen.id} title={<>Billing dashboard <Exp /></>} sub={`Expansion · ${d.ulb_name} · cycle ${d.cycle}`}>
+  return <Page id={screen.id} title={<>Billing dashboard <Exp /></>} sub={`Expansion · ${d.ulb_name} · cycle ${d.cycle}`} actions={d.expansion ? <PdfButton period={`Cycle ${d.cycle}`} /> : undefined}>
     {!d.expansion ? <div className="ban info">The billing dashboard is Phase 1 Expansion and is off for this ULB.</div> : <>
       <div className="kpis"><Kpi label="Billed" value={fmtLakhCrore(d.billed)} sub={`${fmtNum(d.bills)} bills`} /><Kpi label="Collected" value={fmtLakhCrore(d.collected)} sub={`${Math.round(d.collected / d.billed * 100)} %`} /><Kpi label="Arrears" value={fmtLakhCrore(d.arrears)} sub={`${fmtNum(d.arrears_conn)} connections`} /><Kpi label="Estimated bills" value={d.estimated} sub={`${(d.estimated / d.bills * 100).toFixed(1)} %`} /></div>
       <div className="g2">
@@ -63,7 +63,7 @@ export function SystemHealth({ screen }: { screen: Screen }) {
   const { data, error } = useApi<any>('/admin/wms/system-health')
   if (!data) return <Page id={screen.id} title="System health">{error ? <ErrorBanner e={error} /> : <Loading />}</Page>
   const d = data; const lbl = (s: string) => s === 'ok' ? <Status v="ok" label="✓ OK" /> : s === 'warn' ? <Status v="pending" label="⚠ Delayed" /> : <Status v="failed" label="✕ Down" />
-  return <Page id={screen.id} title="System health" sub={`Platform status · ${fmtTime(d.at)} IST`} actions={<Button size="small" variant="secondary" onClick={() => toast.info('Incident history', { description: d.incidents.map((i: any) => `${fmtDate(i.at)} ${i.what}`).join(' · ') })}>Incident history</Button>}>
+  return <Page id={screen.id} title="System health" sub={`Platform status · ${fmtTime(d.at)} IST`} actions={<><Button size="small" variant="secondary" onClick={() => toast.info('Incident history', { description: d.incidents.map((i: any) => `${fmtDate(i.at)} ${i.what}`).join(' · ') })}>Incident history</Button><PdfButton /></>}>
     <div className="kpis"><Kpi label="Availability (30 d)" value={<>{d.availability} <u>%</u></>} sub={`target ${d.target} %`} /><Kpi label="Tags configured" value={d.tags} /><Kpi label="Components OK" value={`${d.components.filter((c: any) => c.status === 'ok').length} / ${d.components.length}`} /></div>
     <div className="card" style={{ padding: 16, marginBottom: 16 }}><LineChart title="Ingested values per second (24 h)" labels={d.series.map((x: any) => x.h)} series={[{ name: 'Values/s', values: d.series.map((x: any) => x.v) }]} unit="/s" /></div>
     <DataTable rows={d.components} rowKey={(r: any) => r.name} columns={[{ key: 'name', label: 'Component' }, { key: 'status', label: 'Status', text: (r: any) => r.status, render: (r: any) => lbl(r.status) }, { key: 'detail', label: 'Detail' }]} />
