@@ -25,6 +25,7 @@ import { utmToLonLat, lonLatToUtm, looksLikeUtm44, fitSimilarity } from './geo'
 import { runSimulation } from './simClient'
 import { CompareView } from './SimPages'
 import { useStreets } from '../ghm/BasemapPicker'
+import { VersionActions } from '../ghm/GisFiles'
 import DIFF from './data/version-diff.json'
 import type { RunResult } from './engine'
 
@@ -34,9 +35,10 @@ export function VersionsWorkspace({ town }: { town: string }) {
   const h = useHydStore(); const [sp] = useSearchParams(); const ulb = ULB_OF_TOWN[town]; const rows = h.versions.filter(v => v.ulb_id === ulb)
   const { user } = useSession(); const canUpload = permissionsFor(user?.role || '').menus.hydmodels === 'E'
   return (<div data-testid="versions">
-    <div className="tbl-wrap"><table className="t"><thead><tr><th>Version</th><th>File</th><th>Status</th><th>Uploaded</th><th>Approved</th><th>Note</th><th></th></tr></thead>
+    <div className="tbl-wrap"><table className="t"><thead><tr><th>Version</th><th>File</th><th>Status</th><th>Uploaded</th><th>Approved</th><th>Note</th><th></th><th>Actions</th></tr></thead>
       <tbody>{rows.map(v => <tr key={v.id} data-version={v.id}><td><b>{v.version}</b>{v.locked && <span className="txt s"> · locked</span>}</td><td><code>{v.file}</code></td><td>{statusOf(v.status)}</td><td>{v.uploaded_by}<div className="txt s">{fmtDateTime(v.uploaded_at)}</div></td><td>{v.approved_at ? <>{fmtDate(v.approved_at)}<div className="txt s">{v.approved_by}</div></> : '—'}</td><td className="td-wrap">{v.note}</td>
-        <td>{v.key && MODELS.some(m => m.key === v.key) ? <Link to={`/hydraulic-model?town=${town}&v=${v.key}`}>Open on map</Link> : <span className="txt s">{v.key ? 'Uploaded (checked locally)' : 'File not bundled'}</span>}</td></tr>)}</tbody></table></div>
+        <td>{v.key && MODELS.some(m => m.key === v.key) ? <Link to={`/hydraulic-model?town=${town}&v=${v.key}`}>Open on map</Link> : <span className="txt s">{v.key ? 'Uploaded (checked locally)' : 'File not bundled'}</span>}</td>
+        <td><VersionActions kind="hyd" v={v} can={['SA', 'PA', 'DE'].includes(user?.role || '')} onDone={() => {}} /></td></tr>)}</tbody></table></div>
     {sp.get('panel') === 'upload' ? (canUpload ? <UploadModel town={town} /> : <div className="ban info mt-3">Uploading models is for Design Engineer, Project Admin and Super Admin (hydmodels).</div>) : <VersionCompare town={town} />}
   </div>)
 }

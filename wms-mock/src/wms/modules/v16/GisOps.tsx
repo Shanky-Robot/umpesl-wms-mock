@@ -8,38 +8,72 @@ import { fmtDateTime } from '../../lib/format'
 import { download } from '../../spec/interactions'
 import { Page, DataTable, Status, Kpi, Loading, ErrorBanner, useApi } from '../shr/kit'
 import { LineChart, BarList } from '../shr/charts'
+import { Dialog, UiButton, Field } from '../../ui/kit'
 import type { Screen } from '../../spec/registry'
 
 let NET: any = null
 function useNet() { const [n, setN] = useState<any>(NET); useEffect(() => { if (!NET) import('../ghm/data/jhansi.json').then(m => { NET = (m as any).default || m; setN(NET) }) }, []); return n }
 const dmaOfPipe = (net: any) => new Map<string, string>(net.pipes.features.map((f: any) => [f.properties.id, f.properties.dma]))
 
-/** WEB-M4-03 Attribute table and bulk point updates (M4-07, M4-22). */
+/** WEB-M4-03 Attribute table, single-record edit and bulk point updates (M4-07, M4-22; editing per Shanky 18-12-2026, D-153). */
+type Lyr = 'valves' | 'pipes' | 'consumers'
+const DN = ['50', '63', '75', '80', '90', '100', '110', '125', '150', '160', '200', '250', '300', '350', '400', '450', '500', '600', '700', '800', '900', '1000', '1200']
+// Editable attributes per layer: [field, label, options (select) or placeholder (text)]. Geometry and IDs are never edited here.
+const EDIT: Record<Lyr, [string, string, string[] | string][]> = {
+  pipes: [['dia', 'Diameter (mm)', DN], ['mat', 'Material', ['DI', 'CI', 'HDPE', 'PVC', 'uPVC', 'MS', 'GI', 'AC', 'PSC']], ['rough', 'Hazen-Williams C', '60 to 150'], ['road', 'Road', 'Road name'], ['dma', 'DMA', 'DMA-03'], ['sub', 'Sub-DMA', '3A'], ['condition', 'Condition', ['Good', 'Fair', 'Poor']]],
+  valves: [['status', 'Current status', ['Open', 'Closed', 'Partly open']], ['operable', 'Operable', ['Yes', 'No']], ['dia', 'Diameter (mm)', DN]],
+  consumers: [['dma', 'DMA', 'DMA-03'], ['sub', 'Sub-DMA', '3A'], ['pipe', 'Service pipe (AL)', 'P-369'], ['base', 'Base flow (L/s)', '0 to 50']],
+}
 export function AttributeTable({ screen }: { screen: Screen }) {
-  const net = useNet(); const { data, error, reload } = useApi<any>('/admin/v16/gis/overrides'); const [layer, setLayer] = useState<'valves' | 'pipes'>('valves')
+  const net = useNet(); const { data, error, reload } = useApi<any>('/admin/v16/gis/overrides'); const [layer, setLayer] = useState<Lyr>('valves')
   const [sel, setSel] = useState<Set<string>>(new Set()); const [bulk, setBulk] = useState<any>(null); const [err, setErr] = useState('')
+  const [ed, setEd] = useState<any>(null); const [edErr, setEdErr] = useState<{ msg: string; field?: string } | null>(null)
   const rows = useMemo(() => { if (!net || !data) return []; const pd = dmaOfPipe(net); const ov = data.overrides
-    if (layer === 'pipes') return net.pipes.features.map((f: any) => { const p = f.properties; return { id: p.id, dma: p.dma || '—', dn: p.dia, type: p.mat, normal: '—', status: ov[p.id]?.condition?.value || 'Good', updated: ov[p.id]?.condition?.at || null, source: ov[p.id] ? 'Field update' : 'Survey', len: p.len } })
-    return net.valves.features.map((f: any) => { const p = f.properties; const o = ov[p.id] || {}; const at = o.status?.at || o.operable?.at || o.condition?.at || null
-      return { id: p.id, dma: pd.get(p.pipe) || '—', dn: p.dia ?? '—', type: p.kind, normal: 'Open', status: o.status?.value || 'Open', operable: o.operable?.value || (p.operable === false ? 'No' : 'Yes'), updated: at, source: at ? 'Field update' : 'Survey' } }) }, [net, data, layer])
+    const val = (id: string, f: string, d: any) => ov[id]?.[f]?.value ?? d
+    const meta = (id: string) => { const o = ov[id] || {}; const at = Object.values<any>(o).map(x => x.at).sort().pop() || null; return { updated: at, source: at ? 'Edited in WMS' : 'Survey', edited: Object.keys(o).length } }
+    if (layer === 'pipes') return net.pipes.features.map((f: any) => { const p = f.properties; return { id: p.id, raw: { dia: p.dia, mat: p.mat, rough: p.rough, road: p.road || '', dma: p.dma || '', sub: p.sub || '', condition: 'Good' }, dma: val(p.id, 'dma', p.dma || '—'), sub: val(p.id, 'sub', p.sub || '—'), dn: val(p.id, 'dia', p.dia), type: val(p.id, 'mat', p.mat), rough: val(p.id, 'rough', p.rough), road: val(p.id, 'road', p.road || '—'), status: val(p.id, 'condition', 'Good'), len: p.len, ...meta(p.id) } })
+    if (layer === 'consumers') return net.consumers.features.map((f: any) => { const p = f.properties; return { id: p.id, raw: { dma: p.dma || '', sub: p.sub || '', pipe: p.pipe || '', base: p.base }, dma: val(p.id, 'dma', p.dma || '—'), sub: val(p.id, 'sub', p.sub || '—'), pipe: val(p.id, 'pipe', p.pipe || '—'), base: val(p.id, 'base', p.base), dist: p.dist, ...meta(p.id) } })
+    return net.valves.features.map((f: any) => { const p = f.properties; const op = p.operable === false ? 'No' : 'Yes'
+      return { id: p.id, raw: { status: 'Open', operable: op, dia: p.dia ?? '' }, dma: pd.get(p.pipe) || '—', dn: val(p.id, 'dia', p.dia ?? '—'), type: p.kind, normal: 'Open', status: val(p.id, 'status', 'Open'), operable: val(p.id, 'operable', op), ...meta(p.id) } }) }, [net, data, layer])
   if (!net || !data) return <Page id={screen.id} title="Attribute table">{error ? <ErrorBanner e={error} onRetry={reload} /> : <Loading />}</Page>
-  const fields: [string, string[]][] = layer === 'valves' ? [['status', ['Open', 'Closed', 'Partly open']], ['operable', ['Yes', 'No']]] : [['condition', ['Good', 'Fair', 'Poor']]]
+  const fields: [string, string[]][] = layer === 'valves' ? [['status', ['Open', 'Closed', 'Partly open']], ['operable', ['Yes', 'No']]] : layer === 'pipes' ? [['condition', ['Good', 'Fair', 'Poor']]] : []
   const tog = (id: string) => { const n = new Set(sel); n.has(id) ? n.delete(id) : n.add(id); setSel(n) }
   const apply = async () => { setErr(''); try { const r = await api<any>('/admin/v16/gis/bulk', { method: 'POST', body: { ids: [...sel], ...bulk } }); toast.success(r.message); setBulk(null); setSel(new Set()); reload() } catch (e: any) { setErr(e.message) } }
-  return <Page id={screen.id} title={`Attribute table · ${layer === 'valves' ? 'Valves' : 'Pipes'}`} sub={`Jhansi · ${rows.length.toLocaleString('en-IN')} ${layer} · GIS ${data.version}. Bulk update changes attribute values only, never geometry; each change is a new GIS version and audited.`}
-    actions={data.can_edit && <Button size="small" disabled={!sel.size} onClick={() => { setErr(''); setBulk({ field: fields[0][0], value: fields[0][1][0], reason: '' }) }}>Bulk update ({sel.size})</Button>}>
+  const cur = (r: any, f: string) => String(data.overrides[r.id]?.[f]?.value ?? r.raw[f] ?? '')
+  const openEdit = (r: any) => { setEdErr(null); setEd({ row: r, vals: Object.fromEntries(EDIT[layer].map(([f]) => [f, cur(r, f)])), reason: '' }) }
+  const saveEdit = async () => { setEdErr(null); const changes: Record<string, string> = {}; const before: Record<string, string> = {}
+    for (const [f] of EDIT[layer]) if (ed.vals[f] !== cur(ed.row, f)) { changes[f] = ed.vals[f]; before[f] = cur(ed.row, f) }
+    if (!Object.keys(changes).length) return setEdErr({ msg: 'Change at least one value.' })
+    try { const r = await api<any>('/admin/v16/gis/edit', { method: 'POST', body: { layer, id: ed.row.id, changes, before, reason: ed.reason } }); toast.success(r.message); setEd(null); reload() } catch (e: any) { setEdErr({ msg: e.message, field: e.details?.field }) } }
+  const hist = ed ? Object.entries<any>(data.overrides[ed.row.id] || {}) : []
+  const LN: Record<Lyr, string> = { valves: 'Valves', pipes: 'Pipes', consumers: 'Consumer points' }
+  return <Page id={screen.id} title={`Attribute table · ${LN[layer]}`} sub={`Jhansi · ${rows.length.toLocaleString('en-IN')} ${LN[layer].toLowerCase()} · GIS ${data.version}. Edit changes attribute values only, never geometry or IDs; each edit needs a reason, makes a new minor GIS version and is audited with the old and new value.`}
+    actions={data.can_edit && fields.length > 0 && <Button size="small" disabled={!sel.size} onClick={() => { setErr(''); setBulk({ field: fields[0][0], value: fields[0][1][0], reason: '' }) }}>Bulk update ({sel.size})</Button>}>
+    <div className="ban info" role="note" data-testid="attr-edit-note">PRD M4-07 has this table read-only (S46 R-03, R-05). Editing is added on request (D-153): {data.can_edit ? 'Design Engineer, ULB Admin, Project Admin and Super Admin can edit.' : 'view only for your role.'}</div>
     {bulk && <section className="card" style={{ padding: 16, marginBottom: 12, display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }} aria-label="Bulk update">
       <label className="fld"><span>Field</span><select className="inp" value={bulk.field} onChange={e => setBulk({ ...bulk, field: e.target.value, value: fields.find(f => f[0] === e.target.value)![1][0] })}>{fields.map(f => <option key={f[0]} value={f[0]}>{f[0]}</option>)}</select></label>
       <label className="fld"><span>New value</span><select className="inp" value={bulk.value} onChange={e => setBulk({ ...bulk, value: e.target.value })}>{fields.find(f => f[0] === bulk.field)![1].map(v => <option key={v}>{v}</option>)}</select></label>
       <label className="fld" style={{ flex: 1, minWidth: 240 }}><span>Reason</span><input className="inp" value={bulk.reason} onChange={e => setBulk({ ...bulk, reason: e.target.value })} placeholder="Field survey 08-12-2026" /></label>
       <button className="btn btn-secondary" onClick={() => setBulk(null)}>Cancel</button><Button size="small" onClick={apply}>Apply to {sel.size}</Button>
       {err && <div className="ban err" role="alert" style={{ width: '100%' }}>{err}</div>}</section>}
+    {ed && <Dialog title={`Edit ${ed.row.id}`} onClose={() => setEd(null)} testid="attr-edit" footer={<><UiButton onClick={() => setEd(null)}>Cancel</UiButton><UiButton kind="pri" disabled={ed.reason.trim().length < 5} onClick={saveEdit} data-testid="attr-save">Save as GIS {data.version.split('.')[0]}.{(+(data.version.split('.')[1] || 0)) + 1}</UiButton></>}>
+      <div className="attr-grid">{EDIT[layer].map(([f, l, o]) => <Field key={f} label={l} htmlFor={`ed-${f}`} error={edErr?.field === f ? edErr.msg : undefined}>
+        {Array.isArray(o) ? <select id={`ed-${f}`} className="ui-in" value={ed.vals[f]} onChange={e => setEd({ ...ed, vals: { ...ed.vals, [f]: e.target.value } })}>{!o.includes(ed.vals[f]) && <option value={ed.vals[f]}>{ed.vals[f] || '—'}</option>}{o.map(v => <option key={v}>{v}</option>)}</select>
+          : <input id={`ed-${f}`} className="ui-in" value={ed.vals[f]} placeholder={o} onChange={e => setEd({ ...ed, vals: { ...ed.vals, [f]: e.target.value } })} />}</Field>)}</div>
+      <Field label="Reason" htmlFor="ed-reason"><input id="ed-reason" className="ui-in" value={ed.reason} onChange={e => setEd({ ...ed, reason: e.target.value })} placeholder="Site visit 17-12-2026: diameter measured" /></Field>
+      {edErr && !edErr.field && <div className="ban err" role="alert">{edErr.msg}</div>}
+      {edErr?.field && !EDIT[layer].some(([f]) => f === edErr.field) && <div className="ban err" role="alert">{edErr.msg}</div>}
+      {hist.length > 0 && <div data-testid="attr-history"><b className="txt s">Edits of {ed.row.id}</b><ul className="txt s" style={{ paddingLeft: 16, margin: '4px 0 0' }}>{hist.map(([f, h]) => <li key={f}><b>{f}</b>: {h.before ?? '—'} → <b>{h.value}</b> · {h.by} · {fmtDateTime(h.at)} · {h.reason}</li>)}</ul></div>}
+    </Dialog>}
     <DataTable rows={rows} rowKey={(r: any) => r.id} exportName={`gis_${layer}`} search={undefined}
-      filters={[{ label: 'Layer', value: layer, options: [['valves', 'Valves'], ['pipes', 'Pipes']], onChange: v => { setLayer(v as any); setSel(new Set()) } }]}
-      columns={[{ key: 'sel', label: 'Select', render: (r: any) => <input type="checkbox" aria-label={`Select ${r.id}`} checked={sel.has(r.id)} onChange={() => tog(r.id)} onClick={e => e.stopPropagation()} /> },
-        { key: 'id', label: layer === 'valves' ? 'Valve ID' : 'Pipe ID' }, { key: 'dma', label: 'DMA' }, { key: 'dn', label: 'DN (mm)' }, { key: 'type', label: layer === 'valves' ? 'Type' : 'Material' },
-        ...(layer === 'valves' ? [{ key: 'normal', label: 'Normal status' }, { key: 'status', label: 'Current status', render: (r: any) => r.status !== r.normal ? <b>{r.status}</b> : r.status }, { key: 'operable', label: 'Operable' }] : [{ key: 'len', label: 'Length (m)' }, { key: 'status', label: 'Condition' }]),
-        { key: 'updated', label: 'Last updated', render: (r: any) => r.updated ? fmtDateTime(r.updated) : 'GIS v7 (21-11-2026)' }, { key: 'source', label: 'Source' }]} />
+      filters={[{ label: 'Layer', value: layer, options: [['valves', 'Valves'], ['pipes', 'Pipes'], ['consumers', 'Consumer points']], onChange: v => { setLayer(v as Lyr); setSel(new Set()) } }]}
+      columns={[...(fields.length ? [{ key: 'sel', label: 'Select', render: (r: any) => <input type="checkbox" aria-label={`Select ${r.id}`} checked={sel.has(r.id)} onChange={() => tog(r.id)} onClick={e => e.stopPropagation()} /> }] : []),
+        { key: 'id', label: layer === 'valves' ? 'Valve ID' : layer === 'pipes' ? 'Pipe ID' : 'Consumer point' }, { key: 'dma', label: 'DMA' },
+        ...(layer === 'valves' ? [{ key: 'dn', label: 'DN (mm)' }, { key: 'type', label: 'Type' }, { key: 'normal', label: 'Normal status' }, { key: 'status', label: 'Current status', render: (r: any) => r.status !== r.normal ? <b>{r.status}</b> : r.status }, { key: 'operable', label: 'Operable' }]
+          : layer === 'pipes' ? [{ key: 'sub', label: 'Sub-DMA' }, { key: 'dn', label: 'DN (mm)' }, { key: 'type', label: 'Material' }, { key: 'rough', label: 'C' }, { key: 'len', label: 'Length (m)' }, { key: 'status', label: 'Condition' }]
+            : [{ key: 'sub', label: 'Sub-DMA' }, { key: 'pipe', label: 'Service pipe' }, { key: 'base', label: 'Base flow (L/s)' }, { key: 'dist', label: 'To pipe (m)', render: (r: any) => r.dist != null ? r.dist.toFixed(1) : '—' }]),
+        { key: 'updated', label: 'Last updated', render: (r: any) => r.updated ? fmtDateTime(r.updated) : 'GIS v7 (21-11-2026)' }, { key: 'source', label: 'Source', render: (r: any) => r.edited ? <span className="bdg b-blue" data-testid={`edited-${r.id}`}>Edited · {r.edited}</span> : r.source, text: (r: any) => r.source },
+        ...(data.can_edit ? [{ key: 'ed', label: '', render: (r: any) => <button className="lnk" data-testid={`edit-${r.id}`} onClick={e => { e.stopPropagation(); openEdit(r) }}>Edit</button> }] : [])]} />
   </Page>
 }
 

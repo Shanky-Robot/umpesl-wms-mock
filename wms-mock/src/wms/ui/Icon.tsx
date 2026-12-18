@@ -5,6 +5,8 @@ import priorityXhigh_ from '@material-symbols/svg-400/outlined/priority_high.svg
 import personXadd_ from '@material-symbols/svg-400/outlined/person_add.svg?raw'
 import group_ from '@material-symbols/svg-400/outlined/group.svg?raw'
 import lock_ from '@material-symbols/svg-400/outlined/lock.svg?raw'
+import lockXopen_ from '@material-symbols/svg-400/outlined/lock_open.svg?raw'
+import restoreXfromXtrash_ from '@material-symbols/svg-400/outlined/restore_from_trash.svg?raw'
 import visibility_ from '@material-symbols/svg-400/outlined/visibility.svg?raw'
 import checklist_ from '@material-symbols/svg-400/outlined/checklist.svg?raw'
 import visibilityXoff_ from '@material-symbols/svg-400/outlined/visibility_off.svg?raw'
@@ -81,6 +83,8 @@ const SVG = {
   person_add: personXadd_,
   group: group_,
   lock: lock_,
+  lock_open: lockXopen_,
+  restore_from_trash: restoreXfromXtrash_,
   visibility: visibility_,
   checklist: checklist_,
   visibility_off: visibilityXoff_,

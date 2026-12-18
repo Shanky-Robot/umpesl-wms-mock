@@ -3,13 +3,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Button, Switch, toast } from '@medusajs/ui'
 import { getDB, persist, persistQuiet, audit, now, onDB } from '@mock/db'
+import { recycleBin } from '@mock/gisFiles'
 import { hyd, saveHyd } from '@mock/hyd'
 import { expFeaturesOn } from '@mock/projects'
 import { useSession } from '../../auth/session'
 import { api } from '../../lib/api'
 import { fmtDateTime } from '../../lib/format'
 import { download } from '../../spec/interactions'
-import { Page, DataTable, Status, Kpi, Loading } from '../shr/kit'
+import { Page, DataTable, Status, Kpi, Loading, ErrorBanner, useApi } from '../shr/kit'
 import { TwinMap, ColorLegend } from '../dtw/TwinMap'
 import { loadTwin, leakLikelihood, SENSORS, liveAt, modelAt, ULB_DEMAND, forecastSeries, dayStart } from '../dtw/twin'
 import { TagChart } from '../graphs/TagChart'
@@ -18,6 +19,7 @@ import INDEX from '../ghm/data/index.json'
 import { GIS_FIELDS } from '../ghm/fields'
 import { projectOfNode } from '@mock/projects'
 import { UploadWizard } from '../v13/UploadWizard'
+import { VersionActions, GisReport, RemoveNetwork, HowItWorks, reportOf } from '../ghm/GisFiles'
 import type { Screen } from '../../spec/registry'
 
 const H = 3600e3
@@ -25,13 +27,16 @@ function useRev() { const [, s] = useState(0); useEffect(() => onDB(() => s(x =>
 function store<T>(key: string, seed: () => T): T { const d = getDB() as any; if (!d.records[key]) { d.records[key] = seed(); persistQuiet() } return d.records[key] }
 const ULB_NAME: Record<string, string> = { ulb_jhs: 'Jhansi', ulb_lkp: 'Lakhimpur', ulb_brl: 'Bareilly', ulb_fkb: 'Farrukhabad', ulb_etw: 'Etawah' }
 
-/** WEB-M4-05 Uploads and versions: GIS packages and hydraulic models (.inp) on separate tabs (prompt §9.3). */
+/** WEB-M4-05 Uploads and versions: GIS packages and hydraulic models (.inp) on separate tabs (prompt §9.3). Lock, delete,
+ *  report and whole-network removal from the Voltas-main importer (Shanky 18-12-2026, D-154). */
 export function GisModelUploads({ screen }: { screen: Screen }) {
   useRev(); const [sp, setSp] = useSearchParams(); const tab = sp.get('tab') === 'inp' ? 'inp' : 'gis'; const { user, perms } = useSession(); const nav = useNavigate()
-  const h = hyd(); const gis = store('gis_uploads', () => (INDEX as any[]).map((t, i) => ({ id: `GP-${t.key.slice(0, 3).toUpperCase()}-1`, ulb_id: t.ulb_id, file: `${t.name}_GIS_package.zip`, version: 'v1', layers: 'pipes, nodes, valves, tanks, DMAs, consumers', features: t.pipes + t.nodes + t.consumers, status: 'approved', by: 'Pooja Mishra (DE)', at: new Date(Date.UTC(2026, 10, 20 + i, 5, 0)).toISOString() })))
+  const h = hyd(); const pk = useApi<any>('/admin/wms/gis/packages'); const gis: any[] = pk.data?.data || []
   const can = perms?.menus.uploads === 'E' || perms?.menus.hydmodels === 'E' || ['DE', 'SA', 'PA'].includes(user?.role || '')
+  const canFiles = ['DE', 'SA', 'PA'].includes(user?.role || '')
   const [wiz, setWiz] = useState<'gis' | 'inp' | null>(sp.get('sample') === 'gis' ? 'gis' : sp.get('sample') === 'model' ? 'inp' : null)
-  const upload = (kind: 'gis' | 'inp', ulb = 'ulb_jhs', fileName?: string) => {
+  const [rep, setRep] = useState<string | null>(sp.get('report')); const [rn, setRn] = useState<string | null>(null)
+  const upload = async (kind: 'gis' | 'inp', ulb = 'ulb_jhs', fileName?: string) => {
     if (!can) return toast.error('View only for your role')
     const code = ulb.slice(4).toUpperCase(); const town = ULB_NAME[ulb] || code
     if (kind === 'inp') {
@@ -44,16 +49,31 @@ export function GisModelUploads({ screen }: { screen: Screen }) {
       saveHyd(x => x.versions.unshift({ id, ulb_id: ulb, version: 'v' + n, file: fileName || `${town}_v${n}.inp`, uploaded_by: `${user!.name} (${user!.role})`, uploaded_at: new Date(now()).toISOString(), status: 'awaiting_approval', locked: false, note: 'Gate 1–7 passed (demo upload); awaiting approval' }))
       audit(user!, 'model.upload', id, 'POST /admin/wms/models · Gate 1–7 passed'); api(`/admin/wms/governed/model_version/${id}`, { method: 'POST', body: { title: `Hydraulic model ${town} v${n}`, scope_id: ulb, diff: [{ field: 'Approved model', before: `${code} current`, after: `${code} v${n} (on approval)` }] } }).catch(() => {})
       toast.success(`Submitted for approval · ${id}`, { description: 'Gates 1–7 passed. The approved model stays live until a second person approves.' })
-    } else { const id = `GP-${code}-${gis.filter((g: any) => g.ulb_id === ulb).length + 1}`; gis.unshift({ id, ulb_id: ulb, file: fileName || `${town}_GIS_package.zip`, version: 'v' + (gis.filter((g: any) => g.ulb_id === ulb).length + 1), layers: 'pipes, nodes, valves, tanks, DMAs, consumers', features: 4182, status: 'awaiting_approval', by: `${user!.name} (${user!.role})`, at: new Date(now()).toISOString() }); persist(); audit(user!, 'gis.upload', id, 'GIS package uploaded; gate results ready'); api(`/admin/wms/governed/gis_package/${id}`, { method: 'POST', body: { title: `GIS package ${town}`, scope_id: ulb, diff: [{ field: 'Approved GIS', before: `${code} current`, after: `${id} (on approval)` }] } }).catch(() => {}); toast.success(`Submitted for approval · ${id}`, { description: 'Gates 1–7 passed. A second person approves it in Approvals.' }) }
+    } else {
+      try { const r: any = await api('/admin/wms/gis/packages', { method: 'POST', body: { ulb_id: ulb, file: fileName || `${town}_GIS_package.zip` } }); if (r.pruned) toast.info(`${r.pruned} removed`, { description: 'Only the latest 5 versions are kept; locked versions are never removed.' }); toast.success(`Submitted for approval · ${r.approval_request?.entity_id || ''}`, { description: 'No Blockers. A second person approves it in Approvals.' }); pk.reload() }
+      catch (e: any) { toast.error(e.message) }
+    }
   }
-  const lock = (id: string) => { if (!can) return; saveHyd(x => { const v = x.versions.find(y => y.id === id); if (v) v.locked = !v.locked }); audit(user!, 'model.lock', id, 'baseline lock toggled (M4-30)') }
   const T = (k: string, l: string) => <button key={k} role="tab" aria-selected={tab === k} className={'fpill ' + (tab === k ? 'on' : '')} onClick={() => setSp({ tab: k })}>{l}</button>
-  return (<Page id={screen.id} title="Uploads and versions" sub="GIS packages (GIS module) and hydraulic models (.inp, Hydraulic model module) are uploaded, gated (PRD 11: G1–G7, and H1–H9 for .inp), versioned and approved separately (M4-02, M4-03, M4-30). The latest 5 versions per ULB are kept; a locked version is never removed." actions={can ? <Button size="small" onClick={() => setWiz(tab)}>{tab === 'inp' ? 'Upload .inp' : 'Upload GIS package'}</Button> : null}>
+  const open = gis.find(g => g.id === rep)
+  const counts = (r: any) => { const c = reportOf(r.report)?.counts; return c ? <span data-testid={`bdq-${r.id}`}><b className={c.BLOCKER ? 'txt-err' : ''}>{c.BLOCKER}</b> / {c.DEFECT} / {c.QUERY}</span> : '—' }
+  const PST: Record<string, [string, string]> = { approved: ['live', 'Live'], archived: ['closed', 'Kept'], awaiting_approval: ['pending', 'Awaiting approval'], refused: ['failed', 'Refused'] }
+  return (<Page id={screen.id} title="Uploads and versions" sub="GIS packages (GIS module) and hydraulic models (.inp, Hydraulic model module) are uploaded, gated (PRD 11: G1–G7, and H1–H9 for .inp), versioned and approved separately (M4-02, M4-03, M4-30). The latest 5 versions per ULB are kept; a locked version is never deleted. Deleted versions go to the recycle bin for 30 days." actions={can ? <Button size="small" onClick={() => setWiz(tab)}>{tab === 'inp' ? 'Upload .inp' : 'Upload GIS package'}</Button> : null}>
     {wiz && <UploadWizard kind={wiz} onClose={() => setWiz(null)} onSubmit={r => { upload(r.kind, r.ulb_id, r.file); setWiz(null); setSp({ tab: r.kind }) }} />}
+    <HowItWorks />
     <div role="tablist" className="flex gap-1 mb-2">{T('gis', 'GIS packages')}{T('inp', 'Hydraulic models (.inp)')}<span className="mod-chip">{tab === 'inp' ? 'HYD' : 'GIS'}</span></div>
-    {tab === 'gis' ? <DataTable rows={gis} exportName="gis_packages" columns={[{ key: 'id', label: 'ID' }, { key: 'ulb_id', label: 'ULB', render: (r: any) => ULB_NAME[r.ulb_id] }, { key: 'file', label: 'File' }, { key: 'version', label: 'Version' }, { key: 'features', label: 'Features' }, { key: 'status', label: 'Status', render: (r: any) => <Status v={r.status === 'approved' ? 'approved' : 'pending'} label={r.status.replace('_', ' ')} /> }, { key: 'by', label: 'Uploaded by' }, { key: 'at', label: 'At', render: (r: any) => fmtDateTime(r.at) }, { key: 'g', label: '', render: () => <Link to="/settings/gis-uploads/web-m4-06">Gate results</Link> }]} />
-      : <DataTable rows={h.versions} exportName="model_versions" columns={[{ key: 'id', label: 'ID' }, { key: 'ulb_id', label: 'ULB', render: r => ULB_NAME[r.ulb_id] }, { key: 'file', label: 'File' }, { key: 'version', label: 'Version' }, { key: 'status', label: 'Status', render: r => <Status v={r.status === 'approved' ? 'approved' : r.status === 'failed_validation' ? 'failed' : r.status === 'archived' ? 'closed' : 'pending'} label={r.status.replace('_', ' ')} /> },
-        { key: 'locked', label: 'Baseline lock', render: r => can ? <Switch checked={r.locked} onCheckedChange={() => lock(r.id)} aria-label={'Lock ' + r.id} /> : r.locked ? 'Locked' : '—' }, { key: 'note', label: 'Note' }, { key: 'uploaded_at', label: 'Uploaded', render: r => fmtDateTime(r.uploaded_at) }, { key: 'v', label: '', render: r => <a href="#" onClick={e => { e.preventDefault(); e.stopPropagation(); nav('/gis/web-m4-07') }}>Validation</a> }]} />}
+    {tab === 'gis' ? <>{pk.error ? <ErrorBanner e={pk.error} onRetry={pk.reload} /> : !pk.data ? <Loading /> : <DataTable rows={gis} rowKey={(r: any) => r.id} exportName="gis_packages" rowClass={(r: any) => r.id === rep ? 'sel' : undefined}
+      columns={[{ key: 'ulb_id', label: 'ULB', render: (r: any) => ULB_NAME[r.ulb_id] }, { key: 'file', label: 'File', wrap: true, render: (r: any) => <>{r.file}<div className="txt s">{r.id}</div></>, text: (r: any) => `${r.file} ${r.id}` }, { key: 'version', label: 'Version', render: (r: any) => <>{r.version}{r.locked && <span className="txt s"> · baseline</span>}</> },
+        { key: 'status', label: 'Status', render: (r: any) => <Status v={PST[r.status]?.[0] || 'pending'} label={PST[r.status]?.[1] || r.status} />, text: (r: any) => PST[r.status]?.[1] || r.status },
+        { key: 'bdq', label: 'B / D / Q', render: counts, text: (r: any) => { const c = reportOf(r.report)?.counts; return c ? `${c.BLOCKER}/${c.DEFECT}/${c.QUERY}` : '' } },
+        { key: 'at', label: 'Uploaded', wrap: true, render: (r: any) => <>{fmtDateTime(r.at)}<div className="txt s">{r.by}</div></>, text: (r: any) => `${fmtDateTime(r.at)} ${r.by}` },
+        { key: 'act', label: 'Actions', render: (r: any) => <span className="ver-acts"><button className="lnk" data-testid={`report-${r.id}`} onClick={e => { e.stopPropagation(); setRep(rep === r.id ? null : r.id) }}>{rep === r.id ? 'Hide report' : 'Report'}</button><VersionActions kind="gis" v={r} can={canFiles} onDone={pk.reload} /></span> }]} />}
+      {open && <>{pk.data?.can_remove_network && <div className="flex mt-2" style={{ justifyContent: 'flex-end' }}><button className="btn btn-secondary" data-testid="remove-network-open" onClick={() => setRn(open.ulb_id)}>Remove {ULB_NAME[open.ulb_id]} network…</button></div>}
+        <GisReport key={open.id} pkg={open} can={canFiles} onClose={() => setRep(null)} onDone={pk.reload} /></>}
+      {rn && <RemoveNetwork ulb={rn} code={rn.slice(4).toUpperCase()} town={ULB_NAME[rn]} onClose={() => setRn(null)} onDone={() => { setRep(null); pk.reload() }} />}</>
+      : <DataTable rows={h.versions} rowKey={(r: any) => r.id} exportName="model_versions" columns={[{ key: 'id', label: 'ID' }, { key: 'ulb_id', label: 'ULB', render: r => ULB_NAME[r.ulb_id] }, { key: 'file', label: 'File', wrap: true }, { key: 'version', label: 'Version', render: r => <>{r.version}{r.locked && <span className="txt s"> · baseline</span>}</> }, { key: 'status', label: 'Status', render: r => <Status v={r.status === 'approved' ? 'approved' : r.status === 'failed_validation' ? 'failed' : r.status === 'archived' ? 'closed' : 'pending'} label={r.status.replace('_', ' ')} /> },
+        { key: 'note', label: 'Note', wrap: true }, { key: 'uploaded_at', label: 'Uploaded', wrap: true, render: r => <>{fmtDateTime(r.uploaded_at)}<div className="txt s">{r.uploaded_by}</div></> },
+        { key: 'act', label: 'Actions', render: (r: any) => <span className="ver-acts"><a href="#" className="lnk" onClick={e => { e.preventDefault(); e.stopPropagation(); nav('/gis/web-m4-07') }}>Validation</a><VersionActions kind="hyd" v={r} can={canFiles} onDone={() => {}} /></span> }]} />}
   </Page>)
 }
 
@@ -139,11 +159,12 @@ export function AnomalyReview({ screen }: { screen: Screen }) {
 
 /** WEB-M1-36 Recycle bin. */
 export function RecycleBin({ screen }: { screen: Screen }) {
-  useRev(); const { user } = useSession(); const can = user?.role === 'SA' || user?.role === 'PA' || user?.role === 'UA'
-  const bin = store('recycle_bin', () => [{ id: 'RB-0012', kind: 'Alarm rule', name: 'Old DMA-02 low pressure', by: 'Amit Verma (CR)', at: new Date(Date.UTC(2026, 11, 2, 6, 0)).toISOString(), purge: '01-01-2027' }, { id: 'RB-0013', kind: 'Report template', name: 'Weekly NRW (draft)', by: 'Pooja Mishra (DE)', at: new Date(Date.UTC(2026, 11, 5, 9, 0)).toISOString(), purge: '04-01-2027' }, { id: 'RB-0014', kind: 'Asset', name: 'Duplicate pump P-7', by: 'Pooja Mishra (DE)', at: new Date(Date.UTC(2026, 11, 7, 11, 0)).toISOString(), purge: '06-01-2027' }] as any[])
-  const restore = (id: string) => { const i = bin.findIndex((b: any) => b.id === id); const [b] = bin.splice(i, 1); persist(); audit(user!, 'recycle.restore', id, b.name); toast.success('Restored', { description: `${b.kind} “${b.name}” is back where it was.` }) }
-  return (<Page id={screen.id} title="Recycle bin" sub="Deleted items stay 30 days and can be restored (M1-09). After 30 days they are purged; audit entries are never deleted.">
-    <DataTable rows={bin} empty="The recycle bin is empty." columns={[{ key: 'id', label: 'ID' }, { key: 'kind', label: 'Type' }, { key: 'name', label: 'Name' }, { key: 'by', label: 'Deleted by' }, { key: 'at', label: 'Deleted', render: (r: any) => fmtDateTime(r.at) }, { key: 'purge', label: 'Purged on' }, { key: 'r', label: '', render: (r: any) => can ? <Button size="small" variant="secondary" onClick={() => restore(r.id)}>Restore</Button> : null }]} />
+  useRev(); const { user } = useSession(); const role = user?.role || ''
+  const bin = recycleBin()
+  const canFor = (b: any) => b.payload ? ['SA', 'PA', 'DE'].includes(role) : ['SA', 'PA', 'UA'].includes(role)
+  const restore = async (id: string) => { try { const r: any = await api(`/admin/wms/recycle-bin/${id}/restore`, { method: 'POST', body: {} }); toast.success('Restored', { description: r.message }) } catch (e: any) { toast.error(e.message) } }
+  return (<Page id={screen.id} title="Recycle bin" sub="Deleted items stay 30 days and can be restored (M1-09). After 30 days they are purged; audit entries are never deleted. A restored GIS package or model comes back as a kept version (live if its ULB has none).">
+    <DataTable rows={bin} rowKey={(r: any) => r.id} empty="The recycle bin is empty." columns={[{ key: 'id', label: 'ID' }, { key: 'kind', label: 'Type' }, { key: 'name', label: 'Name', wrap: true }, { key: 'by', label: 'Deleted by' }, { key: 'at', label: 'Deleted', render: (r: any) => fmtDateTime(r.at) }, { key: 'purge', label: 'Purged on' }, { key: 'r', label: '', render: (r: any) => canFor(r) ? <Button size="small" variant="secondary" data-testid={`restore-${r.id}`} onClick={() => restore(r.id)}>Restore</Button> : null }]} />
   </Page>)
 }
 

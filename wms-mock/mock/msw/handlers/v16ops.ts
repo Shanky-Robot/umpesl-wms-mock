@@ -15,7 +15,7 @@ function guard(request: Request, roles?: string[]) { const u = currentUser(reque
 const T = (h: number, m: number, d = 8) => new Date(Date.UTC(2026, 11, d, h - 5, m - 30)).toISOString() // IST → UTC
 
 interface V16Ops {
-  gis: { version: string; minor: number; overrides: Record<string, Record<string, { value: string; at: string; by: string; reason: string }>> }
+  gis: { version: string; minor: number; overrides: Record<string, Record<string, { value: string; at: string; by: string; reason: string; before?: string }>> }
   emergency: { id: string; title: string; dma: string; sub: string; started: string; lead: string; state: 'active' | 'closed'; closed_at?: string; close_note?: string
     timeline: { at: string; what: string; who: string }[]; notice: boolean }
   audit_signoff: Record<string, { prepared: string; prepared_at: string; reviewed?: string; reviewed_at?: string; approved?: string; approved_at?: string }>
@@ -34,6 +34,15 @@ export function v16ops(): V16Ops {
   return d.records.v16ops
 }
 
+const oneOf = (l: string[]) => (v: string) => l.includes(v) ? '' : `use one of ${l.join(', ')}`
+const num = (lo: number, hi: number, int = false) => (v: string) => { const n = Number(v); return v === '' || !Number.isFinite(n) || n < lo || n > hi || (int && !Number.isInteger(n)) ? `a ${int ? 'whole ' : ''}number from ${lo} to ${hi}` : '' }
+const pat = (re: RegExp, ex: string) => (v: string) => re.test(v) ? '' : `write it like ${ex}`
+const DN = ['50', '63', '75', '80', '90', '100', '110', '125', '150', '160', '200', '250', '300', '350', '400', '450', '500', '600', '700', '800', '900', '1000', '1200']
+export const GIS_EDIT: Record<string, Record<string, (v: string) => string>> = {
+  pipes: { dia: oneOf(DN), mat: oneOf(['DI', 'CI', 'HDPE', 'PVC', 'uPVC', 'MS', 'GI', 'AC', 'PSC']), rough: num(60, 150), road: (v: string) => v.length > 60 ? 'at most 60 characters' : '', dma: pat(/^DMA-\d{2}$/, 'DMA-03'), sub: pat(/^\d{1,2}[A-Z]$/, '3A'), condition: oneOf(['Good', 'Fair', 'Poor']) },
+  valves: { status: oneOf(['Open', 'Closed', 'Partly open']), operable: oneOf(['Yes', 'No']), dia: oneOf(DN) },
+  consumers: { dma: pat(/^DMA-\d{2}$/, 'DMA-03'), sub: pat(/^\d{1,2}[A-Z]$/, '3A'), pipe: pat(/^P-\d+$/, 'P-369'), base: num(0, 50) },
+}
 export const v16OpsHandlers = [
   // WEB-M4-03 attribute table and bulk point updates (M4-07, M4-22)
   http.get('*/admin/v16/gis/overrides', ({ request }) => { const { u, err } = guard(request); if (err) return err
@@ -50,6 +59,18 @@ export const v16OpsHandlers = [
     for (const id of ids) { g.overrides[id] = g.overrides[id] || {}; g.overrides[id][b.field] = { value: b.value, at, by, reason: b.reason } }
     const ver = `${g.version}.${g.minor}`; audit(u!, 'gis.bulk_update', ver, `${ids.length} features · ${b.field} = ${b.value} · ${b.reason}`); persist()
     return HttpResponse.json({ version: ver, updated: ids.length, message: `${ids.length} features updated. GIS ${g.version}${g.minor > 1 ? '.' + (g.minor - 1) : ''} → ${ver}.` }) }),
+  // WEB-M4-03 single-record attribute edit (Shanky 18-12-2026): attribute values only, never geometry; a reason, a new minor
+  // GIS version and an audit row with before → after. PRD M4-07 says read-only (S46 R-03/R-05): see D-153.
+  http.post('*/admin/v16/gis/edit', async ({ request }) => { const { u, err } = guard(request, ['SA', 'PA', 'UA', 'DE']); if (err) return err
+    const b = await body(request); const spec = GIS_EDIT[b.layer]; if (!spec) return sendError('VALIDATION', 'Unknown layer.', { field: 'layer' })
+    if (!b.id || typeof b.changes !== 'object' || !Object.keys(b.changes).length) return sendError('VALIDATION', 'Change at least one value.', { field: 'changes' })
+    for (const [f, v] of Object.entries(b.changes as Record<string, string>)) { const rule = spec[f]; if (!rule) return sendError('VALIDATION', `${f} cannot be edited here. Geometry and IDs are changed only by a new GIS upload.`, { field: f }); const msg = rule(String(v ?? '').trim()); if (msg) return sendError('VALIDATION', `${f}: ${msg}`, { field: f }) }
+    if (String(b.reason || '').trim().length < 5) return sendError('VALIDATION', 'Give a reason (kept with the GIS version).', { field: 'reason' })
+    const g = v16ops().gis; g.minor++; const at = new Date(now()).toISOString(); const by = `${u!.name} (${u!.role})`; const before = b.before || {}
+    g.overrides[b.id] = g.overrides[b.id] || {}
+    for (const [f, v] of Object.entries(b.changes as Record<string, string>)) g.overrides[b.id][f] = { value: String(v).trim(), at, by, reason: b.reason, before: before[f] != null ? String(before[f]) : undefined } as any
+    const ver = `${g.version}.${g.minor}`; audit(u!, 'gis.attribute_edit', b.id, `${b.layer} ${b.id} · ${Object.entries(b.changes).map(([f, v]) => `${f} ${before[f] ?? '—'} → ${v}`).join(', ')} · ${b.reason} · GIS ${ver}`); persist()
+    return HttpResponse.json({ version: ver, id: b.id, message: `${b.id} updated. GIS ${ver}.` }) }),
   // WEB-M5-09 emergency response view (TP-19)
   http.get('*/admin/v16/emergency', ({ request }) => { const { u, err } = guard(request); if (err) return err
     const e = v16ops().emergency; if (!scopeIds(u!).has('ulb_jhs')) return sendError('NOT_FOUND', 'No emergency in your scope.')

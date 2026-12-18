@@ -151,6 +151,44 @@ const rec = (id, title, steps) => { const pass = steps.every(s => s[1]); results
   await p.click('[aria-label="Open AC-10 as SA"]'); await wait(2500); const ac10 = p.url()
   rec('V18-12', 'Highlight Phase 1 Expansion toggle; UAT walkthrough lists AC-01..AC-35 and opens the screen', [['Highlight on/off', hlOn && hlOff], ['35 acceptance criteria', acs === 35, String(acs)], ['AC-10 opens the Sub-DMA balance', /web-m5-03/.test(ac10), ac10]])
 
+  // ---- V18-13 GIS and model files (Voltas-main, 18-12-2026): lock, delete to the recycle bin, live gives way, restore, network removal
+  await signIn('DE'); await go('/settings/gis-uploads', 3000)
+  const delLocked = await p.locator('[data-testid=del-GP-JHS-6]').isDisabled()
+  const apiLocked = await api('/admin/wms/gis/packages/GP-JHS-6', { method: 'DELETE', body: { reason: 'Try deleting baseline' } })
+  await p.click('[data-testid=del-GP-JHS-7]'); await wait(300); await p.fill('#del-reason', 'Superseded by the corrected delivery'); const needType = await p.locator('[data-testid=delete-confirm]').isDisabled()
+  await p.fill('[data-testid=delete-type]', 'v7'); await p.click('[data-testid=delete-confirm]'); await wait(800)
+  const pk = await api('/admin/wms/gis/packages'); const jhs = (pk.r?.data || []).filter(x => x.ulb_id === 'ulb_jhs')
+  const v6live = jhs.length === 1 && jhs[0].version === 'v6' && jhs[0].status === 'approved'
+  const onlyOne = await api('/admin/wms/gis/packages/GP-JHS-6/unlock', { method: 'POST', body: { reason: 'New baseline agreed' } })
+  const onlyDel = await api('/admin/wms/gis/packages/GP-JHS-6', { method: 'DELETE', body: { reason: 'Remove the last one', confirm: 'v6' } })
+  await signIn('PA'); await go('/settings/recycle-bin', 2500); const binTxt = await p.locator('body').innerText(); const rb = await p.locator('tr', { hasText: 'Jhansi v7' }).locator('button', { hasText: 'Restore' }).count()
+  await p.locator('tr', { hasText: 'Jhansi v7' }).locator('button', { hasText: 'Restore' }).click(); await wait(800)
+  const pk2 = await api('/admin/wms/gis/packages'); const back = (pk2.r?.data || []).some(x => x.id === 'GP-JHS-7' && x.status === 'archived')
+  const mlock = await api('/admin/wms/models/MV-JHS-3/lock', { method: 'POST', body: { confirm: true } }); const mdel = await api('/admin/wms/models/MV-JHS-3', { method: 'DELETE', body: { reason: 'Try deleting', confirm: 'v3' } })
+  await signIn('DE'); const deNet = await api('/admin/wms/gis/ulbs/ulb_jhs/network', { method: 'DELETE', body: { reason: 'Remove all of it', confirm: 'JHS' } })
+  await signIn('SA'); const saNet = await api('/admin/wms/gis/ulbs/ulb_jhs/network', { method: 'DELETE', body: { reason: 'Remove all of it', confirm: 'JHS' } })
+  const etwNet = await api('/admin/wms/gis/ulbs/ulb_etw/network', { method: 'DELETE', body: { reason: 'Remove Etawah test', confirm: 'ETW' } })
+  rec('V18-13', 'GIS and model versions: locked baseline cannot be deleted, live delete needs the version typed and puts the previous back, the only version is kept, recycle bin restore, network removal SA/PA only and refused while locked', [
+    ['Delete disabled on locked v6', delLocked], ['API refuses deleting locked (409)', !apiLocked.ok && apiLocked.status === 409, apiLocked.msg], ['Live delete needs v7 typed', needType], ['v6 live after deleting v7', v6live, JSON.stringify(jhs.map(x => x.version + ':' + x.status))],
+    ['Unlock with reason', onlyOne.ok], ['Only usable version refused', !onlyDel.ok && /only usable/.test(onlyDel.msg || ''), onlyDel.msg], ['In recycle bin with Restore', rb === 1 && /GIS package/.test(binTxt)], ['Restored as kept version', back],
+    ['Model lock then delete refused', mlock.ok && !mdel.ok && mdel.status === 409, mdel.msg], ['DE cannot remove a network', !deNet.ok && deNet.status === 403], ['SA refused while a model is locked', !saNet.ok && /locked/.test(saNet.msg || ''), saNet.msg], ['SA removes Etawah network', etwNet.ok && etwNet.r.removed >= 3, JSON.stringify(etwNet.r || etwNet.msg)]])
+
+  // ---- V18-14 GIS report (Blockers, Defects, Queries) and attribute edit
+  await signIn('SA'); await go('/settings/gis-uploads', 3000); await p.click('[data-testid=report-GP-FKB-2]'); await wait(600)
+  const verdict = await p.locator('[data-testid=report-verdict]').innerText(); const bl = await p.locator('[data-testid=tile-BLOCKER] .n').innerText()
+  const openRule = await p.locator('.rep-g[data-rule=F-06] .rep-items').count(); await p.click('[data-testid=tile-QUERY]'); await wait(300); const qOnly = await p.locator('.rep-g').count()
+  const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 5000 }).catch(() => null), p.click('[data-testid=report-csv]')]); const csvName = dl ? dl.suggestedFilename() : ''
+  await p.click('[data-testid=upload-wizard-open], button:has-text("Upload GIS package")'); await wait(500); await p.click('[data-testid=upload-faulty]'); await p.click('button:has-text("Run gates")'); await wait(400)
+  const wizBlocked = await p.locator('[data-testid=upload-blocked]').count(); const nextOff = await p.locator('[data-testid=upload-wizard]').locator('xpath=ancestor::*[@role="dialog"][1]').getByRole('button', { name: 'Next', exact: true }).isDisabled(); await p.keyboard.press('Escape'); await wait(400)
+  await go('/gis/web-m4-03', 4000); await p.locator('[data-testid="edit-SV-16"]').click(); await wait(300); await p.selectOption('#ed-dia', '250'); await p.fill('#ed-reason', 'Site visit: diameter measured'); await p.click('[data-testid=attr-save]'); await wait(800)
+  const edited = await p.locator('[data-testid="edited-SV-16"]').innerText().catch(() => '')
+  const geo = await api('/admin/v16/gis/edit', { method: 'POST', body: { layer: 'pipes', id: 'P-165', changes: { len: '9' }, reason: 'Change the length' } })
+  const badDma = await api('/admin/v16/gis/edit', { method: 'POST', body: { layer: 'consumers', id: 'C-000001', changes: { dma: 'zone 3' }, reason: 'Wrong DMA on site' } })
+  await signIn('VW'); const vwEdit = await api('/admin/v16/gis/edit', { method: 'POST', body: { layer: 'valves', id: 'SV-16', changes: { status: 'Closed' }, reason: 'Viewer try' } })
+  rec('V18-14', 'GIS report sorts findings into Blockers, Defects, Queries, Advisories and auto-fixes with CSV; refused sample blocks the wizard; attribute edit with reason, never geometry, roles enforced', [
+    ['Refused verdict with 7 Blockers', /Refused/.test(verdict) && bl === '7', verdict.slice(0, 60)], ['Blocker group open', openRule === 1], ['Filter by Query', qOnly >= 1 && qOnly < 6, String(qOnly)], ['CSV download', /GP-FKB-2_findings\.csv/.test(csvName), csvName],
+    ['Wizard blocks the faulty package', wizBlocked === 1 && nextOff], ['Edit saved and marked', /Edited/.test(edited), edited], ['Length (geometry) refused', !geo.ok && geo.status === 400, geo.msg], ['DMA format checked', !badDma.ok && /DMA-03/.test(badDma.msg || ''), badDma.msg], ['Viewer cannot edit', !vwEdit.ok && vwEdit.status === 403]])
+
   rec('V18-00', 'No page errors during the checks', [['Page errors', errs.length === 0, errs.slice(0, 3).join(' | ')]])
   fs.mkdirSync(path.join(ROOT, 'tests/out'), { recursive: true })
   fs.writeFileSync(path.join(ROOT, 'tests/out/checks-v18.json'), JSON.stringify({ run_at: new Date().toISOString(), results }, null, 1))
