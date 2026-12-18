@@ -26,13 +26,14 @@ import { masterHandlers } from './master'
 import { iwaHandlers } from './iwa'
 import { auditHandlers } from './audit'
 import { simHandlers, modelVersionHandlers } from './sim'
+import { analyticsHandlers } from './analytics'
 import { wrapForAudit } from '../../audit-trail'
 import { currentUser } from '../util'
 // BA prompt v1.6 §5.5: Demo controls › "Inject error on next call" answers the next /admin call with 500 INTERNAL_ERROR
 // in the SRS 6.2 shape (with a requestId the page shows), then switches itself off.
 const injectHandler = http.all('*/admin/*', () => { const f = getDB().flags as any; if (!f.inject_error) return undefined
   f.inject_error = false; persist(); return sendError('INTERNAL_ERROR', 'Something went wrong on our side (injected by Demo controls). Try again.', { injected: true }) })
-export const handlers = [injectHandler, ...auditHandlers, ...platformHandlers, ...authHandlers, ...meHandlers, ...governanceHandlers, ...demoHandlers, ...uamHandlers, ...tenancyHandlers, ...scadaHandlers, ...amiHandlers, ...opsHandlers, ...acwHandlers, ...dapHandlers, ...cfgHandlers, ...appHandlers, ...consumerHandlers, ...masterHandlers, ...iwaHandlers, ...simHandlers, ...modelVersionHandlers, ...dashHandlers, ...searchHandlers, ...v16UamHandlers, ...v16AmiHandlers, ...v16OpsHandlers, ...gisFileHandlers]
+export const handlers = [injectHandler, ...auditHandlers, ...platformHandlers, ...authHandlers, ...meHandlers, ...governanceHandlers, ...demoHandlers, ...uamHandlers, ...tenancyHandlers, ...scadaHandlers, ...amiHandlers, ...opsHandlers, ...acwHandlers, ...dapHandlers, ...cfgHandlers, ...appHandlers, ...consumerHandlers, ...masterHandlers, ...iwaHandlers, ...simHandlers, ...modelVersionHandlers, ...dashHandlers, ...searchHandlers, ...v16UamHandlers, ...v16AmiHandlers, ...v16OpsHandlers, ...gisFileHandlers, ...analyticsHandlers]
 
 // v1.3 §6: every mutation is written to the audit trail (handlers' own entries are enriched, others get a generic one).
 wrapForAudit(handlers, r => currentUser(r) as any)
