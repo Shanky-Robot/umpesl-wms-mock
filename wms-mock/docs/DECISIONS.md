@@ -225,6 +225,17 @@ Found while building BA prompt v1.1 in the cloud session (branch `ba-v1.1-cloud`
 | D-151 | Expansion highlight (master prompt §1) | EXP only shown as small tags. | Status-strip toggle outlines EXP tags, EXP page headers and EXP menu items (class `hl-exp` on html, key `wms-hl-exp`). |
 | D-152 | UAT walkthrough (master prompt §5) | AC list only in the PRD. | Drawer with AC-01..AC-35 (PRD 14), what to look for, and a link that signs in as the right role; AC-11 not in the mock (D-60). Next D-number D-153. |
 
+
+### GIS and hydraulic files from Voltas-main (Shanky, 18-12-2026)
+
+| ID | Topic | Finding | What was done |
+|---|---|---|---|
+| D-153 | Attribute editing (M4-07 vs M4-22) | PRD M4-07 keeps the attribute table read-only (S46 R-03, R-05); M4-22 allows single-record edits of consumer points and isolation valves. Shanky asked for attribute editing. | Edit dialog on WEB-M4-03 for valves, pipes and consumer points: attribute values only (never geometry or IDs), checked per field, a reason, a new minor GIS version and an audit row with before → after. DE, UA, PA, SA edit; others view. Asked on a card; built on the recommended option until answered. |
+| D-154 | Delete and lock versions (M4-02, SRS-M4-002) | GIS packages had no lock or delete; models had a lock switch without the baseline confirmation and no delete. | Lock asks to confirm the baseline; unlock needs a reason. Delete needs a reason and moves the version to the recycle bin (30 days, SRS ADR-16); a locked version cannot be deleted; deleting the live version needs the version typed and puts the previous kept version back; the only usable version cannot be deleted; a pending version's approval is withdrawn. Same rules for GIS packages (WEB-M4-05) and models (WEB-M4-05, WEB-M4-08). API: POST /admin/wms/models/{id}/lock or unlock, DELETE /admin/wms/models/{id} (SRS), mirrored under /admin/wms/gis/packages (Proposed). |
+| D-155 | Remove a ULB network (Voltas-main) | Not in the PRD. | SA and PA can move every GIS package and model version of a ULB to the recycle bin after typing the ULB code; refused while any version is locked. The mock map keeps showing the delivered network (static data). |
+| D-156 | GIS validation report (Voltas-main importer) | The mock showed gates G1–G7 only. | Report per GIS version with the importer's classes (Blocker = fix before import, Defect = next delivery, Query = please confirm, Advisory, Auto-fixed), findings by rule with features, class filter, CSV, layer and field check, and the asked corrections (apply or keep as delivered, chosen before approval). Rules marked "computed" come from the delivered networks (scripts/v18/build-gis-findings.mjs); the rest are samples. Farrukhabad v2 is a sample delivery with faults put in: it is refused and blocks the upload wizard. |
+| D-157 | Force import (Voltas-main) | Voltas lets the Super Admin force a refused upload past its Blockers. PRD 11: a failed gate blocks approval. | Not built: PRD kept. Can be added if UMPESL wants it. |
+
 ## Open questions for UMPESL
 
 1. Field location of the 08-12-2026 burst (D-12) and the sensor-to-node map for M4-35 (D-15).
