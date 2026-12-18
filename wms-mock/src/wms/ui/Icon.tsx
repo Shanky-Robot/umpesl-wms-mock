@@ -26,6 +26,7 @@ import tableXview_ from '@material-symbols/svg-400/outlined/table_view.svg?raw'
 import download_ from '@material-symbols/svg-400/outlined/download.svg?raw'
 import pictureXasXpdf_ from '@material-symbols/svg-400/outlined/picture_as_pdf.svg?raw'
 import analytics_ from '@material-symbols/svg-400/outlined/analytics.svg?raw'
+import share_ from '@material-symbols/svg-400/outlined/share.svg?raw'
 import progressXactivity_ from '@material-symbols/svg-400/outlined/progress_activity.svg?raw'
 import moreXhoriz_ from '@material-symbols/svg-400/outlined/more_horiz.svg?raw'
 import chevronXright_ from '@material-symbols/svg-400/outlined/chevron_right.svg?raw'
@@ -106,6 +107,7 @@ const SVG = {
   download: download_,
   picture_as_pdf: pictureXasXpdf_,
   analytics: analytics_,
+  share: share_,
   progress_activity: progressXactivity_,
   more_horiz: moreXhoriz_,
   chevron_right: chevronXright_,
