@@ -14,7 +14,10 @@ function patchFetch() {
     const path = new URL(req.url).pathname
     if (MOCK_PREFIXES.some(p => path.includes(p))) {
       // Rebase onto a fixed origin so handlers with relative paths match in any host.
-      const u = new URL(req.url); const r2 = new Request('http://mock.local' + u.pathname + u.search, req)
+      // Copy the body as text: Firefox and Safari drop a stream body when a Request is used as the init of another Request,
+      // so handlers read an empty body ("JSON.parse: unexpected end of data" at sign-in in the offline file).
+      const u = new URL(req.url); const body = req.method === 'GET' || req.method === 'HEAD' ? undefined : await req.clone().text()
+      const r2 = new Request('http://mock.local' + u.pathname + u.search, { method: req.method, headers: req.headers, body })
       const res = await getResponse(handlers, r2)
       if (res) return res
       return new Response(JSON.stringify({ code: 'NOT_FOUND', message: 'No mock for ' + path, requestId: 'req_mock', details: null }), { status: 404, headers: { 'content-type': 'application/json' } })
