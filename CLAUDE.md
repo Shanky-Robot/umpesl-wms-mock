@@ -543,7 +543,7 @@ Update [docs/INDEX.md](docs/INDEX.md) and [docs/README.md](docs/README.md) with 
 
 ## UMPESL WMS clickable mock (`wms-mock/`)
 
-`wms-mock/` is a separate, front-end-only clickable mock of the UMPESL Smart Water Management System (Vite + React + MSW, no backend). It is the reference for the real build on Cortex and is updated through numbered BA prompts (latest: v1.6, all screens interactive, registry and tests, 14-12-2026).
+`wms-mock/` is a separate, front-end-only clickable mock of the UMPESL Smart Water Management System (Vite + React + MSW, no backend). It is the reference for the real build on Cortex and is updated through numbered BA prompts (latest: v1.7 Reports and Analytics prompt, 18-12-2026; before it v1.8 feedback prompts and v1.6).
 
 **Before working in `wms-mock/`, read [wms-mock/CLAUDE.md](wms-mock/CLAUDE.md).** It holds the run and check commands, demo sign-in, code layout, the mock's rules (SEC-01 read-only, Viewer never sees NRW, IST, scope, masking, maker-checker, phase badges), the v1.5 design-token rules, Figma source handling, tests, version history, open items and the per-prompt way of working. Keep it up to date at the end of every BA prompt.
 

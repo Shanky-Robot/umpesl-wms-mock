@@ -194,7 +194,9 @@ const rec = (id, title, steps) => { const pass = steps.every(s => s[1]); results
     return p.evaluate(async () => { const b = window.__lastPdf; if (!b) return null; const t = new TextDecoder('latin1').decode(new Uint8Array(await b.arrayBuffer())); return { head: t.slice(0, 5), pages: +(/\/Type \/Pages \/Count (\d+)/.exec(t) || [])[1] || 0, imgs: (t.match(/\/Subtype \/Image/g) || []).length, eof: t.trimEnd().endsWith('%%EOF') } }) }
   await signIn('PA'); await go('/reports/analytics', 3500)
   const menu = await p.locator('[data-menu]').evaluateAll(es => es.map(e => e.getAttribute('data-menu')))
-  const wantMenu = ['analytics', 'reports', 'reportruns', 'reportbuilder', 'exports', 'energy', 'billdash', 'wqdash'].every(k => menu.includes(k))
+  // Analytics prompt v1.7 (D-163): the menu is now two groups, Analytics and Reports; only the open group lists its items.
+  await go('/reports', 2500); const menuR = await p.locator('[data-menu]').evaluateAll(es => es.map(e => e.getAttribute('data-menu'))); await go('/reports/analytics', 3500)
+  const wantMenu = menu.includes('analytics') && ['reports', 'reportruns', 'reportbuilder', 'exports', 'energy', 'billdash', 'wqdash'].every(k => menuR.includes(k))
   const secs = await p.locator('.an-sec').count(); const dirRows = await p.locator('[data-testid=an-pages] tbody tr').count()
   const [csv] = await Promise.all([p.waitForEvent('download', { timeout: 5000 }).catch(() => null), p.click('[data-testid=csv-supply]')])
   const anPdf = await pdfOf()
@@ -203,7 +205,7 @@ const rec = (id, title, steps) => { const pass = steps.every(s => s[1]); results
   await signIn('VW'); await go('/reports/analytics', 3500); const vwNrw = await p.locator('[data-testid=an-nrw]').innerText(); const vwBill = await p.locator('[data-testid=an-billing]').innerText(); const vwPdf = await p.locator('[data-testid=pdf-btn]').count()
   const vwMenu = await p.locator('[data-menu]').evaluateAll(es => es.map(e => e.getAttribute('data-menu')))
   rec('V18-15', 'Analytics overview brings every module\'s figures and graphs together with CSV and PDF; all reporting, trend and dashboard pages are in Reports and analytics; dashboards download as PDF; Viewer sees no NRW or billing and has no export', [
-    ['Menu has the 8 report items', wantMenu, menu.filter(k => /report|analytics|exports|energy|bill|wq/.test(k)).join(',')], ['8+ sections', secs >= 8, String(secs)], ['Directory lists pages', dirRows >= 15, String(dirRows)],
+    ['Menu has the 8 report items', wantMenu, [...menu, ...menuR].filter(k => /report|analytics|exports|energy|bill|wq/.test(k)).join(',')], ['8+ sections', secs >= 8, String(secs)], ['Directory lists pages', dirRows >= 15, String(dirRows)],
     ['Section CSV downloads', !!csv && /\.csv$/.test(csv.suggestedFilename()), csv ? csv.suggestedFilename() : 'none'],
     ['Analytics PDF is a PDF with pages and charts', anPdf && anPdf.head === '%PDF-' && anPdf.pages >= 2 && anPdf.imgs >= 6 && anPdf.eof, JSON.stringify(anPdf)],
     ['Dashboard PDF', dashPdf && dashPdf.head === '%PDF-' && dashPdf.pages >= 1, JSON.stringify(dashPdf)], ['Reports page has key numbers and graphs', repKpis >= 4 && repBars >= 2, `${repKpis} kpis, ${repBars} bars`],

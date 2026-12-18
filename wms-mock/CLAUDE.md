@@ -2,7 +2,7 @@
 
 This file is the hand-over for anyone (human or Claude) continuing work on the mock. Read it fully before the next BA prompt. The repository root `CLAUDE.md` is for the **Cortex** backend (MedusaJS v2 + Cerbos); its git and commit rules apply here too, its module/Cerbos rules do not (the mock has no backend).
 
-Status: 14-12-2026, after **BA prompt v1.6** (all screens interactive, settings hub, registry, calculation reference, responsive and accessibility, tests). v1.6 is committed batch by batch on branch `wms-mock-v1.6` (Shanky's instruction, D-104); `main` is unchanged. Report: `docs/report-v1.6.md`.
+Status: 18-12-2026, after the **BA "Reports and Analytics" prompt v1.7** (report `docs/report-v1.7-analytics.md`). Branch `wms-mock-v1.7`; each push also goes to `main` (Shanky, 18-12-2026).
 
 ---
 
@@ -115,6 +115,13 @@ wms-mock/
 - Pages: `Page` (title, sub, actions, optional `icon`) + `DataTable` (search pill, `filters` pills, table in a 12 px card, `rowClass`). Pill buttons on pages; 6 px rectangular buttons inside full-screen forms; 8 px in the wizard.
 - Contrast: `node scripts/v15/check-contrast.mjs` must stay 30/30 (WCAG 4.5:1 text, 3:1 placeholder/muted).
 
+### Analytics visuals (prompt v1.7, D-162)
+
+- Build charts with `ChartPanel` + `EChart` and the option builders in `modules/an/viz.tsx`; maps with `MapPanel`; tables with `AnalyticTable`; tiles with `KpiTile` in a `KpiRow`. Each figure: a question as title, unit, ⓘ formula IDs, `dataTo`, honesty `marks` (indicative, estimates, forecast, not measurable).
+- Colours by job: series `series(t, i)` in fixed order; fixed per entity `entityColor` (ULBs, loss categories, P1/P2/P3); sequential `--seq-0..4`; diverging `--div-lo/mid/hi` around a target; status `--tag-*-icon` with a text marker, never colour alone.
+- "Not computed" and "Not measurable" are never drawn as 0; gaps stay gaps (`connectNulls` off). Insights are rule-based and say so.
+- Filters live in the URL (`useFilters`), so every view has a share link.
+
 ## 8. Figma source (v1.5)
 
 - PDF exports in `inputs/figma/` (git-ignored): "WMS (Copy) (1).pdf" = **A**, 103 pages, the current design and source of truth; "WMS (Copy).pdf" = B, older style, only for loading/error states.
@@ -133,6 +140,8 @@ All Playwright scripts run against the dev server (`BASE=http://localhost:5199` 
 | `step2.cjs` … `step7c.cjs` | earlier flow tests (step2 = Projects, wizard, go-live, invites, approvals, masking, 403s) |
 | `checks-v16.cjs` (14) | v1.6 features V16-00…13 (chips, export, FE ack, errors, dates, settings hub, thresholds, batch 5 screens, graphs, states, registry) |
 | `tests-v16.cjs` (11) | v1.6 §12: T1 permission matrix, T2 read-only guard (all console routes), T3 received values, T4 maker-checker + audit before/after, T5 scope, T6 F-34/35/36, T7 settings Reset, T8 registry/Coverage, T9 accessibility smoke, T10 screenshots → `docs/screens-v1.6/` (`SKIP=T2,T10` for a quick run) |
+| `formulas-v17.cjs` (18) | no browser: Analytics formulas (`mock/formulas.ts`) against the PRD 16.4 worked examples |
+| `checks-an17.cjs` (11) | Reports and Analytics v1.7: menu groups, overview, honesty markers, share link, drill, PDF portrait/landscape/data date, roles, EXP flags, scheduler |
 | `reqs-unit.cjs` (10) | no browser: every screen requirement ID is in the registry, W/F/defaults complete, no MVP/EXP missing |
 | `responsive-v16.cjs` | 110 pages × 1440/1366/1024/768/390: sideways scroll, text < 12 px, targets < 44 px, names, alt, reduced motion |
 | `decisions.cjs` | API-level decision checks – **currently stops at its first call**: alarm rule `AR-JHS-P05` is no longer in the rule seed (pre-existing, not from v1.5) |
@@ -142,7 +151,8 @@ All Playwright scripts run against the dev server (`BASE=http://localhost:5199` 
 - Scripts outside `tests/scripts/` must require Playwright by absolute path: `require('<repo>/wms-mock/node_modules/@playwright/test')`. Put scratch scripts and screenshots in the session scratchpad, not in the repo.
 - No element is a CSS container: `@container` rules never fire; use `@media` (v1.7).
 - Gotchas: Playwright strict mode fails when text appears twice (scope locators, e.g. `.dt-card`); Escape closes full-screen pages (not while a popover/dialog is open); the 2FA field on sign-in (WEB-M1-25) is the single input the helper fills – keep it.
-- Latest results (18-12-2026, v1.8 reports and PDF): tsc pass · checks-v18 16/16 (V18-15 analytics, menu, PDF) · v13 19/19 · v16 14/14 · smoke 296 screens, 0 errors, 0 dead clicks, 0 broken, 0 sideways scroll, sandbox ok · PDF export checked in the file:// build.
+- Latest results (18-12-2026, BA Reports and Analytics prompt v1.7): tsc pass · formulas-v17 18/18 · checks-an17 11/11 · checks-v18 16/16 · v13 19/19 · reqs-unit 10/10 · step7b stops at a removed dashboard button (pre-existing; report runs checked by API).
+- Results (18-12-2026, v1.8 reports and PDF): tsc pass · checks-v18 16/16 (V18-15 analytics, menu, PDF) · v13 19/19 · v16 14/14 · smoke 296 screens, 0 errors, 0 dead clicks, 0 broken, 0 sideways scroll, sandbox ok · PDF export checked in the file:// build.
 - Results (18-12-2026, v1.8 GIS files): tsc pass · checks-v18 15/15 · v13 19/19 · v16 14/14 · v14 10/11 (H5 step-change timing 120 ms against 100 ms, timing only) · smoke 295 screens, 0 errors, 0 dead clicks, 0 broken, 0 sideways scroll, sandbox ok.
 - Results (17-12-2026, v1.8): tsc pass · checks-v18 13/13 · v12 20/20 · v13 19/19 · v15 14/14 · v16 14/14 · step2 pass · ba 8/8 · tests-v16 (SKIP=T2,T10) 9/9 · smoke 295 screens, 0 errors, 0 dead clicks, 0 broken (one sideways scroll on WEB-M5-06 fixed after the run) · responsive-v16 132 pages (now incl. 1280×800) 0 sideways scroll, 0 small text after fix.
 - Earlier results (14-12-2026, v1.6): tsc pass · tests-v16 11/11 · reqs-unit 10/10 · checks-v16 14/14 · checks-v12 20/20 · v13 19/19 · v14 11/11 · v15 14/14 · step2 pass · responsive-v16 110 pages all zero · smoke 295 screens, 0 errors, 0 dead clicks, 0 broken, 0 sideways scroll, 3 designed refusals.
@@ -164,6 +174,7 @@ All Playwright scripts run against the dev server (`BASE=http://localhost:5199` 
 | v1.8 | 17-12-2026 | Shanky's seven prompts (shell/governance, SCADA, GIS + hydraulic, water balance/NRW/energy, AMI + billing, alarms/operations, master cross-check): status strip, role-matrix editing, approved/actual GIS toggle, flow units, upload H1–H9, live rules R1–R8, meter lifecycle, manual reading with photo, emergency map, Highlight EXP, UAT guide AC-01..35. Apps and portal stay removed (D-60). Branch `wms-mock-v1.7` | `docs/v18/` (REVIEW*.md) | D-124…D-152 |
 | v1.8 GIS files | 18-12-2026 | From the Voltas-main importer: lock/unlock and delete (to the recycle bin) for GIS packages and models, the live version gives way to the previous one, whole-network removal (SA/PA), GIS validation report (Blockers/Defects/Queries/Advisories/Auto-fixed, CSV, layers and fields, correction choices), refused sample in the upload wizard, single-record attribute edit (never geometry). Code: mock/gisFiles.ts, handlers/gisFiles.ts, modules/ghm/GisFiles.tsx, data/gis-findings.json (scripts/v18/build-gis-findings.mjs) | `docs/v18/REVIEW-VOLTAS.md` | D-153…D-157 |
 | v1.8 reports and PDF | 18-12-2026 | Analytics overview ADD-13 `/reports/analytics` (key numbers, graphs, CSV per module, page directory), Reports and analytics menu with every reporting/trend/dashboard page, KPIs and bar lists on Reports and Report runs, "Download PDF" on dashboards, report pages and printed sheets. Code: lib/pdf.ts (PDF writer, no library), ui/PdfButton.tsx, modules/dap/Analytics.tsx | DECISIONS | D-158…D-160 |
+| Analytics v1.7 | 18-12-2026 | BA prompt "Reports and Analytics v1.7": Analytics group (Overview ADD-13 + ADD-14…22 under `/analytics/*`), Reports group, URL filter bar with share link, shared visuals (`modules/an/viz.tsx`, `MapPanel.tsx`), 13-month demo data (`mock/analytics.ts`, formulas `mock/formulas.ts`, API `/admin/wms/analytics/:topic`), 12 report templates, report document ADD-23 with PDF cover/portrait/split tables, scheduler M8-10, builder steps | `docs/audit-v1.7-analytics.md`, `docs/report-v1.7-analytics.md`, `docs/screens-v1.7/` | D-161…D-166 |
 | v1.5 | 14-12-2026 | Figma design: tokens, font, icons, shared components, rebuilt Users / Invite / Bulk invite / sign-up / Projects / wizard / settings sidebar, theme before paint, `/__ui`, contrast | `docs/v15/` (PLAN, CHANGES, FIGMA_DIFF, FIGMA_VS_PRD) | D-75…D-90 |
 
 Each BA prompt's own text is saved in its folder (e.g. `docs/v15/UMPESL_WMS_Mock_v1.5_Figma_Design_System_Prompt.md`).
@@ -181,7 +192,7 @@ Each BA prompt's own text is saved in its folder (e.g. `docs/v15/UMPESL_WMS_Mock
 
 1. Save the prompt in `docs/v1x/`, write `docs/v1x/PLAN.md` (inventory, batches, open questions with defaults), and keep a task list.
 2. Build in batches; after each: typecheck, smoke, all `checks-v1*` and the new `checks-v1x.cjs`.
-3. Record **every deviation** in `docs/DECISIONS.md` under a section "<topic> (BA prompt v1.x, DD-MM-YYYY)", numbering on from the last D-number (next: **D-161**). Open questions go to `docs/OPEN_POINTS.md` / DECISIONS.
+3. Record **every deviation** in `docs/DECISIONS.md` under a section "<topic> (BA prompt v1.x, DD-MM-YYYY)", numbering on from the last D-number (next: **D-167**). Open questions go to `docs/OPEN_POINTS.md` / DECISIONS.
 4. Hand-over: `docs/v1x/CHANGES.md` (what changed, tests changed, check results, not done), update `docs/AI_REVIEW_BRIEF.md` (status line, decision range, latest results), `docs/LICENSES.md` for any new package, `docs/CHECKS.md`, and **this file** (§9 results, §10 history, §11 open items).
 5. Git: **stage only (`git add`), never commit**, unless Shanky asks for commits (v1.6: one commit per batch on a branch, D-104); propose messages with `feat:`, `cr:`, `fix:`, `hotfix:`, `misc:` or `BREAKING CHANGE:` (pick by user-visible effect; split mixed changes). Never stage `.claude/launch.json`, `inputs/`, `tests/out/` or secrets.
 6. Writing style for docs and UI text: plain, short sentences; dates as DD-MM-YYYY; times in IST.
