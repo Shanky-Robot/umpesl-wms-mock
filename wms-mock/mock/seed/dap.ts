@@ -18,14 +18,22 @@ export const ULB_HEAD: Record<string, { name: string; mld: number; planned: numb
   ulb_pz6: { name: 'Zone 6 Station Road', mld: 2.7, planned: 3.0, hours: 7.0, kwh_m3: 0.28, data_pct: 93, nrw: 26.1, alarms: 0, complaints: 4 },
   ulb_pz7: { name: 'Zone 7 Riverside', mld: 2.2, planned: 2.5, hours: 6.0, kwh_m3: 0.32, data_pct: 90, nrw: 30.7, alarms: 1, complaints: 6 },
 }
-export const REPORTS = [
-  { code: 'RPT-01', name: 'Daily supply and operations', category: 'Operations', schedule: 'Daily 07:00', latest: '2026-12-08', status: 'ready', preview: 'web-m8-13' },
-  { code: 'RPT-02', name: 'Monthly NRW / water balance', category: 'NRW', schedule: 'Monthly 5th', latest: '2026-12-05', status: 'ready', preview: 'web-m8-14', nrw: true },
-  { code: 'RPT-03', name: 'Periodic water audit', category: 'NRW', schedule: 'Monthly', latest: '2026-12-05', status: 'draft', preview: 'web-m8-15', nrw: true },
-  { code: 'RPT-04', name: 'Complaints and SLA', category: 'Service', schedule: 'Weekly Mon', latest: '2026-12-08', status: 'ready', preview: 'web-m8-16' },
-  { code: 'RPT-05', name: 'Water quality (IS 10500)', category: 'Quality', schedule: 'Daily', latest: '2026-12-08', status: 'ready', preview: 'web-m8-17' },
-  { code: 'RPT-06', name: 'Monthly progress (UPJN-style)', category: 'Management', schedule: 'Monthly', latest: null, status: 'placeholder', preview: 'web-m8-18' },
-  { code: 'RPT-07', name: 'Energy audit', category: 'Energy', schedule: 'Monthly', latest: null, status: 'expansion', preview: 'web-m8-19' },
+// BA analytics prompt v1.7 §7 (D-164): the report library holds the prompt's 10 templates plus the two kept from step 7b
+// (monthly NRW, water quality). Codes stay stable (runs and tests use them). UPJN formats are not supplied yet (placeholder:
+// "Run now" refused, the preview shows the proposed layout). EXP rows run only where Phase 1 Expansion is on.
+export const REPORTS: { code: string; name: string; category: string; schedule: string; latest: string | null; status: string; preview: string; nrw?: boolean; phase: 'MVP' | 'EXP'; reqs: string; sa_only?: boolean; doc: boolean }[] = [
+  { code: 'RPT-01', name: 'Daily operational report', category: 'Operations', schedule: 'Daily 07:00', latest: '2026-12-08', status: 'ready', preview: 'web-m8-13', phase: 'MVP', reqs: 'M8-05 TP-11', doc: true },
+  { code: 'RPT-08', name: 'Weekly O&M report', category: 'Operations', schedule: 'Weekly Mon 07:00', latest: '2026-12-08', status: 'ready', preview: 'web-m8-13', phase: 'MVP', reqs: 'M8-05 M7-13', doc: true },
+  { code: 'RPT-02', name: 'Monthly NRW / water balance', category: 'NRW', schedule: 'Monthly 5th', latest: '2026-12-05', status: 'ready', preview: 'web-m8-14', nrw: true, phase: 'MVP', reqs: 'M5-07 M8-05', doc: true },
+  { code: 'RPT-03', name: 'Monthly water audit', category: 'NRW', schedule: 'Monthly 5th', latest: '2026-12-05', status: 'draft', preview: 'web-m8-15', nrw: true, phase: 'MVP', reqs: 'M5-02 M5-07 F-01 F-08', doc: true },
+  { code: 'RPT-04', name: 'Complaint report', category: 'Service', schedule: 'Weekly Mon', latest: '2026-12-08', status: 'ready', preview: 'web-m8-16', phase: 'MVP', reqs: 'M7-04 F-44', doc: true },
+  { code: 'RPT-05', name: 'Water quality (IS 10500)', category: 'Quality', schedule: 'Daily', latest: '2026-12-08', status: 'ready', preview: 'web-m8-17', phase: 'MVP', reqs: 'TP-34', doc: true },
+  { code: 'RPT-06', name: 'Monthly progress (UPJN)', category: 'Management', schedule: 'Monthly', latest: null, status: 'placeholder', preview: 'web-m8-18', nrw: true, phase: 'MVP', reqs: 'M8-05', doc: true },
+  { code: 'RPT-09', name: 'Quarterly performance (UPJN)', category: 'Management', schedule: 'Quarterly', latest: null, status: 'placeholder', preview: 'web-m8-18', nrw: true, phase: 'MVP', reqs: 'M8-05', doc: true },
+  { code: 'RPT-07', name: 'Energy audit', category: 'Energy', schedule: 'Monthly', latest: null, status: 'expansion', preview: 'web-m8-19', phase: 'EXP', reqs: 'EN-08 F-39 F-40', doc: true },
+  { code: 'RPT-10', name: 'Map / GIS report', category: 'Network', schedule: 'On request', latest: null, status: 'expansion', preview: 'web-m8-14', phase: 'EXP', reqs: 'TP-10 TP-51', doc: true },
+  { code: 'RPT-11', name: 'Billing summary', category: 'Billing', schedule: 'Monthly', latest: null, status: 'expansion', preview: 'web-m8-14', phase: 'EXP', reqs: 'M8-12 F-43', doc: true },
+  { code: 'RPT-12', name: 'Full data export (Super Admin)', category: 'Data', schedule: 'On request', latest: '2026-12-01', status: 'ready', preview: 'web-m8-05', phase: 'MVP', reqs: 'M8-07 TP-47', sa_only: true, doc: false },
 ]
 export interface Run { id: string; ulb_id: string; code: string; name: string; period: string; started: string; by: string; file: string | null; status: 'done' | 'running' | 'failed'; note?: string }
 export interface Export { id: string; ulb_id: string; source: string; rows: number; format: 'XLSX' | 'CSV' | 'ZIP'; requested: string; by_id: string; status: 'ready' | 'running' | 'failed'; ready_at: string; masked: boolean; full?: boolean }

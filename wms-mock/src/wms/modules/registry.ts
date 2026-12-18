@@ -42,6 +42,7 @@ import { VendorAdapters, MeterImport, BillNotices, GapFill, MeterReplace, Consum
 import { AttributeTable, ElevationView, GisVisualReport, EmergencyView, WaterAudit } from './v16/GisOps'
 import { CalcReference } from './v16/CalcRef'
 import { AnalyticsOverview } from './dap/Analytics'
+import { ReportDocument } from './an/ReportDoc'
 import { AnWaterBalance, AnSupply, AnMaps, AnQuality, AnEnergy, AnBilling, AnService, AnDataQuality, AnForecast } from './an/Pages'
 import { StatesSheet, A11ySheet } from './v16/Sheets'
 import { ConsoleShell, ScopePickerPage, IdleTimeoutPage, SearchResults, NotificationCentre, ExportDialogPage, ShareLinkPage, PendingChangePage, ErrorStatesPage, HelpLinksPage } from './v16/Shared'
@@ -99,5 +100,5 @@ export const REACT_SCREENS: Record<string, ComponentType<{ screen: Screen }>> = 
   'WEB-M4-03': AttributeTable, 'WEB-M4-20': ElevationView, 'WEB-M4-18': GisVisualReport, 'WEB-M5-09': EmergencyView, 'WEB-M5-11': WaterAudit,
   // BA prompt v1.6 batch 7: state patterns and accessibility sheets (print channel)
   'SHR-13': StatesSheet, 'SHR-15': A11ySheet, 'ADD-12': CalcReference, 'ADD-13': AnalyticsOverview,
-  'ADD-14': AnWaterBalance, 'ADD-15': AnSupply, 'ADD-16': AnMaps, 'ADD-17': AnQuality, 'ADD-18': AnEnergy, 'ADD-19': AnBilling, 'ADD-20': AnService, 'ADD-21': AnDataQuality, 'ADD-22': AnForecast,
+  'ADD-14': AnWaterBalance, 'ADD-15': AnSupply, 'ADD-16': AnMaps, 'ADD-17': AnQuality, 'ADD-18': AnEnergy, 'ADD-19': AnBilling, 'ADD-20': AnService, 'ADD-21': AnDataQuality, 'ADD-22': AnForecast, 'ADD-23': ReportDocument,
 }

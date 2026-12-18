@@ -492,3 +492,5 @@ html.hl-exp .v12 div.ph:has(.phase-badge.ph-exp) { box-shadow: inset 4px 0 0 var
 @media print { .v12 .an-fb, .v12 .no-pdf { display: none !important; } .v12 .an-wrap > * { break-inside: avoid; } }
 
 .v12 .an-maplbl text { paint-order: stroke; stroke: var(--bg-base); stroke-width: 3px; stroke-linejoin: round; }
+.v12 .an-cover { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding: 14px 16px; border-radius: 12px; background: var(--bg-subtle); border: 1px solid var(--border-base); } .v12 .an-cover b { font-size: 18px; } .v12 .an-cover span { color: var(--fg-subtle); } .v12 .an-cover-r { margin-left: auto; font-size: 12px; }
+.v12 .an-steps { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 12px; } .v12 .an-steps li { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border-base); font-size: 13px; } .v12 .an-steps li.on { border-color: var(--fg-interactive); font-weight: 600; } .v12 .an-steps li.done { background: var(--bg-subtle); }

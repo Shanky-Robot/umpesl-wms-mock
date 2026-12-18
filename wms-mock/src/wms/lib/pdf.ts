@@ -3,13 +3,23 @@
 // computed colours), bar lists (drawn as PDF bars), tables (as text rows) and remaining text. Output: A4 landscape, Helvetica,
 // title, scope, period / data time, generated time in IST and "Page x of y" on every page. Works offline and in every browser.
 
-const PW = 842, PH = 595, M = 32, GAP = 14, COLW = (PW - 2 * M - GAP) / 2
+// Page size is set per export: A4 landscape (dashboards, default) or A4 portrait (report documents, analytics prompt v1.7 §7).
+let PW = 842, PH = 595; const M = 32, GAP = 14; let COLW = (PW - 2 * M - GAP) / 2
+function setPage(o: 'portrait' | 'landscape') { PW = o === 'portrait' ? 595 : 842; PH = o === 'portrait' ? 842 : 595; COLW = (PW - 2 * M - GAP) / 2 }
 type Rgb = [number, number, number]
 type Op = { k: 'text'; x: number; y: number; s: number; t: string; b?: boolean; c?: Rgb } | { k: 'rect'; x: number; y: number; w: number; h: number; c: Rgb; stroke?: boolean }
   | { k: 'line'; x1: number; y1: number; x2: number; y2: number; c: Rgb; w?: number } | { k: 'img'; x: number; y: number; w: number; h: number; id: number }
 interface Img { id: number; w: number; h: number; bytes: Uint8Array }
 interface Block { full: boolean; h: number; draw: (x: number, y: number, w: number, ops: Op[]) => void }
-export interface PdfMeta { title: string; scope?: string; period?: string; by?: string; file: string }
+export interface PdfMeta { title: string; scope?: string; period?: string; by?: string; file: string
+  /** v1.7 analytics §7: A4 portrait by default for report documents; landscape for dashboards and wide tables. */
+  orientation?: 'portrait' | 'landscape'
+  /** "Data to DD-MM-YYYY" printed on every page. */
+  dataTo?: string
+  /** Masking note on every page, e.g. "Personal data masked for this role". */
+  mask?: string
+  /** Cover strip on page 1 with the scope logo (CA-15). */
+  cover?: boolean }
 
 // ── text helpers (WinAnsi; anything else is replaced) ───────────────────────────────────────────────────────────────────────
 const WIN: Record<string, number> = { '€': 0x80, '…': 0x85, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '•': 0x95, '–': 0x96, '—': 0x97 }
@@ -51,7 +61,21 @@ const spaced = (n: Node | null | undefined): string => !n ? '' : n.nodeType === 
 type Part = { img?: { id: number; ratio: number }; cap?: string; h?: number; draw?: (x: number, y: number, w: number, ops: Op[]) => void; kpi?: { l: string; v: string; s: string }; leg?: { n: string; c: Rgb; d: boolean }[] }
 const MAX_IMG_H = 230
 const partH = (p: Part, w: number) => p.img ? (p.cap || p.leg ? 12 : 0) + Math.min(w * p.img.ratio, MAX_IMG_H) : p.h || 0
-async function readBlock(el: HTMLElement, imgs: Img[], C: { ink: Rgb; mute: Rgb; line: Rgb; bar: Rgb; over: Rgb; head: Rgb }): Promise<Block | null> {
+type Pal = { ink: Rgb; mute: Rgb; line: Rgb; bar: Rgb; over: Rgb; head: Rgb }
+/** A long table in a [data-pdf-split] block: every row, split over pages, header repeated on each part (v1.7 §7). */
+function splitTable(el: HTMLElement, C: Pal, room: number): Block[] {
+  const tb = el.querySelector('table'); if (!tb) return []
+  const title = clean(el.getAttribute('data-pdf-title') || el.querySelector('.an-pt, h2, h3, b')?.textContent)
+  const head = Array.from(tb.querySelectorAll('thead th')).map(th => clean(th.textContent)); const rows = Array.from(tb.querySelectorAll('tbody tr, tfoot tr')).map(tr => Array.from(tr.children).map(td => clean((td as HTMLElement).innerText)))
+  const n = Math.max(head.length, ...rows.map(r => r.length), 1); const per = Math.max(5, Math.floor((room - 40) / 12)); const out: Block[] = []
+  for (let i = 0; i < Math.max(rows.length, 1); i += per) { const part = rows.slice(i, i + per); const cont = i > 0; const h = 20 + 13 + part.length * 12 + 8
+    out.push({ full: true, h, draw: (x, y, w, ops) => { ops.push({ k: 'rect', x, y, w, h, c: C.line, stroke: true })
+      ops.push({ k: 'text', x: x + 8, y: y + 15, s: 9.5, b: true, t: fit(title + (cont ? ' (continued)' : '') + (rows.length > per ? `  ·  rows ${i + 1}–${i + part.length} of ${rows.length}` : ''), 9.5, w - 16, true), c: C.ink })
+      const cw = (w - 16) / n; let yy = y + 20; ops.push({ k: 'rect', x: x + 8, y: yy, w: w - 16, h: 12, c: C.head }); head.forEach((t, j) => ops.push({ k: 'text', x: x + 8 + j * cw + 3, y: yy + 9, s: 7.5, b: true, t: fit(t, 7.5, cw - 5, true), c: C.ink })); yy += 13
+      for (const r of part) { r.forEach((t, j) => ops.push({ k: 'text', x: x + 8 + j * cw + 3, y: yy + 8.5, s: 7.5, t: fit(t, 7.5, cw - 5), c: C.ink })); ops.push({ k: 'line', x1: x + 8, y1: yy + 11.5, x2: x + w - 8, y2: yy + 11.5, c: C.line, w: 0.4 }); yy += 12 } } }) }
+  return out
+}
+async function readBlock(el: HTMLElement, imgs: Img[], C: Pal): Promise<Block | null> {
   const titleEl = [':scope > .dc-h b', ':scope > header b', ':scope > h2', ':scope > h3', ':scope > .an-h b', ':scope > figcaption span', ':scope > figcaption'].map(q => el.querySelector(q)).find(Boolean) as HTMLElement | null
   const title = clean(el.getAttribute('data-pdf-title') || titleEl?.textContent || el.getAttribute('aria-label'))
   const parts: Part[] = []; const done: Element[] = []
@@ -113,27 +137,42 @@ async function readBlock(el: HTMLElement, imgs: Img[], C: { ink: Rgb; mute: Rgb;
 
 // ── layout and writing ────────────────────────────────────────────────────────────────────────────────────────────────────
 export async function pagePdf(root: HTMLElement, blockSel: string, meta: PdfMeta): Promise<Blob> {
+  setPage(meta.orientation || 'landscape')
   const wasDark = document.documentElement.classList.contains('dark'); if (wasDark) { document.documentElement.classList.remove('dark'); await new Promise(r => setTimeout(r, 60)) }
   try {
     const C = { ink: token('--fg-base', [0.1, 0.1, 0.12]), mute: token('--fg-subtle', [0.4, 0.4, 0.45]), line: token('--border-base', [0.88, 0.88, 0.9]), bar: token('--ch-1', [0.13, 0.5, 0.85]), over: token('--ch-5', [0.69, 0.19, 0.31]), head: token('--bg-subtle', [0.96, 0.96, 0.97]) }
     const imgs: Img[] = []; const els = Array.from(root.querySelectorAll<HTMLElement>(blockSel)).filter(e => visible(e) && !e.parentElement?.closest(blockSel))
-    const blocks = (await Promise.all(els.map(e => readBlock(e, imgs, C)))).filter((b): b is Block => !!b)
-    const pages: Op[][] = []; const top = M + 46, bottom = PH - M - 16; let ops: Op[] = []; let col = [top, top]
-    const newPage = () => { ops = []; pages.push(ops); col = [top, top] }; newPage()
+    const top = M + 46, bottom = PH - M - 16; const coverH = meta.cover ? 44 : 0; const logo = meta.cover ? await scopeLogo(imgs) : null
+    const blocks = (await Promise.all(els.map(e => e.hasAttribute('data-pdf-split') ? Promise.resolve(splitTable(e, C, bottom - top)) : readBlock(e, imgs, C)))).flat().filter((b): b is Block => !!b)
+    const pages: Op[][] = []; let ops: Op[] = []; let col = [top, top]
+    const newPage = () => { ops = []; pages.push(ops); col = pages.length === 1 ? [top + coverH, top + coverH] : [top, top] }; newPage()
     for (const b of blocks) {
       const h = Math.min(b.h, bottom - top)
       if (b.full) { let y = Math.max(col[0], col[1]); if (y + h > bottom && y > top) { newPage(); y = top } b.draw(M, y, PW - 2 * M, ops); col = [y + h + GAP, y + h + GAP] }
       else { let c = col[0] <= col[1] ? 0 : 1; if (col[c] + h > bottom) { const o = 1 - c; if (col[o] + h <= bottom) c = o; else { newPage(); c = 0 } } b.draw(M + c * (COLW + GAP), col[c], COLW, ops); col[c] += h + GAP }
     }
     const gen = new Date().toLocaleString('en-GB', { timeZone: 'Asia/Kolkata', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).replace(/\//g, '-').replace(',', '')
+    const foot = ['UMPESL WMS · Demo build', meta.dataTo ? `Data to ${meta.dataTo}` : '', meta.mask || '', 'figures marked * include estimates'].filter(Boolean).join(' · ')
+    if (meta.cover) pages[0].unshift({ k: 'rect', x: M, y: top - 4, w: PW - 2 * M, h: coverH - 8, c: C.head },
+      ...(logo ? [{ k: 'img', x: M + 8, y: top + 2, w: logo.w, h: logo.h, id: logo.id } as Op] : [{ k: 'rect', x: M + 8, y: top + 2, w: 24, h: 24, c: C.bar } as Op]),
+      { k: 'text', x: M + 8 + (logo ? logo.w : 24) + 10, y: top + 13, s: 11, b: true, t: fit(meta.title, 11, PW - 2 * M - 120, true), c: C.ink },
+      { k: 'text', x: M + 8 + (logo ? logo.w : 24) + 10, y: top + 25, s: 8, t: fit([meta.scope, meta.period, meta.dataTo ? `data to ${meta.dataTo}` : ''].filter(Boolean).join(' · '), 8, PW - 2 * M - 120), c: C.mute })
     pages.forEach((p, i) => { p.unshift({ k: 'text', x: M, y: M + 12, s: 14, b: true, t: fit(meta.title, 14, PW - 2 * M, true), c: C.ink },
       { k: 'text', x: M, y: M + 27, s: 8, t: fit([meta.scope, meta.period, `Generated ${gen} IST`, meta.by].filter(Boolean).join(' · '), 8, PW - 2 * M), c: C.mute },
       { k: 'line', x1: M, y1: M + 34, x2: PW - M, y2: M + 34, c: C.line, w: 0.8 },
-      { k: 'text', x: M, y: PH - M + 4, s: 7, t: 'UMPESL WMS · Demo build · figures marked * include estimates', c: C.mute }, { k: 'text', x: PW - M - 60, y: PH - M + 4, s: 7, t: `Page ${i + 1} of ${pages.length}`, c: C.mute }) })
+      { k: 'text', x: M, y: PH - M + 4, s: 7, t: fit(foot, 7, PW - 2 * M - 70), c: C.mute }, { k: 'text', x: PW - M - 60, y: PH - M + 4, s: 7, t: `Page ${i + 1} of ${pages.length}`, c: C.mute }) })
     return write(pages, imgs)
   } finally { if (wasDark) document.documentElement.classList.add('dark') }
 }
 
+/** The scope logo shown in the shell (CA-15), drawn into the cover strip; null when there is none or it cannot be read. */
+async function scopeLogo(imgs: Img[]): Promise<{ id: number; w: number; h: number } | null> {
+  const el = document.querySelector<HTMLElement>('.sb-logo img, .sb-logo svg, [data-scope-logo] img'); if (!el) return null
+  const h = 26; let j: { w: number; h: number; bytes: Uint8Array } | null = null
+  if (el instanceof SVGSVGElement) j = await svgToJpeg(el)
+  else { const im = el as HTMLImageElement; if (!im.complete || !im.naturalWidth) return null; j = toJpeg(im, h * im.naturalWidth / im.naturalHeight, h) }
+  if (!j) return null; const id = imgs.length + 1; imgs.push({ id, ...j }); return { id, w: Math.min(80, h * j.w / j.h), h }
+}
 function write(pages: Op[][], imgs: Img[]): Blob {
   const chunks: (string | Uint8Array)[] = []; let len = 0; const offs: number[] = []
   const put = (x: string | Uint8Array) => { chunks.push(x); len += typeof x === 'string' ? x.length : x.length }

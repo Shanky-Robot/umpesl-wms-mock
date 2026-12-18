@@ -678,5 +678,25 @@
   "chapterTitle": "Reports, dashboards and governance",
   "route": "/analytics/forecast",
   "source": "Added (BA analytics prompt v1.7, 18-12-2026)"
+ },
+ {
+  "id": "ADD-23",
+  "no": "308",
+  "title": "Report document",
+  "module": "DAP",
+  "channel": "console",
+  "kind": "web",
+  "phase": "MVP",
+  "roles": "SA, PA, UA, MG, DE, CR, VW (NRW sections left out for Viewer, AR-05); run and schedule SA, PA, UA",
+  "reqs": "M8-05 TP-50 TP-11 M8-10",
+  "purpose": "One page per report template: cover strip with scope logo, sections from the analytics API, Generate PDF (A4 portrait or landscape, long tables split with repeated headers, data date on every page), Run now and Schedule (EXP).",
+  "next": "WEB-M8-03 Reports",
+  "where": "Reports › Report library › Report",
+  "nav": "reports",
+  "side": "main",
+  "chapter": 18,
+  "chapterTitle": "Reports, dashboards and governance",
+  "route": "/reports/document",
+  "source": "Added (BA analytics prompt v1.7, 18-12-2026)"
  }
 ]

@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { expFeaturesOn, projectOfNode, ulbDataLive } from '../../projects'
 import { userProject } from '../util'
 import { getDB, persist, audit, now } from '../../db'
-import { sendError, currentUser, canSeePersonal } from '../util'
+import { sendError, currentUser, canSeePersonal, scopeIds } from '../util'
 import { makerChecker, ON_APPROVE, ON_REJECT } from './governance'
 import { ulbFor, seesNode, org } from './ops'
 import type { StaffUser } from '../../seed/users'
@@ -16,6 +16,15 @@ import { dap, ULB_HEAD, REPORTS, WQ_SITES, WQ_CL, ENERGY_PUMPS, ENERGY_DAILY, ty
 import { TAGS } from '../../telemetry'
 import { energyTariff } from '../../seed/cfg'
 
+type Sched = { id: string; ulb_id: string; code: string; freq: 'daily' | 'weekly' | 'monthly'; time: string; format: 'PDF' | 'XLSX'; recipients: string[]; active: boolean; created: string; by: string }
+/** Report schedules (M8-10), kept in the mock DB; three demo rows for Jhansi on first use. */
+function schedules(): Sched[] {
+  const r = getDB().records as any; if (!r.rpt_sched) r.rpt_sched = [
+    { id: 'SCH-101', ulb_id: 'ulb_jhs', code: 'RPT-01', freq: 'daily', time: '07:00', format: 'PDF', recipients: ['usr_ua_jhs', 'usr_cr_jhs'], active: true, created: '2026-11-01T01:30:00.000Z', by: 'Ravi Sharma' },
+    { id: 'SCH-102', ulb_id: 'ulb_jhs', code: 'RPT-08', freq: 'weekly', time: '07:30', format: 'PDF', recipients: ['usr_ua_jhs', 'usr_de'], active: true, created: '2026-11-01T01:30:00.000Z', by: 'Ravi Sharma' },
+    { id: 'SCH-103', ulb_id: 'ulb_jhs', code: 'RPT-02', freq: 'monthly', time: '09:00', format: 'PDF', recipients: ['usr_mg'], active: false, created: '2026-10-05T03:30:00.000Z', by: 'Ravi Sharma' }]
+  return r.rpt_sched
+}
 const unauth = () => sendError('UNAUTHENTICATED', 'Sign in to continue.')
 const iso = () => new Date(now()).toISOString()
 // PRD 16.3.1 / W-33 wireframe layout (D-119): NRW trend for the month, ranking worst NRW first, top alarms.
@@ -141,17 +150,58 @@ export const dapHandlers = [
   http.get('*/admin/wms/reports', ({ request }) => {
     const { u, err } = guard(request); if (err) return err
     const ulb = ulbFor(u!, new URL(request.url).searchParams); const vw = u!.role === 'VW'
-    return HttpResponse.json({ ulb_name: ULB_HEAD[ulb]?.name, data: REPORTS.filter(r => !(vw && r.nrw)), runs: dap().runs.filter(r => r.ulb_id === ulb && !(vw && ['RPT-02', 'RPT-03'].includes(r.code))), can_run: ['SA', 'PA', 'UA'].includes(u!.role), expansion: expOn(ulb) })
+    return HttpResponse.json({ ulb_name: ULB_HEAD[ulb]?.name, data: REPORTS.filter(r => !(vw && r.nrw) && !(r.sa_only && u!.role !== 'SA')), runs: dap().runs.filter(r => r.ulb_id === ulb && !(vw && ['RPT-02', 'RPT-03'].includes(r.code))), can_run: ['SA', 'PA', 'UA'].includes(u!.role), expansion: expOn(ulb) })
   }),
   http.post('*/admin/wms/report-runs', async ({ request }) => {
     const { u, err } = guard(request); if (err) return err
     if (!['SA', 'PA', 'UA'].includes(u!.role)) return sendError('FORBIDDEN', 'Only SA, PA and UA run reports.')
     const b = await body(request); const rep = REPORTS.find(r => r.code === b.code); if (!rep) return sendError('VALIDATION', 'Choose a report.')
-    if (['placeholder', 'expansion'].includes(rep.status)) return sendError('CONFLICT', rep.status === 'placeholder' ? 'The UPJN format has not been supplied yet (placeholder).' : 'Energy audit is Phase 1 Expansion.')
-    const ulb = ulbFor(u!, new URL(request.url).searchParams); const s = dap(); const n = Math.max(...s.runs.map(r => Number(r.id.slice(4)))) + 1
+    const ulb = ulbFor(u!, new URL(request.url).searchParams)
+    if (rep.sa_only && u!.role !== 'SA') return sendError('FORBIDDEN', 'The full data export is for the Super Admin.')
+    if (rep.status === 'placeholder') return sendError('CONFLICT', 'The UPJN format has not been supplied yet (placeholder).')
+    if (rep.status === 'expansion' && !expOn(ulb)) return sendError('CONFLICT', `${rep.name} is Phase 1 Expansion and is off for this ULB.`)
+    if (rep.code === 'RPT-12') return sendError('CONFLICT', 'Start the full data export from the Export centre (it runs in the background).')
+    const s = dap(); const n = Math.max(...s.runs.map(r => Number(r.id.slice(4)))) + 1
     const fail = rep.code === 'RPT-05' && ulb !== 'ulb_jhs'
     const r = { id: 'RUN-' + n, ulb_id: ulb, code: rep.code, name: rep.name.split(' ').slice(0, 2).join(' '), period: b.period || '08-12-2026', started: iso(), by: u!.name, file: fail ? null : `${b.format || 'PDF'} · ${120 + (n % 300)} KB`, status: (fail ? 'failed' : 'done') as 'failed' | 'done', note: fail ? 'No analyser data' : undefined }
     s.runs.unshift(r); audit(u!, 'report_run', 'report', `${r.id} ${rep.code}`); persist(); return HttpResponse.json({ run: r }, { status: 201 })
+  }),
+  // ================================================================ Report scheduler (M8-10, EXP; analytics prompt v1.7 §7, D-164)
+  // Recipients are WMS users only (no outside e-mail); scheduled reports never carry personal data. Sending is simulated:
+  // GET returns a "Sent reports (demo)" log built from each active schedule and the demo clock.
+  http.get('*/admin/wms/report-schedules', ({ request }) => {
+    const { u, err } = guard(request); if (err) return err
+    const ulb = ulbFor(u!, new URL(request.url).searchParams); const list = schedules().filter(x => x.ulb_id === ulb)
+    const sids = scopeIds(u!); const users = getDB().users.filter(x => x.scope.some(sc => sids.has(sc)) && x.status === 'active').map(x => ({ id: x.id, name: x.name, role: x.role }))
+    const DAY = 86400e3; const t = now(); const sent: any[] = []
+    for (const x of list.filter(x => x.active)) { const [hh, mm] = x.time.split(':').map(Number)
+      const base = new Date(t); base.setUTCHours(hh - 5, mm - 30, 0, 0); let at = base.getTime(); if (at > t) at -= DAY
+      const ist = (ms: number) => new Date(ms + 19800e3); const ok = (ms: number) => x.freq === 'daily' || (x.freq === 'weekly' ? ist(ms).getUTCDay() === 1 : ist(ms).getUTCDate() === 5)
+      const prev = (ms: number) => { let m = ms; do m -= DAY; while (!ok(m)); return m }
+      if (!ok(at)) at = prev(at)
+      for (let i = 0; i < 4 && at > Date.parse(x.created); i++, at = prev(at)) sent.push({ at: new Date(at).toISOString(), id: x.id, code: x.code, name: REPORTS.find(r => r.code === x.code)?.name, to: x.recipients.map(id => users.find(v => v.id === id)?.name || id), format: x.format, status: 'Sent (demo)' }) }
+    sent.sort((a, b) => b.at.localeCompare(a.at))
+    return HttpResponse.json({ schedules: list, sent: sent.slice(0, 20), users, can_edit: ['SA', 'PA', 'UA'].includes(u!.role), expansion: expOn(ulb) })
+  }),
+  http.post('*/admin/wms/report-schedules', async ({ request }) => {
+    const { u, err } = guard(request); if (err) return err
+    if (!['SA', 'PA', 'UA'].includes(u!.role)) return sendError('FORBIDDEN', 'Only SA, PA and UA schedule reports.')
+    const ulb = ulbFor(u!, new URL(request.url).searchParams); if (!expOn(ulb)) return sendError('CONFLICT', 'Scheduled reports (M8-10) are Phase 1 Expansion and are off for this ULB.')
+    const b = await body(request); const rep = REPORTS.find(r => r.code === b.code); if (!rep || !rep.doc) return sendError('VALIDATION', 'Choose a report that has a document.', { field: 'code' })
+    if (rep.status === 'placeholder') return sendError('CONFLICT', 'The UPJN format has not been supplied yet (placeholder).')
+    if (!['daily', 'weekly', 'monthly'].includes(b.freq)) return sendError('VALIDATION', 'Choose daily, weekly or monthly.', { field: 'freq' })
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(b.time || '')) return sendError('VALIDATION', 'Enter the time as HH:MM (IST).', { field: 'time' })
+    const ids: string[] = Array.isArray(b.recipients) ? b.recipients : []; if (!ids.length) return sendError('VALIDATION', 'Choose at least one WMS user.', { field: 'recipients' })
+    const db = getDB(); const sids = scopeIds(u!); const bad = ids.filter(id => !db.users.some(x => x.id === id && x.scope.some(sc => sids.has(sc))))
+    if (bad.length) return sendError('VALIDATION', 'Scheduled reports go to WMS users in your scope only; outside e-mail addresses are not allowed.', { field: 'recipients', bad })
+    const list = schedules(); const x = { id: 'SCH-' + (101 + list.length), ulb_id: ulb, code: rep.code, freq: b.freq as Sched['freq'], time: String(b.time), format: (b.format === 'XLSX' ? 'XLSX' : 'PDF') as 'PDF' | 'XLSX', recipients: ids, active: true, created: iso(), by: u!.name }
+    list.unshift(x); audit(u!, 'report_schedule', 'report', `${x.id} ${rep.code} ${x.freq} ${x.time} → ${ids.length} users`); persist(); return HttpResponse.json({ schedule: x }, { status: 201 })
+  }),
+  http.post('*/admin/wms/report-schedules/:id/toggle', ({ request, params }) => {
+    const { u, err } = guard(request); if (err) return err
+    if (!['SA', 'PA', 'UA'].includes(u!.role)) return sendError('FORBIDDEN', 'Only SA, PA and UA change schedules.')
+    const x = schedules().find(v => v.id === params.id); if (!x) return sendError('NOT_FOUND', 'Schedule not found.')
+    x.active = !x.active; audit(u!, x.active ? 'report_schedule_resume' : 'report_schedule_pause', 'report', x.id); persist(); return HttpResponse.json({ schedule: x })
   }),
   // ================================================================ Export centre (WEB-M8-05)
   http.get('*/admin/wms/exports', ({ request }) => {
