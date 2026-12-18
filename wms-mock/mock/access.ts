@@ -25,14 +25,15 @@ export const ACCESS: Record<string, Record<string, Lvl>> = {
   SUP: pick(all('-'), 'retention:V dash:V water-network:V live:V trends:V health:V meters:V alarms:V sources:V ingestion:V apidocs:V log:V syshealth:V support:V audit:V'),
 }
 /** Phase 1 Expansion menu keys: visible with EXP badge, active only where the ULB's Expansion flag is on. */
-export const EXP_KEYS = new Set(['exec', 'wo', 'pm', 'energy', 'wotypes', 'dtw-overview', 'dtw-pumps', 'playback', 'forecasts'])
+export const EXP_KEYS = new Set(['exec', 'wo', 'pm', 'energy', 'wotypes', 'dtw-overview', 'dtw-pumps', 'playback', 'forecasts', 'an-energy', 'an-bill'])
 /** Phase 2 – shown disabled with "Not in Phase 1". */
 export const PHASE2_ITEMS = ['Field definitions', 'Access scope', 'Field access log']
 
 /** BA prompt v1.3 §2 (D-49): new menu keys take the permission of the page they open from. */
 export const KEY_ALIAS: Record<string, string> = { inbox: 'dash', meterhealth: 'meters', install: 'meters', readings: 'meters', alarmrules: 'alarms', consumption: 'consumers',
   tariffs: 'billing', pm: 'wo', iwa: 'nrw', sitecards: 'live', sitepid: 'live',
-  analytics: 'reports', reportruns: 'reports', reportbuilder: 'reports', billdash: 'billing', wqdash: 'dash' }
+  analytics: 'reports', reportruns: 'reports', reportbuilder: 'reports', billdash: 'billing', wqdash: 'dash',
+  'an-wb': 'nrw', 'an-supply': 'dash', 'an-maps': 'map', 'an-wq': 'wq', 'an-energy': 'energy', 'an-bill': 'billing', 'an-svc': 'complaints', 'an-dq': 'quality', 'an-fc': 'trends' }
 export function permissionsFor(role: RoleCode | string, grant = false, exportGrant = false, settingsGrant = false) {
   const base = ACCESS[role] || all('-'); const a: Record<string, Lvl> = { ...base }
   // Shanky 15-12-2026 (D-120): besides SA, PA and UA, any user given settings access may change thresholds, instrument ranges and alarm rules.
@@ -40,11 +41,13 @@ export function permissionsFor(role: RoleCode | string, grant = false, exportGra
   // v1.8 (W-02, CA-06): approved role-permission matrix changes (each one passed a second approver). Locked cells never change.
   const ov = matrixOverrides()[role]; if (ov) for (const [k, l] of Object.entries(ov)) if (!matrixLocked(role, k)) a[k] = l
   for (const [k, p] of Object.entries(KEY_ALIAS)) if (!(k in base)) a[k] = base[p] ?? '-'
+  // BA analytics prompt v1.7 §9 (D-163): analytics pages follow the API's role rules – none for Supplier or Field engineer, billing for SA, PA, UA, MG only.
+  for (const k of Object.keys(a)) if (k.startsWith('an-') && (['SUP', 'FE', 'CO'].includes(String(role)) || (k === 'an-bill' && !['SA', 'PA', 'UA', 'MG'].includes(String(role))))) a[k] = '-'
   // v1.6 §10.4 (D-109): Calculation reference is read-only for every role with Settings access; Viewer excluded (worked examples carry NRW figures, AR-05).
   if (!('calcref' in base)) a.calcref = role !== 'VW' && SETTINGS.some(k => base[k] && base[k] !== '-') ? 'V' : '-'
   return { role, menus: a, personal_data: ['SA', 'PA', 'UA'].includes(role) || grant, can_export: ['SA', 'PA', 'UA'].includes(role) || exportGrant, export_grant: exportGrant, settings_grant: settingsGrant, nrw: role !== 'VW', can_ack_alarms: ['SA', 'PA', 'UA', 'CR'].includes(role), can_approve: ['SA', 'PA', 'UA'].includes(role), read_only: ['MG', 'VW', 'SUP'].includes(role) }
 }
-export const NRW_KEYS = new Set(['nrw', 'mnf', 'loss', 'iwa'])
+export const NRW_KEYS = new Set(['nrw', 'mnf', 'loss', 'iwa', 'an-wb'])
 /** Module-2 prototype page → menu key. */
 export const M2_NAV: Record<string, string> = { 'water-network': 'water-network', live: 'live', site: 'live', plant: 'live', trends: 'trends', quality: 'quality', wq: 'wq', health: 'health', sources: 'sources', ingestion: 'ingestion', apidocs: 'apidocs', types: 'types', sites: 'sites', 'site-detail': 'sites', tags: 'tags', diagrams: 'diagrams', dwg: 'diagrams', builder: 'diagrams', log: 'log' }
 

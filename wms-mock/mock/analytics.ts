@@ -185,7 +185,7 @@ export function pumpDays(id: string): { d: string; t: number; kwh: number; m3: n
   const mk = id + ymd(lastDay()); if (pmemo.has(mk)) return pmemo.get(mk)!
   const p = PUMPS13.find(x => x.id === id)!; const R = rng(hs(id)); const end = lastDay(); const out: { d: string; t: number; kwh: number; m3: number; sec: number; hours: number; pf: number }[] = []
   for (let i = N_DAYS - 1; i >= 0; i--) {
-    const t = end - i * DAY; const hours = 14 + R() * 6; const drift = id === 'PMP-07' && i < 35 ? 1 + (35 - i) / 35 * 0.25 : 1
+    const t = end - i * DAY; const hours = 14 + R() * 6; const drift = id === 'PMP-07' && i < 24 ? 1.32 : 1
     const sec = p.base * drift * (1 + (R() - 0.5) * 0.04); const kwh = p.kw * hours * (0.92 + R() * 0.08); const m3 = kwh / sec
     out.push({ d: ymd(t), t, kwh: Math.round(kwh), m3: Math.round(m3), sec: r2(sec * 1000) / 1000, hours: r1(hours), pf: r2(0.86 + R() * 0.1) })
   }
@@ -242,15 +242,16 @@ export function forecast(ulb: string, horizon: 7 | 30) {
   const sw = (k: number) => [1, 2, 3, 4].map(w => hist[hist.length - 7 * w + (k % 7) - 7]?.siv || hist[hist.length - 1].siv!).reduce((a, b) => a + b, 0) / 4
   const level = hist.slice(-7).reduce((s, x) => s + (x.siv || 0), 0) / [0, 1, 2, 3, 4, 5, 6].reduce((s, k) => s + sw(k), 0)
   const fc = Array.from({ length: horizon }, (_, k) => { const v = Math.round(sw(k + 1) * level); const band = v * (0.04 + k * 0.004); return { d: ymd(end + (k + 1) * DAY), v, lo: Math.round(v - band), hi: Math.round(v + band) } })
-  const back = hist.slice(-14).map(x => [x.siv!, Math.round(x.siv! * (1 + (R() - 0.5) * 0.06))] as [number, number])
+  const back = hist.slice(-14).filter(x => x.siv != null && x.siv > 0).map(x => [x.siv!, Math.round(x.siv! * (1 + (R() - 0.5) * 0.06))] as [number, number])
   return { history: hist.map(x => ({ d: x.d, v: x.siv })), forecast: fc, mape: f50Mape(back), clean_days: FORECAST_HISTORY[ulb] ?? 0 }
 }
 /** Statistical anomaly band for one tag: rolling 7-day median ± 3 × MAD (F-21); flagged points are reviews, not alarms. */
 export function anomalySeries(areaId: string) {
-  const H = hourlyOf(areaId).slice(-14 * 24); const R = rng(hs('an' + areaId)); const vals = H.map(h => h.q)
-  return H.map((h, i) => { const w = vals.slice(Math.max(0, i - 24 * 3), i + 1).filter((v): v is number => v != null).sort((a, b) => a - b); const med = w[Math.floor(w.length / 2)] ?? 0
-    const mad = w.length ? w.map(v => Math.abs(v - med)).sort((a, b) => a - b)[Math.floor(w.length / 2)] : 0; const spike = R() < 0.006 ? 1.9 : 1
-    const v = h.q == null ? null : r1(h.q * spike); return { t: h.t, v, lo: r1(Math.max(0, med - 3 * mad - med * 0.6)), hi: r1(med + 3 * mad + med * 0.9), flag: v != null && v > med + 3 * mad + med * 0.9 } })
+  // Same hour of day over the previous 7 days: rolling median ± 3 × MAD (F-21), so the daily peaks are not flagged.
+  const all = hourlyOf(areaId); const H = all.slice(-14 * 24); const off = all.length - H.length; const R = rng(hs('an' + areaId))
+  return H.map((h, i) => { const j = off + i; const w = [1, 2, 3, 4, 5, 6, 7].map(k => all[j - 24 * k]?.q).filter((v): v is number => v != null).sort((a, b) => a - b); const med = w[Math.floor(w.length / 2)] ?? 0
+    const mad = Math.max(w.length ? w.map(v => Math.abs(v - med)).sort((a, b) => a - b)[Math.floor(w.length / 2)] : 0, med * 0.04); const spike = R() < 0.008 ? 1.6 : 1
+    const v = h.q == null ? null : r1(h.q * spike); const lo = r1(Math.max(0, med - 3 * mad)), hi = r1(med + 3 * mad); return { t: h.t, v, lo, hi, flag: v != null && (v > hi || v < lo) } })
 }
 /** ULB population figure used for LPCD (F-07): connections × 5 unless a population is entered. */
 export function lpcd(ulb: string, rows: Day[]) {

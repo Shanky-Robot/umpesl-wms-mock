@@ -83,13 +83,19 @@ export const V13_MAIN_ITEMS: Record<string, Item> = {
   // Shanky 18-12-2026 (D-158): every reporting, trend and dashboard page is reachable from Reports and analytics.
   analytics: ['analytics', 'Analytics overview', 'ChartActivity'], reportruns: ['reportruns', 'Report runs', 'Clock'], reportbuilder: ['reportbuilder', 'Report builder', 'CodeEditor', 1],
   billdash: ['billdash', 'Billing dashboard', 'GridLayout', 1], wqdash: ['wqdash', 'Water-quality compliance', 'Beaker'],
+  // BA analytics prompt v1.7 §3 (D-163): Analytics group, one page per question area.
+  'an-wb': ['an-wb', 'Water balance and NRW', 'Beaker'], 'an-supply': ['an-supply', 'Supply and service levels', 'Clock'], 'an-maps': ['an-maps', 'Network maps', 'MapPin'],
+  'an-wq': ['an-wq', 'Water quality', 'Beaker'], 'an-energy': ['an-energy', 'Energy', 'Bolt', 1], 'an-bill': ['an-bill', 'Billing', 'GridLayout', 1],
+  'an-svc': ['an-svc', 'Service operations', 'QueueList'], 'an-dq': ['an-dq', 'Data quality', 'Server'], 'an-fc': ['an-fc', 'Forecast and anomalies', 'Sparkles'],
 }
 Object.assign(NAV_ROUTE, { inbox: '/inbox', meterhealth: '/meters/web-m3-07', install: '/meters/web-m3-04', readings: '/meters/web-m3-08', alarmrules: '/alarms/web-m6-03',
   consumption: '/consumers/web-m3-11', tariffs: '/billing/web-m3-12', pm: '/work-orders/web-m7-13', iwa: '/water-balance/iwa', sitepid: '/scada/site-pids',
-  analytics: '/reports/analytics', reportruns: '/reports/web-m8-04', reportbuilder: '/reports/web-m8-11', billdash: '/billing/web-m8-12', wqdash: '/dashboard/web-m8-06' })
+  analytics: '/reports/analytics', reportruns: '/reports/web-m8-04', reportbuilder: '/reports/web-m8-11', billdash: '/billing/web-m8-12', wqdash: '/dashboard/web-m8-06',
+  'an-wb': '/analytics/water-balance', 'an-supply': '/analytics/supply', 'an-maps': '/analytics/maps', 'an-wq': '/analytics/quality', 'an-energy': '/analytics/energy',
+  'an-bill': '/analytics/billing', 'an-svc': '/analytics/service', 'an-dq': '/analytics/data-quality', 'an-fc': '/analytics/forecast' })
 /** Menu group → module code shown on the group (prompt v1.2 §9 codes; v1.3 groups). */
 export const V13_GROUP_CODE: Record<string, string> = { 'Consumers and meters': 'AMI', 'Water sources and SCADA': 'STLM', 'Consumption and billing': 'AMI',
-  'Network, GIS and assets': 'GIS', 'Water balance and NRW': 'WBN', 'Digital Twin': 'DTW', 'Citizen services': 'ACW', 'Reports and analytics': 'DAP',
+  'Network, GIS and assets': 'GIS', 'Water balance and NRW': 'WBN', 'Digital Twin': 'DTW', 'Citizen services': 'ACW', 'Reports and analytics': 'DAP', 'Analytics': 'DAP', 'Reports': 'DAP',
   'SCADA set-up': 'STLM', 'GIS, model and assets': 'GIS', 'Water balance and twin': 'WBN' }
 { const pool = new Map<string, Item>(); const p2 = new Map<string, Item>()
   for (const gs of [M2DATA.NAVMAIN, M2DATA.NAVSET] as [string, Item[]][][]) for (const g of gs) for (const it of g[1]) it[0] ? pool.set(it[0], it) : p2.set(it[1], it)
@@ -104,7 +110,10 @@ export const V13_GROUP_CODE: Record<string, string> = { 'Consumers and meters': 
     ['Water balance and NRW', [I('iwa'), I('nrw', 'NRW overview'), I('mnf'), I('loss')]],
     ['Digital Twin', ['dtw-overview', 'dtw-state', 'dtw-profile', 'playback', 'dtw-health', 'forecasts', 'dtw-supply', 'dtw-tanks', 'dtw-anom', 'dtw-maint', 'dtw-pumps', 'dtw-wq', 'dtw-scen'].map(k => I(k))],
     ['Citizen services', [I('complaints'), I('service')]],
-    ['Reports and analytics', [I('analytics'), I('reports'), I('reportruns'), I('reportbuilder'), I('exports'), I('energy', 'Energy analytics'), I('billdash'), I('wqdash')]],
+    // BA analytics prompt v1.7 §3: Analytics (questions) and Reports (documents) are separate groups; Phase 2 items greyed (PRD 8.8).
+    ['Analytics', [I('analytics', 'Overview'), ...['an-wb', 'an-supply', 'an-maps', 'an-wq', 'an-energy', 'an-bill', 'an-svc', 'an-dq', 'an-fc'].map(k => I(k)),
+      ['', 'Control room view', 'Window'] as Item, ['', 'AI executive summary', 'Sparkles'] as Item, ['', 'Economic level of leakage', 'ChartActivity'] as Item]],
+    ['Reports', [I('reports', 'Report library'), I('reportruns'), I('reportbuilder', 'Report builder and scheduler'), I('exports'), I('energy', 'Energy analytics'), I('billdash'), I('wqdash')]],
     ['Governance', [I('approvals'), I('audit')]],
   ]
   const set: [string, Item[]][] = [

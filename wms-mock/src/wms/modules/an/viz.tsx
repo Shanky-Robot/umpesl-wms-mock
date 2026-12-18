@@ -60,7 +60,7 @@ const refLines = (t: Tok, refs: Ref[] = []) => refs.map(r => ({ yAxis: r.y, name
 export function lineOpt(t: Tok, o: { x: string[]; series: { name: string; data: (number | null)[]; dashed?: boolean; area?: boolean; color?: string; step?: boolean }[]; unit: string; refs?: Ref[]; band?: { lo: number; hi: number; label: string }; marks?: { x: string; label: string }[]; shade?: string[]; zoom?: boolean; dec?: number; yMin?: number }) {
   const many = o.series.length > 1
   return { grid: { ...grid, top: many ? 34 : 24, bottom: o.zoom ? 52 : 28 }, tooltip: { trigger: 'axis', ...tip(t), valueFormatter: (v: any) => v == null ? 'no data (gap)' : `${inr(+v, o.dec ?? 1)} ${o.unit}` },
-    legend: many ? { top: 0, left: 0, textStyle: { color: t['--fg-subtle'], fontSize: 11 }, itemWidth: 14, itemHeight: 3 } : undefined,
+    legend: many ? { top: 0, right: 0, textStyle: { color: t['--fg-subtle'], fontSize: 11 }, itemWidth: 14, itemHeight: 3 } : undefined,
     xAxis: { type: 'category', data: o.x, boundaryGap: false, ...axisBase(t), splitLine: { show: false } }, yAxis: { type: 'value', name: o.unit, nameTextStyle: { color: t['--fg-subtle'], fontSize: 11, align: 'left' }, min: o.yMin, scale: o.yMin == null, ...axisBase(t) },
     dataZoom: o.zoom ? [{ type: 'slider', height: 16, bottom: 6, borderColor: t['--border-base'], textStyle: { color: t['--fg-subtle'] } }, { type: 'inside' }] : undefined,
     series: o.series.map((s, i) => ({ type: 'line', name: s.name, data: s.data, connectNulls: false, showSymbol: o.x.length < 40, symbolSize: 6, step: s.step ? 'middle' : undefined, lineStyle: { width: 2, type: s.dashed ? 'dashed' : 'solid', color: s.color || series(t, i) }, itemStyle: { color: s.color || series(t, i) },
@@ -81,7 +81,7 @@ export function barOpt(t: Tok, o: { rows: { label: string; value: number | null;
 export function stackOpt(t: Tok, o: { x: string[]; parts: { name: string; data: (number | null)[]; color?: string }[]; unit: string; percent?: boolean; horizontal?: boolean; line?: { name: string; data: (number | null)[] } }) {
   const parts = o.percent ? o.parts.map(p => ({ ...p, data: p.data.map((v, i) => { const tot = o.parts.reduce((s, q) => s + (q.data[i] || 0), 0); return v == null || !tot ? null : Math.round(v / tot * 1000) / 10 }) })) : o.parts
   const cat = { type: 'category', data: o.x, ...axisBase(t), splitLine: { show: false } }, val = { type: 'value', name: o.percent ? '%' : o.unit, max: o.percent ? 100 : undefined, nameTextStyle: { color: t['--fg-subtle'], fontSize: 11 }, ...axisBase(t) }
-  return { grid: { ...grid, left: o.horizontal ? 100 : 52, top: 34 }, legend: { top: 0, left: 0, textStyle: { color: t['--fg-subtle'], fontSize: 11 }, itemWidth: 12, itemHeight: 10 }, tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, ...tip(t), valueFormatter: (v: any) => v == null ? '—' : `${inr(+v, 1)} ${o.percent ? '%' : o.unit}` },
+  return { grid: { ...grid, left: o.horizontal ? 100 : 52, top: 34 }, legend: parts.length + (o.line ? 1 : 0) > 1 ? { top: 0, right: 0, textStyle: { color: t['--fg-subtle'], fontSize: 11 }, itemWidth: 12, itemHeight: 10 } : undefined, tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, ...tip(t), valueFormatter: (v: any) => v == null ? '—' : `${inr(+v, 1)} ${o.percent ? '%' : o.unit}` },
     xAxis: o.horizontal ? val : cat, yAxis: o.horizontal ? cat : val,
     series: [...parts.map((p, i) => ({ type: 'bar', stack: 's', name: p.name, barMaxWidth: 28, data: p.data, itemStyle: { color: p.color || series(t, i), borderColor: t['--bg-base'], borderWidth: 1 } })),
       ...(o.line ? [{ type: 'line', name: o.line.name, data: o.line.data, lineStyle: { width: 2, color: t['--fg-base'] }, itemStyle: { color: t['--fg-base'] }, symbolSize: 6 }] : [])] }
@@ -107,12 +107,12 @@ export function scatterOpt(t: Tok, o: { points: { x: number; y: number; label: s
       { type: 'line', data: n > 1 ? [[x0, a + b * x0], [x1, a + b * x1]] : [], showSymbol: false, lineStyle: { color: t['--fg-muted'], type: 'dashed', width: 1.5 }, silent: true }] }
 }
 /** Heatmap: rows × columns (hour × day, DMA × day) with a sequential palette, gaps blank. */
-export function heatOpt(t: Tok, o: { x: string[]; y: string[]; cells: [number, number, number | null][]; unit: string; min?: number; max?: number; diverge?: number }) {
+export function heatOpt(t: Tok, o: { x: string[]; y: string[]; cells: [number, number, number | null][]; unit: string; min?: number; max?: number; diverge?: number; lowBad?: boolean }) {
   const vals = o.cells.map(c => c[2]).filter((v): v is number => v != null)
   return { grid: { left: 64, right: 72, top: 8, bottom: 30 }, tooltip: { ...tip(t), formatter: (p: any) => `${o.y[p.data[1]]} · ${o.x[p.data[0]]}<br/>${p.data[2] == null ? 'no data (gap)' : inr(p.data[2], 1) + ' ' + o.unit}` },
     xAxis: { type: 'category', data: o.x, ...axisBase(t), splitArea: { show: false }, splitLine: { show: false } }, yAxis: { type: 'category', data: o.y, ...axisBase(t), splitLine: { show: false } },
     visualMap: { min: o.min ?? Math.min(...vals), max: o.max ?? Math.max(...vals), calculable: false, orient: 'vertical', right: 4, top: 'middle', itemHeight: 120, textStyle: { color: t['--fg-subtle'], fontSize: 11 }, text: [o.unit, ''],
-      inRange: { color: o.diverge != null ? [t['--div-lo'], t['--div-mid'], t['--div-hi']] : [t['--seq-0'], t['--seq-1'], t['--seq-2'], t['--seq-3'], t['--seq-4']] } },
+      inRange: { color: o.diverge != null ? (o.lowBad ? [t['--div-hi'], t['--div-mid'], t['--div-lo']] : [t['--div-lo'], t['--div-mid'], t['--div-hi']]) : [t['--seq-0'], t['--seq-1'], t['--seq-2'], t['--seq-3'], t['--seq-4']] } },
     series: [{ type: 'heatmap', data: o.cells.map(c => [c[0], c[1], c[2] ?? '-']), itemStyle: { borderColor: t['--bg-base'], borderWidth: 1 }, emphasis: { itemStyle: { borderColor: t['--fg-base'] } } }] }
 }
 /** Calendar heatmap (day × month) for one daily measure. */
@@ -188,9 +188,9 @@ export function KpiTile({ label, value, unit, dataTo, cur, prev, better = 'down'
   const st = target && cur != null ? ((better === 'down' ? cur <= target.v : cur >= target.v) ? 'good' : 'bad') : null
   const body = <>
     <span className="an-kl">{label}{formula && <FormulaTip ids={formula} />}</span>
-    <span className="an-kv">{value}{unit && <small>{unit}</small>}</span>
-    <span className="an-kd">{delta != null && <span className={'an-dl ' + (good ? 'is-good' : 'is-bad')}>{delta >= 0 ? '▲' : '▼'} {Math.abs(delta).toFixed(1)} %<span className="sr-only"> vs previous period</span></span>}
-      {st && <span className={'an-st is-' + st}>{st === 'good' ? '✓' : '!'} {target!.label || `target ${target!.v}`}</span>}{spark && <Spark data={spark} />}</span>
+    <span className={'an-kv' + (typeof value === 'string' && /[a-z]{3}/i.test(value) ? ' is-text' : '')}>{value}{unit && <small>{unit}</small>}</span>
+    <span className="an-kd">{delta != null && <span className={'an-dl ' + (good ? 'is-good' : 'is-bad')}>{delta >= 0 ? '▲' : '▼'} {Math.abs(delta).toFixed(1)} %<span className="an-vs"> vs prev.</span></span>}
+      {st && <span className={'an-st is-' + st}>{st === 'good' ? '✓ within' : '! off'} {target!.label || `target ${target!.v}`}</span>}{spark && <Spark data={spark} />}</span>
     {sub && <span className="an-ks">{sub}</span>}<span className="an-ks">{dataTo && `Data to ${dataTo}`} <Markers m={marks} /></span></>
   return to ? <Link to={to} className="an-kt" data-testid={testid}>{body}</Link> : <div className="an-kt" data-testid={testid}>{body}</div>
 }

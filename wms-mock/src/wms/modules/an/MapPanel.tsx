@@ -52,13 +52,13 @@ export function MapPanel({ gisKey, values, unit, legend, palette = 'seq', center
     {geo.areas.map((a: any) => { const v = values[a.code]; const sel = selected === a.code || hover === a.code
       return <path key={a.code} d={a.d} fill={fill(v)} stroke={sel ? t['--fg-base'] : t['--bg-base']} strokeWidth={sel ? 2.5 : 1.5} strokeDasharray={v?.nm || v?.indicative ? '5 3' : undefined} style={{ cursor: onSelect ? 'pointer' : undefined }}
         onMouseEnter={() => setHover(a.code)} onMouseLeave={() => setHover(null)} onClick={() => onSelect?.(a.code)} tabIndex={onSelect ? 0 : -1} role={onSelect ? 'button' : undefined} aria-label={`${a.code}: ${v?.nm ? 'not measurable' : v?.v == null ? 'no data' : inr(v.v, 1) + ' ' + unit}`} onKeyDown={e => e.key === 'Enter' && onSelect?.(a.code)}>
-        <title>{`${a.code}: ${v?.nm ? 'not measurable (no inlet meter)' : v?.v == null ? 'no data' : inr(v.v, 1) + ' ' + unit}${v?.indicative ? ' · indicative' : ''}`}</title></path> })}
+        <title>{`${a.code}: ${v?.nm ? 'not measurable (no inlet meter)' : v?.v == null ? 'no data' : inr(v.v, 1) + ' ' + unit}${v?.indicative ? ' · indicative' : ''}${v?.badges?.length ? ' · ' + v.badges.join(' · ') : ''}`}</title></path> })}
     {(heat || []).map((p, i) => { const a = geo.areas.find((x: any) => x.code === p.area); if (!a || p.v == null) return null; const [x, y] = a.place(p.fx, p.fy); const f = p.v / pmax
       return <circle key={'h' + i} cx={x} cy={y} r={4 + f * 7} fill={f > 0.75 ? t['--ch-5'] : f > 0.45 ? t['--ch-3'] : t['--ch-1']} fillOpacity={0.16 + f * 0.4} stroke="none" /> })}
-    {geo.areas.map((a: any) => { const v = values[a.code]; return <g key={'l' + a.code} pointerEvents="none">
+    {geo.areas.map((a: any) => { const v = values[a.code]; return <g key={'l' + a.code} pointerEvents="none" className="an-maplbl">
       <text x={a.cx} y={a.cy - 6} textAnchor="middle" fontSize={12} fontWeight={600} fill={ink(v)}>{a.code}</text>
-      <text x={a.cx} y={a.cy + 9} textAnchor="middle" fontSize={11} fill={ink(v)}>{v?.nm ? 'not measurable' : v?.v == null ? 'no data' : `${inr(v.v, 1)} ${unit}`}</text>
-      {(v?.badges || []).map((b, i) => <text key={i} x={a.cx} y={a.cy + 22 + i * 12} textAnchor="middle" fontSize={10} fill={ink(v)}>{b}</text>)}</g> })}
+      {palette !== 'none' && <text x={a.cx} y={a.cy + 9} textAnchor="middle" fontSize={11} fill={ink(v)}>{v?.nm ? 'not measurable' : v?.v == null ? 'no data' : `${inr(v.v, 1)} ${unit}`}</text>}
+      </g> })}
     {(points || []).map((p, i) => { const a = geo.areas.find((x: any) => x.code === p.area); if (!a) return null; const [x, y] = a.place(p.fx, p.fy); const c = p.status ? st[p.status] : t['--ch-2']
       return <g key={'p' + i}><circle cx={x} cy={y} r={p.r || 6} fill={c} stroke={t['--bg-base']} strokeWidth={2}><title>{`${p.label || ''}: ${p.v == null ? 'no data' : inr(p.v, 1)}`}</title></circle>
         {p.label && <text x={x + 9} y={y + 4} fontSize={10} fill={t['--fg-base']}>{p.label}{p.status === 'critical' ? ' ▲' : p.status === 'warning' ? ' !' : ''}</text>}</g> })}
